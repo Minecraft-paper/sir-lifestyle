@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0e0d0b">
+  <meta name="description" content="Explore watches, VR headsets, VR glasses and computer accessories at SIR Lifestyle Bangladesh. A sample storefront with prices in Bangladeshi taka.">
+  <title>Catalogue | SIR Lifestyle Bangladesh</title>
+  <link rel="stylesheet" href="/styles.css?v=catalogue-8"><script src="/app.js?v=catalogue-8" defer></script>
+</head>
+<body class="catalogue-page">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header id="top" class="header">
+    <div class="container header-inner">
+      <a class="wordmark" href="/" aria-label="SIR Lifestyle home"><img class="brand-mark" src="/assets/sir-mark.webp" alt=""><span class="brand-name">SIR LIFESTYLE<small>WATCHES · TECHNOLOGY · LIFESTYLE</small></span></a>
+      <nav class="header-links" aria-label="Main navigation"><a href="/">Home</a><a class="current" href="/catalogue/" aria-current="page">Catalogue</a></nav>
+      <form class="header-search" role="search" id="search-form" action="/catalogue/" method="get"><label class="sr-only" for="product-search">Search products</label><input id="product-search" name="q" type="search" placeholder="Search watches, VR, keyboard, mouse…"><button type="submit">Search</button></form>
+      <div class="header-actions"><button class="cart-trigger" data-open-bag aria-label="Open cart, 0 items"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 4h2l2 12h11l3-9H6M9 20h.01M18 20h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>My cart <b class="bag-count">0</b></span></button><button class="menu-trigger" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-nav"><span></span><span></span><span></span></button></div>
+    </div>
+    <nav id="mobile-nav" class="mobile-nav" aria-label="Mobile navigation" hidden><a href="/catalogue/">All products</a><a href="/catalogue/?category=Watches">Watches</a><a href="/catalogue/?category=VR%20headsets">VR headsets</a><a href="/catalogue/?category=VR%20glasses">VR glasses</a><a href="/catalogue/?category=Computer%20peripherals">Computer accessories</a><a href="/#shopping-help">Shopping help</a></nav>
+  </header>
+  <main id="main" class="catalogue-main" tabindex="-1"><nav class="container breadcrumb" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><span aria-current="page">Catalogue</span></nav><section class="container shop" id="shop" aria-labelledby="shop-title">
+      <div class="section-heading"><div><span class="eyebrow">THE SIR SELECTION</span><h1 id="shop-title">The full catalogue</h1><p>Watches, immersive technology and the essentials in between.</p></div><label class="sort-label">Sort by<select id="product-sort"><option value="featured">Featured</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option></select></label></div>
+      <div class="collection-toolbar"><div class="filters" aria-label="Filter products by category"><button class="filter active" data-filter="all" aria-pressed="true">All products</button><button class="filter" data-filter="Watches" aria-pressed="false">Watches</button><button class="filter" data-filter="VR headsets" aria-pressed="false">VR headsets</button><button class="filter" data-filter="VR glasses" aria-pressed="false">VR glasses</button><button class="filter" data-filter="Computer peripherals" aria-pressed="false">Computer accessories</button></div><p id="results-count" aria-live="polite">8 products</p></div>
+      <div class="product-grid" id="product-grid"></div>
+      <div class="no-results" id="no-results" hidden><h3>No products found</h3><p>Try another product name or browse the full collection.</p><button class="button primary" id="reset-search">View all products</button></div>
+      <p class="catalog-note">Sample catalog · All prices shown in Bangladeshi taka (BDT).</p>
+    </section></main>
+  <footer class="footer"><div class="container footer-top"><div><a class="wordmark" href="/" aria-label="SIR Lifestyle home"><img class="brand-mark" src="/assets/sir-mark.webp" alt=""><span class="brand-name">SIR LIFESTYLE</span></a><p>Gadgets for everyday life.<br>Made easier to explore.</p><span class="footer-location">Bangladesh · Prices in BDT</span><div class="footer-payments"><p>Payment methods · Coming soon</p><div class="payment-badges" aria-label="Planned payment methods"><span class="payment-badge bkash">bKash</span><span class="payment-badge nagad">Nagad</span><span class="payment-badge card">Card</span></div></div></div><nav aria-label="Footer categories"><h2>Shop categories</h2><a href="/catalogue/?category=Watches">Watches</a><a href="/catalogue/?category=VR%20headsets">VR headsets</a><a href="/catalogue/?category=VR%20glasses">VR glasses</a><a href="/catalogue/?category=Computer%20peripherals">Computer accessories</a></nav><nav aria-label="Shopping information"><h2>Explore SIR</h2><a href="/catalogue/">All products</a><a href="/#shopping-help">Shopping help</a><button data-open-bag>View my cart</button><a href="#top">Back to top</a></nav></div><div class="container footer-bottom"><span>© <span id="year">2026</span> SIR Lifestyle</span><p>Products, specifications and prices are illustrative. No orders or payments are processed.</p></div></footer>
+  <dialog class="product-dialog" id="product-dialog" aria-labelledby="detail-title"><button class="close-button" data-close-product aria-label="Close product details">×</button><div id="product-detail"></div></dialog>
+  <dialog class="bag-dialog" id="bag-dialog" aria-labelledby="bag-title"><div class="bag-heading"><h2 id="bag-title">My cart <span id="bag-heading-count">(0)</span></h2><button class="close-button" data-close-bag aria-label="Close cart">×</button></div><div class="bag-items" id="bag-items"></div><div id="bag-summary"></div><p class="bag-disclaimer">This is a sample storefront. Your cart is saved in this browser. No orders or payments are processed.</p></dialog>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body></html>
+
+
+
+
