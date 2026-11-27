@@ -1,4 +1,5 @@
 import {loadCatalogue,escapeHtml,safeImage} from '/catalogue-data.js';
+import {cartLimit,cartTotals} from '/cart-model.js';
 const products = await loadCatalogue();
 const productImage = product => escapeHtml(safeImage(product.image));
 const productImageClass = product => product.image ? `catalog-photo${product.imageFit === 'contain' ? ' catalog-artwork' : ''}` : '';
@@ -21,7 +22,7 @@ bag = {};
 try {
   const saved = JSON.parse(localStorage.getItem('sir-lifestyle-bag') || '{}');
   if(saved && typeof saved === 'object' && !Array.isArray(saved)) {
-    for(const [id,quantity] of Object.entries(saved)) if(byId(id)?.price!=null && byId(id).stock>0 && Number.isInteger(quantity) && quantity>0) bag[id]=Math.min(quantity,99,byId(id).stock);
+    for(const [id,quantity] of Object.entries(saved)) if(cartLimit(byId(id))>0 && Number.isInteger(quantity) && quantity>0) bag[id]=Math.min(quantity,cartLimit(byId(id)));
   }
 } catch { bag = {}; }
 }
@@ -55,7 +56,7 @@ function renderProducts() {
   const sorting = document.querySelector('#product-sort').value;
   if(sorting === 'price-low') visible.sort((a,b) => (a.price??Infinity)-(b.price??Infinity));
   if(sorting === 'price-high') visible.sort((a,b) => (b.price??-Infinity)-(a.price??-Infinity));
-  grid.innerHTML = visible.map(p => `<article class="product-card"><button class="product-open" data-product="${escapeHtml(p.id)}" aria-label="View ${escapeHtml(p.name)}, ${money(p.price)}"><div class="product-image"><img src="${productImage(p)}" class="${productImageClass(p)}" alt="${escapeHtml(p.name)} in ${escapeHtml(p.finish)}" loading="lazy" width="480" height="480"></div><div class="product-caption"><span class="product-category">${escapeHtml(categoryLabel(p.category))}</span><h3>${escapeHtml(p.name)}</h3><div class="product-finish"><span class="swatch" style="--swatch:${p.swatch}"></span>${escapeHtml(p.finish)}</div><span class="product-price">${money(p.price)}</span></div></button><div class="product-actions"><button class="card-details" data-product="${escapeHtml(p.id)}" aria-label="Details for ${escapeHtml(p.name)}">Details</button>${p.price==null?`<a class="card-add" href="${escapeHtml(p.sourceUrl)}" target="_blank" rel="noopener noreferrer">Ask for price ↗</a>`:`<button class="card-add" data-add="${escapeHtml(p.id)}" ${p.stock<=0?'disabled':''} aria-label="Add ${escapeHtml(p.name)} to cart">${p.stock<=0?'Sold out':'Add to cart'}</button>`}</div></article>`).join('');
+  grid.innerHTML = visible.map(p => `<article class="product-card"><button class="product-open" data-product="${escapeHtml(p.id)}" aria-label="View ${escapeHtml(p.name)}, ${money(p.price)}"><div class="product-image"><img src="${productImage(p)}" class="${productImageClass(p)}" alt="${escapeHtml(p.name)} in ${escapeHtml(p.finish)}" loading="lazy" width="480" height="480"></div><div class="product-caption"><span class="product-category">${escapeHtml(categoryLabel(p.category))}</span><h3>${escapeHtml(p.name)}</h3><div class="product-finish"><span class="swatch" style="--swatch:${p.swatch}"></span>${escapeHtml(p.finish)}</div><span class="product-price">${money(p.price)}</span></div></button><div class="product-actions"><button class="card-details" data-product="${escapeHtml(p.id)}" aria-label="Details for ${escapeHtml(p.name)}">Details</button><button class="card-add" data-add="${escapeHtml(p.id)}" ${cartLimit(p)===0?'disabled':''} aria-label="Add ${escapeHtml(p.name)} to cart">${cartLimit(p)===0?'Sold out':'Add to cart'}</button>${p.price==null?`<a class="card-enquire" href="${escapeHtml(p.sourceUrl)}" target="_blank" rel="noopener noreferrer">Confirm price</a>`:''}</div></article>`).join('');
   document.querySelector('#results-count').textContent = `${visible.length} product${visible.length === 1 ? '' : 's'}`;
   document.querySelector('#no-results').hidden = visible.length > 0;
   const currentUrl = catalogueUrl(activeFilter,searchInput.value.trim());
@@ -82,7 +83,7 @@ function setFilter(category) {
 function openProduct(id) {
   const p = byId(id);
   if(!p) return;
-  document.querySelector('#product-detail').innerHTML = `<div class="detail-layout"><div class="detail-art" style="--product-bg:${p.bg}"><img src="${productImage(p)}" class="${productImageClass(p)}" alt="${escapeHtml(p.name)} in ${escapeHtml(p.finish)}"></div><div class="detail-copy"><span class="eyebrow">${escapeHtml(categoryLabel(p.category))}</span><h2 id="detail-title">${escapeHtml(p.name)}</h2><p class="detail-price">${money(p.price)} ${p.price==null?'':'<span class="currency-label">BDT</span>'}</p><p class="detail-description">${escapeHtml(p.description)}</p><div class="product-finish"><span class="swatch" style="--swatch:${p.swatch}"></span>${escapeHtml(p.finish)}</div><ul class="detail-features">${p.features.map(feature => `<li>${escapeHtml(feature)}</li>`).join('')}</ul>${p.price==null?`<a class="button primary" href="${escapeHtml(p.sourceUrl)}" target="_blank" rel="noopener noreferrer">Ask for price on Instagram ↗</a>`:`<button class="button primary" data-add="${escapeHtml(p.id)}" ${p.stock<=0?'disabled':''}>${p.stock<=0?'Sold out':'Add to cart'}</button>`}<p class="detail-notice">${p.price==null?'Contact SIR Lifestyle for current price, sizes and availability.':`${p.stock} in stock. Prices in Bangladeshi taka.`}</p></div></div>`;
+  document.querySelector('#product-detail').innerHTML = `<div class="detail-layout"><div class="detail-art" style="--product-bg:${p.bg}"><img src="${productImage(p)}" class="${productImageClass(p)}" alt="${escapeHtml(p.name)} in ${escapeHtml(p.finish)}"></div><div class="detail-copy"><span class="eyebrow">${escapeHtml(categoryLabel(p.category))}</span><h2 id="detail-title">${escapeHtml(p.name)}</h2><p class="detail-price">${money(p.price)} ${p.price==null?'':'<span class="currency-label">BDT</span>'}</p><p class="detail-description">${escapeHtml(p.description)}</p><div class="product-finish"><span class="swatch" style="--swatch:${p.swatch}"></span>${escapeHtml(p.finish)}</div><ul class="detail-features">${p.features.map(feature => `<li>${escapeHtml(feature)}</li>`).join('')}</ul><button class="button primary" data-add="${escapeHtml(p.id)}" ${cartLimit(p)===0?'disabled':''}>${cartLimit(p)===0?'Sold out':'Add to cart'}</button>${p.price==null?`<a class="detail-enquire" href="${escapeHtml(p.sourceUrl)}" target="_blank" rel="noopener noreferrer">Confirm price on Instagram</a>`:''}<p class="detail-notice">${p.price==null?'Save this item in your cart, then contact SIR Lifestyle to confirm its price and availability.':`${p.stock} in stock. Prices in Bangladeshi taka.`}</p></div></div>`;
   detailDialog.showModal();
 }
 
@@ -92,16 +93,16 @@ function saveBag() {
   const count = Object.values(bag).reduce((sum,n) => sum+n,0);
   document.querySelectorAll('.bag-count').forEach(el => {el.textContent = count;});
   document.querySelector('#bag-heading-count').textContent = `(${count})`;
-  document.querySelectorAll('.cart-trigger, .mobile-dock [data-open-bag]').forEach(button => {
+  document.querySelectorAll('[data-open-bag]').forEach(button => {
     button.setAttribute('aria-label', `Open cart, ${count} item${count === 1 ? '' : 's'}`);
   });
   return saved;
 }
 
 function addToBag(id) {
-  const item=byId(id); if(!item||item.price==null||item.stock<=0)return;
-  if((bag[id]||0)>=Math.min(item.stock,99)){notify('No more stock available.');return;}
+  const item=byId(id); if(!cartLimit(item))return;
   if((bag[id] || 0) >= 99) {notify('You have reached the limit of 99 for this product.');return;}
+  if((bag[id]||0)>=cartLimit(item)){notify('No more stock available.');return;}
   bag[id] = (bag[id] || 0)+1;
   const saved = saveBag();
   notify(`${byId(id).name} added to your cart${saved ? '' : ' — available this session'}`);
@@ -111,9 +112,10 @@ function addToBag(id) {
 
 function renderBag() {
   const entries = Object.entries(bag);
-  document.querySelector('#bag-items').innerHTML = entries.length ? entries.map(([id,quantity]) => {const p=byId(id);return `<article class="bag-item"><img src="${productImage(p)}" class="${productImageClass(p)}" alt="${escapeHtml(p.name)}" style="--product-bg:${p.bg}"><div><div class="bag-item-top"><h3>${escapeHtml(p.name)}</h3><span class="bag-item-price">${money(p.price*quantity)}</span></div><p>${escapeHtml(p.finish)}</p><div class="bag-item-controls"><div class="quantity"><button data-decrease="${escapeHtml(id)}" aria-label="Decrease quantity of ${escapeHtml(p.name)}" ${quantity === 1 ? 'disabled' : ''}>−</button><output aria-label="Quantity of ${escapeHtml(p.name)}">${quantity}</output><button data-increase="${escapeHtml(id)}" aria-label="Increase quantity of ${escapeHtml(p.name)}" ${quantity === 99 ? 'disabled' : ''}>+</button></div><button class="remove-item" data-remove="${escapeHtml(id)}" aria-label="Remove ${escapeHtml(p.name)} from cart">Remove</button></div></div></article>`;}).join('') : '<div class="empty-bag"><h3>Your cart is empty</h3><p>Browse our watches, gadgets and accessories.</p><button class="button primary" data-continue>Browse products</button></div>';
-  const total = entries.reduce((sum,[id,q]) => sum+byId(id).price*q,0);
-  document.querySelector('#bag-summary').innerHTML = entries.length ? `<div class="bag-subtotal"><span>Subtotal</span><span>${money(total)}</span></div><p class="bag-total-caption">BDT · Delivery charges are confirmed with the shop.</p><section class="payment-methods" aria-labelledby="payment-title"><div class="payment-heading"><h3 id="payment-title">Payment methods</h3><span class="payment-status">Coming soon</span></div><div class="payment-options"><div class="payment-option"><span class="payment-brand bkash">bKash</span><span>Mobile wallet</span></div><div class="payment-option"><span class="payment-brand nagad">Nagad</span><span>Mobile wallet</span></div><div class="payment-option"><span class="payment-brand card"><svg viewBox="0 0 24 18" fill="none" aria-hidden="true"><rect x="1" y="1" width="22" height="16" rx="3" stroke="currentColor" stroke-width="1.6"/><path d="M1 6h22M5 12h5" stroke="currentColor" stroke-width="1.6"/></svg>Card</span><span>Debit / credit</span></div></div><p class="payment-availability" id="payment-availability">Online payments are not available yet. Your cart is saved for later.</p></section><button class="button primary bag-checkout" id="payment-checkout" disabled aria-describedby="payment-availability">Online checkout coming soon</button><button class="continue-shopping" data-continue>Continue shopping</button>` : '';
+  document.querySelector('#bag-items').innerHTML = entries.length ? entries.map(([id,quantity]) => {const p=byId(id);return `<article class="bag-item"><img src="${productImage(p)}" class="${productImageClass(p)}" alt="${escapeHtml(p.name)}" style="--product-bg:${p.bg}"><div><div class="bag-item-top"><h3>${escapeHtml(p.name)}</h3><span class="bag-item-price">${money(p.price==null?null:p.price*quantity)}</span></div><p>${escapeHtml(p.finish)}</p>${p.price==null?'<p class="bag-price-pending">Price &amp; availability to be confirmed</p>':''}<div class="bag-item-controls"><div class="quantity"><button data-decrease="${escapeHtml(id)}" aria-label="Decrease quantity of ${escapeHtml(p.name)}" ${quantity === 1 ? 'disabled' : ''}>−</button><output aria-label="Quantity of ${escapeHtml(p.name)}">${quantity}</output><button data-increase="${escapeHtml(id)}" aria-label="Increase quantity of ${escapeHtml(p.name)}" ${quantity >= cartLimit(p) ? 'disabled' : ''}>+</button></div><button class="remove-item" data-remove="${escapeHtml(id)}" aria-label="Remove ${escapeHtml(p.name)} from cart">Remove</button></div></div></article>`;}).join('') : '<div class="empty-bag"><h3>Your cart is empty</h3><p>Browse our watches, footwear, perfumes and accessories.</p><button class="button primary" data-continue>Browse products</button></div>';
+  const {subtotal,pendingCount} = cartTotals(products,bag);
+  const hasPricedItems = entries.some(([id])=>byId(id).price!=null);
+  document.querySelector('#bag-summary').innerHTML = entries.length ? `<div class="bag-subtotal"><span>${pendingCount&&hasPricedItems?'Priced items subtotal':'Subtotal'}</span><span>${hasPricedItems?money(subtotal):'To be confirmed'}</span></div>${pendingCount?`<p class="bag-price-confirmation">${pendingCount} item${pendingCount===1?' needs':'s need'} price and availability confirmation before ordering.</p>`:''}<p class="bag-total-caption">BDT · Delivery charges are confirmed with the shop.</p><section class="payment-methods" aria-labelledby="payment-title"><div class="payment-heading"><h3 id="payment-title">Payment methods</h3><span class="payment-status">Coming soon</span></div><div class="payment-options"><div class="payment-option"><span class="payment-brand bkash">bKash</span><span>Mobile wallet</span></div><div class="payment-option"><span class="payment-brand nagad">Nagad</span><span>Mobile wallet</span></div><div class="payment-option"><span class="payment-brand card"><svg viewBox="0 0 24 18" fill="none" aria-hidden="true"><rect x="1" y="1" width="22" height="16" rx="3" stroke="currentColor" stroke-width="1.6"/><path d="M1 6h22M5 12h5" stroke="currentColor" stroke-width="1.6"/></svg>Card</span><span>Debit / credit</span></div></div><p class="payment-availability" id="payment-availability">Online payments are not available yet. Your cart is saved for later.</p></section><button class="button primary bag-checkout" id="payment-checkout" disabled aria-describedby="payment-availability">Online checkout coming soon</button><button class="continue-shopping" data-continue>Continue shopping</button>` : '';
 }
 
 function openBag() { if(detailDialog.open) detailDialog.close();renderBag();bagDialog.showModal(); }
@@ -148,7 +150,7 @@ bagDialog.addEventListener('click',event => {
   if(!action) return;
   const id = button.dataset[action];
   if(action === 'remove') delete bag[id];
-  else bag[id] = Math.max(1,Math.min(99,byId(id).stock,bag[id]+(action === 'increase' ? 1 : -1)));
+  else bag[id] = Math.max(1,Math.min(cartLimit(byId(id)),bag[id]+(action === 'increase' ? 1 : -1)));
   saveBag();renderBag();
   const nextTarget = document.querySelector(`[data-${action}="${CSS.escape(id)}"]:not([disabled])`) || document.querySelector(`[data-increase="${CSS.escape(id)}"]`) || document.querySelector('[data-close-bag]');
   nextTarget?.focus();

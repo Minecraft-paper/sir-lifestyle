@@ -37,7 +37,7 @@ Staff can expand **Instagram collection** and select **Import 19 listings & cate
 
 Cloudflare D1 stores a single persistent import-mode flag so deleting the last imported listing does not bring the static collection back. The `/api/catalogue/state` endpoint reads this flag and recognizes earlier imports. Changing it requires a verified owner or merchant session. If saving the flag fails, staff can retry with **Confirm catalogue settings**. Local test merchant sessions remain isolated from both databases.
 
-Instagram records start with price 0 and stock 0 as internal placeholders. The storefront displays **Ask for price** and an enquiry link until staff enter a confirmed price. It does not display those placeholders as a free product or allow them into the cart. Confirm stock before enabling purchases of a priced item.
+Instagram records start with price 0 and stock 0 as internal placeholders. The storefront displays **Ask for price** and an enquiry link until staff enter a confirmed price. Shoppers can save these listings in the cart for an enquiry; prices and availability remain explicitly pending. They never appear as free products or contribute zero-priced items to a confirmed subtotal. Confirm stock before enabling purchases of a priced item.
 
 Authentication and authenticated write operations require the existing staff account. Supabase's allowed redirect URLs must include `http://localhost:4173/merchant-portal/` for local Google login and the corresponding merchant-portal URL for deployment. No staff login or database write was performed during the copy.
 
@@ -47,7 +47,7 @@ The original Pages Functions are copied to root `functions/` for Google Drive ph
 
 The public Supabase URL and anon client key are in `dist/public-config.json` and `portal/src/public-config.json`. These are browser-visible client configuration, not service credentials. Access still depends on the database's existing row-level security.
 
-Checkout remains disabled in this storefront. Existing payment code was copied without changing its behavior, and no payment was attempted. The cart saves only priced, available products in the visitor's browser.
+Checkout remains disabled in this storefront. Existing payment code was copied without changing its behavior, and no payment was attempted. A floating basket button opens the saved cart from both storefront pages and displays its live quantity. Priced products respect stock limits. Unpriced listings are saved for enquiries and shown separately from the priced items subtotal. Cart contents are stored in the visitor's browser.
 
 ## Deployment
 
