@@ -1,0 +1,111 @@
+/* The header stays on top of every page. On phones its search row tucks away while scrolling down
+   and comes back when scrolling up, so the header never takes much of a small screen. */
+
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  transition: box-shadow .3s ease;
+}
+.header.is-scrolled { box-shadow: 0 10px 30px -14px #0e0d0b99; }
+
+/* anchors and "scroll to" land below the header, not under it */
+html { scroll-padding-top: calc(var(--header-h, 80px) + 12px); }
+
+/* the catalogue's sticky filter bar on phones sits just under the header */
+@media (max-width: 700px) {
+  /* on phones the header floats over the page, so tucking the search row away never moves the content */
+  .header { position: fixed; left: 0; right: 0; }
+  body { padding-top: var(--header-full, 124px); }
+  .collection-toolbar { top: var(--header-h, 0px); transition: top .28s cubic-bezier(.2, .7, .2, 1); }
+
+  .header-search {
+    max-height: 60px;
+    transition: max-height .28s cubic-bezier(.2, .7, .2, 1), opacity .2s ease, margin .28s cubic-bezier(.2, .7, .2, 1);
+  }
+  .header.is-compact .header-search {
+    max-height: 0;
+    margin-block: -12px 0;
+    opacity: 0;
+    border-color: transparent;
+    pointer-events: none;
+  }
+  .header.is-compact .header-inner { padding-bottom: 8px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .header, .header-search { transition: none; }
+}
+
+/* ---------- Track my order: header icon and hero button ---------- */
+.track-trigger { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 4px; color: #e8e4da; font-size: 14px; white-space: nowrap; }
+.track-trigger svg { width: 23px; height: 23px; }
+.track-trigger[aria-current="page"] { color: #f0d18d; }
+.hero-actions { flex-wrap: wrap; }
+.hero-track { gap: 9px; border-color: #ffffff25; color: #eee9dd; }
+.hero-track svg { width: 18px; height: 18px; }
+@media (max-width: 1180px) { .track-trigger span { display: none; } }
+@media (max-width: 700px) {
+  .hero-track { display: inline-flex; }
+  .hero-actions .button { flex: 1 1 auto; }
+}
+
+/* ---------- header hover: one consistent, smooth set ---------- */
+.header-links a { transition: color .2s ease; }
+.header-links a::after,
+.header-links .current::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 8px;
+  height: 1px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform .28s cubic-bezier(.2, .7, .2, 1);
+}
+.header-links .current::after, .header-links a[aria-current="page"]::after { transform: scaleX(1); }
+
+.wordmark .brand-mark { transition: transform .35s cubic-bezier(.2, .7, .2, 1); }
+.header-search { transition: border-color .2s ease, background-color .2s ease; }
+.header-search button { transition: color .2s ease; }
+.cart-trigger, .track-trigger, .account-signin, .account-trigger, .menu-trigger { transition: color .2s ease, border-color .2s ease, background-color .2s ease; }
+.cart-trigger svg, .track-trigger svg, .account-trigger svg { transition: transform .25s cubic-bezier(.2, .7, .2, 1); }
+.menu-trigger > span { transition: background-color .2s ease, transform .25s ease; }
+
+@media (hover: hover) and (pointer: fine) {
+  .header-links a:hover::after { transform: scaleX(1); }
+  .wordmark:hover .brand-mark { transform: scale(1.05); }
+  .header-search:hover { border-color: #c6a35966; background: #24221e; }
+  .header-search button:hover { color: #f0d18d; }
+  .cart-trigger:hover, .track-trigger:hover { color: #f0d18d; }
+  .cart-trigger:hover svg, .track-trigger:hover svg, .account-trigger:hover svg { transform: translateY(-1px) scale(1.06); }
+  .account-trigger:hover { border-color: var(--accent); background: #ffffff17; }
+  .menu-trigger:hover > span { background: #f0d18d; }
+  .hero-track:hover { border-color: #b5985c; background: #ffffff06; }
+}
+.cart-trigger:active svg, .track-trigger:active svg { transform: scale(.94); }
+
+@media (prefers-reduced-motion: reduce) {
+  .header-links a::after, .wordmark .brand-mark, .cart-trigger svg, .track-trigger svg { transition: none; }
+}
+
+/* ---------- a thinner header, like the original shop (76px) ---------- */
+@media (min-width: 701px) {
+  .header-inner { min-height: 76px; }
+  .header .brand-mark { width: 40px; height: 43px; }
+  .header .brand-name small { margin-top: 2px; }
+  .header-links a { padding-block: 12px; }
+  .header-links a::after, .header-links .current::after { bottom: 6px; }
+  .header-search { min-height: 42px; }
+  .header-search input, .header-search button { padding-block: 9px; }
+}
+
+/* ---------- switching tabs: the gold line leaves the old tab and draws in under the new one ---------- */
+.header-links a.tab-in { color: #b7b3a9; transition: none; }
+.header-links a.tab-in::after { transform: scaleX(0) !important; transition: none; }
+.header-links a.tab-out { color: #d6ba7c; transition: none; }
+.header-links a.tab-out::after { transform: scaleX(1) !important; transition: none; }
+.header-links a::after { transition: transform .2s cubic-bezier(.2, .7, .2, 1); }
+.header-links a { transition: color .15s ease; }

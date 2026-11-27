@@ -11,7 +11,12 @@ export function mergeCatalogue(instagram,live,{managed=live.some(sourceCode)}={}
   return [...map.values()];
 }
 export function safeImage(src){if(src==='/img/1daAWKC9o3YQEuNsHAl9KktTeM8e_yKSu')return '/assets/products/sir-fashion-4.jpg';if(typeof src!=='string')return '/assets/sir-mark.webp';if(src.startsWith('/')&&!src.startsWith('//'))return src;try{const url=new URL(src);if(url.protocol==='https:')return url.href;}catch{}return '/assets/sir-mark.webp';}
-export async function loadCatalogue(){
+let recent;
+export function loadCatalogue(){
+  if(recent&&Date.now()-recent.at<60000)return recent.list;
+  const list=fetchCatalogue();recent={at:Date.now(),list};list.catch(()=>{recent=null;});return list;
+}
+async function fetchCatalogue(){
   const stateRequest=fetch('/api/catalogue/state',{cache:'no-store',signal:AbortSignal.timeout(5000)}).then(async r=>{if(!r.ok)throw new Error('Catalogue state unavailable');return r.json();}).catch(()=>null);
   const [[instagram,snapshot,config],state]=await Promise.all([Promise.all(['/data/instagram-products.json','/data/sir-fashion-products.json','/public-config.json'].map(async url=>{const r=await fetch(url);if(!r.ok)throw new Error('Could not load catalogue');return r.json();})),stateRequest]);
   let live=snapshot;

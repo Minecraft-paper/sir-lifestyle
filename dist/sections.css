@@ -1,0 +1,90 @@
+/* Home page: "Shopping made simple" as a clean question list beside its heading, and a tidier promises row. */
+
+/* ---------- Shopping made simple ---------- */
+.shopping-help {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.55fr);
+  gap: 28px 72px;
+  align-items: start;
+  padding-block: 64px 80px;
+  border-top: 1px solid var(--line);
+}
+.shopping-help .section-heading { margin: 0; position: sticky; top: 24px; }
+.shopping-help .section-heading h2 { font-size: 44px; }
+.shopping-help .section-heading p { max-width: 300px; }
+
+.help-grid { display: block; border-top: 1px solid var(--line); }
+.help-grid details {
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+}
+.help-grid summary {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 72px;
+  padding: 18px 48px 18px 0;
+  list-style: none;
+  font: 500 22px/1.25 Cormorant, Georgia, serif;
+  color: var(--ink);
+  cursor: pointer;
+  transition: color .2s ease;
+}
+.help-grid summary::-webkit-details-marker { display: none; }
+.help-grid summary::after {
+  content: '';
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  width: 16px;
+  height: 16px;
+  margin-top: -8px;
+  background:
+    linear-gradient(#ad8640, #ad8640) center / 16px 1.5px no-repeat,
+    linear-gradient(#ad8640, #ad8640) center / 1.5px 16px no-repeat;
+  transition: transform .25s ease;
+}
+.help-grid details[open] summary::after { transform: rotate(45deg); }
+.help-grid summary:hover { color: var(--gold-dark); }
+.help-grid p {
+  max-width: 560px;
+  padding: 0 48px 22px 0;
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1.65;
+}
+.help-grid details[open] p { animation: help-open .3s ease; }
+@keyframes help-open { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+
+/* ---------- promises row ---------- */
+.promises { background: var(--white); }
+.promise-row { gap: 0; }
+.promise-row > div { align-items: flex-start; padding: 34px 28px; }
+.promise-row > div:first-child { padding-left: 0; }
+.promise-row > div:last-child { padding-right: 0; }
+.promise-row h3 { font-size: 21px; }
+.promise-row p { max-width: 230px; }
+.promise-taka { font: 500 21px/1 Instrument, Arial, 'Nirmala UI', sans-serif; color: var(--gold-dark); }
+
+@media (max-width: 960px) {
+  .shopping-help { grid-template-columns: 1fr; gap: 20px; padding-block: 48px 56px; }
+  .shopping-help .section-heading { position: static; }
+  .promise-row > div:nth-child(2) { padding-right: 0; }
+  .promise-row > div:nth-child(3) { padding-left: 0; }
+}
+
+@media (max-width: 700px) {
+  .shopping-help { padding-block: 36px 44px; }
+  .shopping-help .section-heading h2 { font-size: 34px; }
+  .help-grid summary { min-height: 62px; padding-block: 14px; font-size: 19px; }
+  .help-grid p { padding-right: 8px; font-size: 15px; }
+  .promise-row > div, .promise-row > div:nth-child(3) { padding: 22px 0; }
+  .promise-row p { max-width: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .help-grid details[open] p { animation: none; }
+}

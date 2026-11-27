@@ -1,6 +1,7 @@
 import {loadCatalogue,escapeHtml,safeImage} from '/catalogue-data.js';
 import {cartLimit,cartTotals} from '/cart-model.js';
 import {mountAccountUi,startAccount} from '/account.js';
+window.__page ??= new AbortController();
 mountAccountUi();
 startAccount();
 const products = await loadCatalogue();
@@ -42,7 +43,7 @@ function catalogueUrl(category = 'all',query = '') {
 function continueShopping() {
   bagDialog.close();
   if(grid) document.querySelector('#shop').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
-  else location.assign(cataloguePath);
+  else (window.__softNav ? window.__softNav(cataloguePath) : location.assign(cataloguePath));
 }
 
 function notify(message) {
@@ -110,6 +111,7 @@ function renderProducts(resetPage = true) {
   const from = (page - 1) * perPage, shown = visible.slice(from,from + perPage);
   grid.classList.toggle('is-list',view === 'list');
   grid.innerHTML = shown.map(cardHtml).join('');
+  grid.removeAttribute('aria-busy');
   document.querySelector('#results-count').textContent = visible.length ? `Showing ${from + 1}–${from + shown.length} of ${plural(visible.length,'product')}` : 'No products';
   document.querySelector('#no-results').hidden = visible.length > 0;
   renderTags();
@@ -322,15 +324,15 @@ document.querySelector('[data-focus-search]')?.addEventListener('click', () => {
   searchInput.scrollIntoView({ block: 'center', behavior: 'instant' });
   searchInput.focus({ preventScroll: true });
 });
-document.addEventListener('keydown',event => {if(event.key==='Escape' && !mobileNav.hidden){closeMenu();menuButton.focus();}});
-window.addEventListener('pageshow',event => {if(event.persisted) {readBag();saveBag();if(bagDialog.open) renderBag();}});
+document.addEventListener('keydown',event => {if(event.key==='Escape' && !mobileNav.hidden){closeMenu();menuButton.focus();}},{signal:window.__page.signal});
+window.addEventListener('pageshow',event => {if(event.persisted) {readBag();saveBag();if(bagDialog.open) renderBag();}},{signal:window.__page.signal});
 document.querySelector('#product-sort')?.addEventListener('change',renderProducts);
-document.querySelector('#search-form').addEventListener('submit',event => {event.preventDefault();if(!grid){location.assign(catalogueUrl('all',searchInput.value.trim()));return;}setFilter('all');document.querySelector('#shop').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});});
+document.querySelector('#search-form').addEventListener('submit',event => {event.preventDefault();if(!grid){const to=catalogueUrl('all',searchInput.value.trim());window.__softNav?window.__softNav(to):location.assign(to);return;}setFilter('all');document.querySelector('#shop').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});});
 document.querySelector('#year').textContent = new Date().getFullYear();
 if(grid) setFilter(activeFilter);
 else {
   const redirectLegacyShop = () => {if(location.hash === '#shop') location.replace(cataloguePath);};
-  window.addEventListener('hashchange',redirectLegacyShop);
+  window.addEventListener('hashchange',redirectLegacyShop,{signal:window.__page.signal});
   redirectLegacyShop();
 }
 saveBag();
@@ -400,7 +402,8 @@ if(productCarousel && products.length) {
     if(Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) showGroup(groupIndex + (dx < 0 ? 1 : -1),true);
   });
   stage.addEventListener('pointercancel',() => {touchStart = null;});
-  document.addEventListener('visibilitychange',scheduleRotation);
+  document.addEventListener('visibilitychange',scheduleRotation,{signal:window.__page.signal});
+  window.__page.signal.addEventListener('abort',() => clearInterval(rotationTimer));
   if('IntersectionObserver' in window) {
     const observer = new IntersectionObserver(entries => {
       inView = entries[0].isIntersecting && entries[0].intersectionRatio >= .2;

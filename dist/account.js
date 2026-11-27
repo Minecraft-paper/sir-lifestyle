@@ -34,7 +34,10 @@ async function loadRole(client,session) {
   return data?.role || 'customer';
 }
 
+let started = false;
 export async function startAccount() {
+  if(started) return;
+  started = true;
   try {
     const client = await getClient();
     const {data:{session}} = await client.auth.getSession();
@@ -133,28 +136,51 @@ export async function signOut() {
 }
 
 /* ---------------- header account control, menu links, phone bar ---------------- */
+let mounted;
 export function mountAccountUi() {
-  const actions = document.querySelector('.header-actions');
-  const wrap = document.createElement('div');
-  wrap.className = 'account';
-  actions?.prepend(wrap);
+  // the shop can swap pages without reloading; the previous page's listeners end here
+  mounted?.abort();
+  mounted = new AbortController();
+  const {signal} = mounted;
 
-  const dockItem = document.createElement('button');
-  dockItem.type = 'button';
-  dockItem.className = 'dock-account';
-  dockItem.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span>Account</span>';
+  const actions = document.querySelector('.header-actions');
+  let wrap = actions?.querySelector('.account');
+  if(!wrap) {
+    wrap = document.createElement('div');
+    wrap.className = 'account';
+    actions?.prepend(wrap);
+  }
+
   const dock = document.querySelector('.mobile-dock');
-  dock?.insertBefore(dockItem,dock.querySelector('[data-open-bag]'));
+  let dockItem = dock?.querySelector('.dock-account');
+  if(!dockItem) {
+    dockItem = document.createElement('button');
+    dockItem.type = 'button';
+    dockItem.className = 'dock-account';
+    dockItem.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span>Account</span>';
+    dock?.insertBefore(dockItem,dock.querySelector('[data-open-bag]'));
+  }
   dock?.classList.add('has-account');
-  if(location.pathname.startsWith('/orders')) {dock?.querySelectorAll('[aria-current]').forEach(a => a.removeAttribute('aria-current'));dockItem.setAttribute('aria-current','page');}
-  dockItem.addEventListener('click',() => state.session ? location.assign('/orders/') : openSignIn());
+  dockItem?.removeAttribute('aria-current');
+  if(location.pathname.startsWith('/orders')) {dock?.querySelectorAll('[aria-current]').forEach(a => a.removeAttribute('aria-current'));dockItem?.setAttribute('aria-current','page');}
+  if(dockItem) dockItem.onclick = () => state.session ? (window.__softNav ? window.__softNav('/orders/') : location.assign('/orders/')) : openSignIn();
 
   const closeMenu = () => {wrap.querySelector('.account-menu')?.setAttribute('hidden','');wrap.querySelector('[aria-expanded]')?.setAttribute('aria-expanded','false');};
-  document.addEventListener('click',event => {if(!wrap.contains(event.target)) closeMenu();});
-  document.addEventListener('keydown',event => {if(event.key === 'Escape') closeMenu();});
+  document.addEventListener('click',event => {if(!wrap.contains(event.target)) closeMenu();},{signal});
+  document.addEventListener('keydown',event => {if(event.key === 'Escape') closeMenu();},{signal});
 
-  onAccount(({ready,session,role}) => {
-    if(!ready) {wrap.innerHTML = '';return;}
+  // until the sign-in library has loaded, guess from the saved session so the header never jumps
+  let remembered = false;
+  try {remembered = Object.keys(localStorage).some(k => /^sb-.+-auth-token$/.test(k));} catch {}
+  const off = onAccount(({ready,session,role}) => {
+    if(!ready) {
+      wrap.innerHTML = remembered
+        ? '<span class="account-trigger is-placeholder" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></span>'
+        : '<button class="account-signin" type="button">Sign in</button>';
+      wrap.querySelector('button')?.addEventListener('click',openSignIn);
+      dockItem.querySelector('span').textContent = remembered ? 'Orders' : 'Sign in';
+      return;
+    }
     dockItem.querySelector('span').textContent = session ? 'Orders' : 'Sign in';
     if(!session) {
       wrap.innerHTML = '<button class="account-signin" type="button">Sign in</button>';
@@ -177,4 +203,5 @@ export function mountAccountUi() {
     });
     wrap.querySelector('.account-signout').addEventListener('click',async () => {closeMenu();await signOut();});
   });
+  signal.addEventListener('abort',off);
 }

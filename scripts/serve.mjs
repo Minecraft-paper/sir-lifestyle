@@ -22,7 +22,8 @@ export const createPreviewServer = () => http.createServer(async (request,respon
     if(target!==root && !target.startsWith(root+path.sep)) {response.writeHead(404).end('Not found');return;}
     if((await fs.stat(target)).isDirectory()) target = path.join(target,'index.html');
     const content = await fs.readFile(target);
-    response.writeHead(200,{'Content-Type':types[path.extname(target)] || 'application/octet-stream','Cache-Control':'no-store'}).end(content);
+    const cache = ['.ttf','.woff2'].includes(path.extname(target)) ? 'public, max-age=31536000, immutable' : 'no-store';
+    response.writeHead(200,{'Content-Type':types[path.extname(target)] || 'application/octet-stream','Cache-Control':cache}).end(content);
   } catch {response.writeHead(404).end('Not found');}
 });
 

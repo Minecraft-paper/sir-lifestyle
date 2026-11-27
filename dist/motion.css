@@ -1,0 +1,117 @@
+/* Calm motion for the shop: an entrance for the hero, one-time scroll reveals, softer windows and
+   hover/press feedback. Everything rests under "reduce motion". */
+
+:root { --ease: cubic-bezier(.2, .7, .2, 1); }
+
+/* ---------- page and hero entrance (once, on load) ---------- */
+@keyframes m-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes m-fade { from { opacity: 0; } to { opacity: 1; } }
+@view-transition { navigation: auto; }
+.header { view-transition-name: site-header; }
+.mobile-dock { view-transition-name: site-dock; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .14s; animation-timing-function: ease-out; }
+
+/* after a tab switch: no slow entrance; what is on screen appears at once with a short fade */
+html.soft-nav .hero-copy > *, html.soft-nav .hero-feature { animation: none; }
+html.soft-nav.motion-ready [data-reveal] { transform: translateY(8px); transition: opacity .22s ease, transform .26s var(--ease); }
+html.soft-nav.motion-ready [data-reveal].is-in { transform: none; }
+.hero-copy > * { animation: m-rise .7s var(--ease) both; }
+.hero-copy > :nth-child(2) { animation-delay: .08s; }
+.hero-copy > :nth-child(3) { animation-delay: .16s; }
+.hero-copy > :nth-child(n + 4) { animation-delay: .24s; }
+.hero-feature { animation: m-rise .8s var(--ease) .18s both; }
+
+/* ---------- scroll reveal (switched on by motion.js, so nothing hides without it) ---------- */
+html.motion-ready [data-reveal] {
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity .7s var(--ease) var(--d, 0s), transform .7s var(--ease) var(--d, 0s);
+}
+html.motion-ready [data-reveal].is-in { opacity: 1; transform: none; }
+
+/* ---------- windows: product, cart, sign-in, filters ---------- */
+@keyframes m-pop { from { opacity: 0; transform: translateY(10px) scale(.985); } to { opacity: 1; transform: none; } }
+@keyframes m-sheet { from { transform: translateY(40px); opacity: .4; } to { transform: none; opacity: 1; } }
+dialog {
+  opacity: 0;
+  transform: translateY(10px) scale(.985);
+  transition: opacity .22s ease, transform .26s var(--ease), overlay .26s allow-discrete, display .26s allow-discrete;
+}
+dialog[open] { opacity: 1; transform: none; }
+@starting-style { dialog[open] { opacity: 0; transform: translateY(10px) scale(.985); } }
+dialog::backdrop { background-color: #0b090700; transition: background-color .26s ease, overlay .26s allow-discrete, display .26s allow-discrete; }
+dialog[open]::backdrop { background-color: #0b0907b3; }
+@starting-style { dialog[open]::backdrop { background-color: #0b090700; } }
+.filter-dialog { transform: translateX(100%); }
+.filter-dialog[open] { transform: none; animation: none; }
+@starting-style { .filter-dialog[open] { transform: translateX(100%); } }
+@media (max-width: 700px) {
+  :is(.product-dialog, .bag-dialog) { transform: translateY(48px); }
+  :is(.product-dialog, .bag-dialog)[open] { transform: none; }
+  @starting-style { :is(.product-dialog, .bag-dialog)[open] { transform: translateY(48px); } }
+}
+
+/* menus: account menu and phone menu fade and drop in, and fade out */
+.account-menu, .mobile-nav {
+  transition: opacity .18s ease, transform .2s var(--ease), display .2s allow-discrete;
+}
+.account-menu:not([hidden]), .mobile-nav:not([hidden]) { opacity: 1; transform: none; }
+.account-menu[hidden], .mobile-nav[hidden] { opacity: 0; transform: translateY(-6px); }
+@starting-style { .account-menu:not([hidden]), .mobile-nav:not([hidden]) { opacity: 0; transform: translateY(-6px); } }
+.account-trigger.is-placeholder { opacity: .7; }
+
+/* placeholders while products load */
+.product-skeleton { display: grid; gap: 10px; }
+.product-skeleton span { aspect-ratio: 1; border-radius: 12px; }
+.product-skeleton i { height: 12px; border-radius: 6px; width: 40%; }
+.product-skeleton i + i { width: 85%; height: 18px; }
+.product-skeleton i + i + i { width: 30%; }
+.product-skeleton > * { background: linear-gradient(90deg, #ece6da 0%, #f5f1e9 50%, #ece6da 100%) 0 0 / 200% 100%; animation: m-shimmer 1.4s ease-in-out infinite; }
+@keyframes m-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+
+/* catalogue tab switches: new results fade in quickly instead of rising one by one */
+@keyframes m-quick { from { opacity: 0; } to { opacity: 1; } }
+.product-card.m-quick { animation: m-quick .22s ease both; }
+
+/* ---------- cart count pop ---------- */
+@keyframes m-count { 0% { transform: scale(.6); } 60% { transform: scale(1.2); } 100% { transform: scale(1); } }
+.bag-count.m-bump { animation: m-count .35s var(--ease); }
+
+/* ---------- hover and press (mouse and trackpad only) ---------- */
+.button, .card-add, .card-details, .filter, .tools-filter, .pager > button, .account-signin, .auth-google,
+.category-grid > a, .product-image, .cart-trigger, .account-trigger, .menu-trigger, .floating-cart {
+  transition: transform .25s var(--ease), box-shadow .25s ease, background-color .2s ease, border-color .2s ease, color .2s ease;
+}
+.product-open .product-image img { transition: transform .8s var(--ease), filter .5s ease; }
+
+@media (hover: hover) and (pointer: fine) {
+  .button:not(:disabled):hover, .card-add:not(:disabled):hover, .card-details:hover,
+  .tools-filter:hover, .pager > button:not(:disabled):hover, .account-signin:hover, .auth-google:hover { transform: translateY(-1px); }
+  .button.primary:not(:disabled):hover, .button.dark:hover, .card-add:not(:disabled):hover { box-shadow: 0 10px 22px -12px #0e0d0b8c; }
+  .filter:not(.active):hover { transform: translateY(-1px); }
+
+  .product-open:hover .product-image { transform: translateY(-3px); box-shadow: 0 18px 34px -20px #0e0d0b80; }
+  .product-open:hover .product-image img { transform: scale(1.04); filter: brightness(1.04); }
+
+  .category-grid > a:hover { transform: translateY(-3px); box-shadow: 0 16px 30px -20px #0e0d0b66; }
+  .category-grid > a:hover img { transform: scale(1.04); }
+  .category-grid img { transition: transform .8s var(--ease); }
+
+  .cart-trigger:hover svg, .account-trigger:hover svg { transform: scale(1.08); }
+  .cart-trigger svg, .account-trigger svg { transition: transform .25s var(--ease); }
+
+  .footer nav > a:hover, .text-link:hover { color: var(--accent); }
+}
+
+/* pressing pushes things down a touch */
+.button:not(:disabled):active, .card-add:not(:disabled):active, .card-details:active, .filter:active,
+.tools-filter:active, .pager > button:not(:disabled):active, .account-signin:active, .auth-google:active,
+.mobile-dock > :active { transform: translateY(1px) scale(.98); box-shadow: none; }
+
+/* ---------- reduce motion: everything rests ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .hero-copy > *, .hero-feature, .bag-count.m-bump, .product-card.m-quick, .product-skeleton > * { animation: none !important; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+  html.motion-ready [data-reveal] { opacity: 1; transform: none; transition: none; }
+  *, *::before, *::after { transition-duration: .001ms !important; }
+}

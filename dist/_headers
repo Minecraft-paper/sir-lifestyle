@@ -1,0 +1,5 @@
+# Cloudflare Pages response headers.
+# The font files never change, so browsers keep them and use them straight away on every page.
+# Without this, each page switch re-checks the fonts and the header briefly redraws in a stand-in font.
+/assets/*.ttf
+  Cache-Control: public, max-age=31536000, immutable

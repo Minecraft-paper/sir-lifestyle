@@ -5,11 +5,19 @@
   <meta name="theme-color" content="#0e0d0b">
   <meta name="description" content="Explore watches, footwear, perfumes and audio accessories from SIR Lifestyle Bangladesh.">
   <title>My orders | SIR Lifestyle Bangladesh</title>
+  <script type="module" src="/nav.js?v=1"></script>
+  <link rel="preload" href="/assets/cormorant-garamond-medium.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="preload" href="/assets/instrument-sans-regular.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="preload" href="/assets/instrument-sans-semibold.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="stylesheet" href="/styles.css?v=catalogue-8">
   <link rel="stylesheet" href="/mobile.css?v=1">
   <link rel="stylesheet" href="/mobile-refine.css?v=1">
   <link rel="stylesheet" href="/cart.css?v=1">
   <link rel="stylesheet" href="/features.css?v=1">
+  <link rel="stylesheet" href="/motion.css?v=1">
+  <link rel="stylesheet" href="/header.css?v=1">
+  <link rel="stylesheet" href="/sections.css?v=1">
+  <script type="module" src="/motion.js?v=1"></script>
   <script type="module" src="/app.js?v=features-2"></script>
   <script type="module" src="/orders.js?v=1"></script>
 </head>
@@ -20,7 +28,7 @@
       <a class="wordmark" href="/" aria-label="SIR Lifestyle home"><img class="brand-mark" src="/assets/sir-mark.webp" alt=""><span class="brand-name">SIR LIFESTYLE<small>WATCHES · TECHNOLOGY · LIFESTYLE</small></span></a>
       <nav class="header-links" aria-label="Main navigation"><a href="/">Home</a><a href="/catalogue/">Catalogue</a></nav>
       <form class="header-search" role="search" id="search-form" action="/catalogue/" method="get"><label class="sr-only" for="product-search">Search products</label><input id="product-search" name="q" type="search" placeholder="Search watches, shoes, perfumes…"><button type="submit">Search</button></form>
-      <div class="header-actions"><button class="cart-trigger" data-open-bag aria-label="Open cart, 0 items"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 4h2l2 12h11l3-9H6M9 20h.01M18 20h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>My cart <b class="bag-count">0</b></span></button><button class="menu-trigger" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-nav"><span></span><span></span><span></span></button></div>
+      <div class="header-actions"><a class="track-trigger" href="/orders/" aria-current="page" aria-label="Track my order" title="Track my order"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5zM3 7.5l9 4.5 9-4.5M12 12v9M7.5 5.25l9 4.5" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><span>Track order</span></a><button class="cart-trigger" data-open-bag aria-label="Open cart, 0 items"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 4h2l2 12h11l3-9H6M9 20h.01M18 20h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>My cart <b class="bag-count">0</b></span></button><button class="menu-trigger" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-nav"><span></span><span></span><span></span></button></div>
     </div>
     <nav id="mobile-nav" class="mobile-nav" aria-label="Mobile navigation" hidden><a href="/catalogue/">All products</a><a href="/catalogue/?category=Watches">Watches</a><a href="/catalogue/?category=Footwear">Footwear</a><a href="/catalogue/?category=Perfumes">Perfumes</a><a href="/catalogue/?category=Audio+%26+Accessories">Audio &amp; Accessories</a><a href="/catalogue/?category=Other">Other</a><a href="/merchant-portal/">Merchant portal</a><a href="/#shopping-help">Shopping help</a></nav>
   </header>

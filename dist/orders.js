@@ -78,4 +78,6 @@ async function show({ready,session,offline}) {
   root.innerHTML = group('In progress',open) + group('Past orders',past);
 }
 
-onAccount(show);
+window.__page ??= new AbortController();
+const off = onAccount(show);
+window.__page.signal.addEventListener('abort',off);
