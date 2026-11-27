@@ -19,7 +19,7 @@ npm run setup
 npm run build
 ```
 
-`npm run check` validates JavaScript and runs the catalogue tests.
+`npm run check` validates JavaScript, checks Pages Function imports, and tests catalogue merging, escaping and persistent import state.
 
 ## Listings and categories
 
@@ -33,7 +33,9 @@ Category filters, navigation and category tiles come from the actual products. N
 
 The portal's product, category, photo, order and team management comes from the local Sir Fashion project. It uses the same Supabase public client configuration and existing staff roles. The original `Sir Fashion` folder is preserved separately and is ignored by this checkout.
 
-Staff can expand **Instagram collection** and select **Import 19 listings & categories**. This imports the listing records and four categories using the existing schema. Repeating the import skips records that already have their source reference. No database schema or security policies need to change. Once imported, the database becomes authoritative for these listings, including staff edits and deletions. Do not remove the trailing Instagram source reference from imported descriptions; it identifies the original listing.
+Staff can expand **Instagram collection** and select **Import 19 listings & categories**. This imports the listing records and four categories using the existing Supabase schema. Repeating the import skips records that already have their source reference. No Supabase schema or security policies need to change. Once imported, the database becomes authoritative for these listings, including staff edits and deletions. Do not remove the trailing Instagram source reference from imported descriptions; it identifies the original listing.
+
+Cloudflare D1 stores a single persistent import-mode flag so deleting the last imported listing does not bring the static collection back. The `/api/catalogue/state` endpoint reads this flag and recognizes earlier imports. Changing it requires a verified owner or merchant session. If saving the flag fails, staff can retry with **Confirm catalogue settings**. Local test merchant sessions remain isolated from both databases.
 
 Instagram records start with price 0 and stock 0 as internal placeholders. The storefront displays **Ask for price** and an enquiry link until staff enter a confirmed price. It does not display those placeholders as a free product or allow them into the cart. Confirm stock before enabling purchases of a priced item.
 
@@ -50,6 +52,14 @@ Checkout remains disabled in this storefront. Existing payment code was copied w
 ## Deployment
 
 The repository already targets Cloudflare Pages with `dist` as its output directory. Built assets are included. For CI rebuilding the portal, use `npm run setup && npm run build`. Use the cf CLI for Cloudflare operations because this project has no Wrangler configuration.
+
+Bind the D1 database `sir-lifestyle-catalogue-state` to Pages Functions as `CATALOGUE_STATE` in production and preview. Apply the metadata migration before deploying:
+
+```sh
+cf d1 migrations apply a29db63f-318a-41a4-ab63-7fbd93ad8623 --dir migrations
+```
+
+This migration only creates the Cloudflare metadata table; it does not change the existing shop database. Without the binding, the state endpoint returns 503 and production omits the static Instagram fallback to avoid restoring deleted listings.
 
 The test merchant login is available through the localhost preview server.
 

@@ -4,7 +4,7 @@
 // long-lived "refresh token", saved in the private table integration_tokens. Whenever a photo is uploaded
 // we swap it for a short access token and write the file into one Drive folder that the app created.
 // The scope is drive.file, so this app can only ever see files it created itself, never the rest of the Drive.
-import { STORE_NAME } from '../../src/config.js';
+import { STORE_NAME } from '../../portal/src/config.js';
 import { getSecret, saveSecret } from './supabase.js';
 
 const AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';

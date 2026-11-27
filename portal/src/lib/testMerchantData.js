@@ -61,6 +61,7 @@ export function createTestMerchantData(storage) {
 
   return {
     products: () => result([...state.products].reverse()),
+    markCatalogueManaged: () => result(),
     orders: () => result([...state.orders]),
     categories: () => result([...state.categories].sort((a, b) => a.name.localeCompare(b.name))),
     insertCategories(rows) {

@@ -1,5 +1,5 @@
 // Emails the buyer a payment notification (with transaction ID) through Resend.
-import { STORE_NAME } from '../../src/config.js'; // shop name comes from src/config.js
+import { STORE_NAME } from '../../portal/src/config.js';
 
 // Skipped silently when RESEND_API_KEY / EMAIL_FROM are not set or the buyer has no email.
 
