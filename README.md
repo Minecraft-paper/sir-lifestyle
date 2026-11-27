@@ -2,7 +2,7 @@
 
 A responsive Bangladesh-focused storefront for watches, VR devices and computer accessories, with prices in Bangladeshi taka.
 
-[Live website](https://sir-lifestyle-studio.ronaldoswy7.chatgpt.site/)
+[Live website](https://sir-lifestyle.pages.dev/)
 
 ## Run locally
 
@@ -24,6 +24,16 @@ Open http://127.0.0.1:4173. No dependencies or build step are required. The full
 - bKash, Nagad and Card displayed as coming soon.
 
 Online checkout is disabled. A merchant account and server-side gateway integration are still required before real payments can be processed. See [PAYMENTS.md](PAYMENTS.md).
+
+## Deployment
+
+Cloudflare Pages automatically deploys the `main` branch to https://sir-lifestyle.pages.dev/.
+
+- Project: `sir-lifestyle`
+- Build command: `node --check dist/app.js`
+- Build output directory: `dist`
+
+Use the `cf` CLI for Cloudflare operations. A manual deployment from Git can be triggered with `cf pages deployments create sir-lifestyle --branch main`.
 
 ## Files
 
