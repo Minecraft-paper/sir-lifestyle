@@ -1,0 +1,20 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import {mergeCatalogue,normalizeProduct,safeImage,escapeHtml} from '../dist/catalogue-data.js';
+const listings=JSON.parse(await fs.readFile(new URL('../dist/data/instagram-products.json',import.meta.url),'utf8'));
+const existing=JSON.parse(await fs.readFile(new URL('../dist/data/sir-fashion-products.json',import.meta.url),'utf8'));
+test('copies the source listing with its exact price, discount and stock',()=>{
+  const result=mergeCatalogue(listings,existing),p=result.find(p=>p.databaseId===4);
+  assert.equal(result.length,20);assert.equal(p.name,'test 1');assert.equal(p.price,5000);assert.equal(p.stock,1000);
+});
+test('every Instagram post has a real local photo, enquiry price and source URL',async()=>{
+  assert.equal(listings.length,19);assert.equal(new Set(listings.map(p=>p.id)).size,19);
+  for(const p of listings){assert.equal(p.price,null);assert.equal(p.stock,null);assert.match(p.sourceUrl,/^https:\/\/www.instagram.com\/sirlifestyle.bd\/p\//);const image=await fs.readFile(new URL('../dist'+p.image,import.meta.url));assert.equal(image[0],255);assert.equal(image[1],216);}
+});
+test('portal edits replace imported rows and deletion does not resurrect them',()=>{
+  const p=listings[0],row={id:99,title:'Updated watch',price:6000,discount_price:500,stock:2,category:'Watches',description:'Edited copy\n\nInstagram: '+p.sourceUrl,image:p.image};
+  const result=mergeCatalogue(listings,[...existing,row]);assert.equal(result.length,2);assert.equal(result.find(p=>p.id===listings[0].id).price,5500);assert.equal(result.find(p=>p.id===listings[0].id).name,'Updated watch');assert.ok(!result.some(p=>p.id===listings[1].id));
+});
+test('unpriced imports stay on request until a real price is entered',()=>{const p=normalizeProduct({id:88,title:'Watch',price:0,stock:0,description:'Instagram: '+listings[0].sourceUrl});assert.equal(p.price,null);assert.equal(p.priceOnRequest,true);});
+test('database strings cannot inject HTML or unsafe image URLs',()=>{assert.equal(escapeHtml('<img src=x onerror="alert(1)">'),'&lt;img src=x onerror=&quot;alert(1)&quot;&gt;');assert.equal(safeImage('javascript:alert(1)'),'/assets/sir-mark.webp');assert.equal(safeImage('//evil.test/image'),'/assets/sir-mark.webp');});

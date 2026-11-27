@@ -3,17 +3,29 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
-const root = fileURLToPath(new URL('../dist/', import.meta.url));
+const root = path.resolve(fileURLToPath(new URL('../dist/', import.meta.url)));
 const port = Number(process.env.PORT || 4173);
-const types = {'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.svg':'image/svg+xml','.webp':'image/webp','.png':'image/png','.jpg':'image/jpeg','.ttf':'font/ttf','.woff2':'font/woff2','.txt':'text/plain; charset=utf-8'};
+const localHosts = new Set(['localhost', '127.0.0.1', '[::1]']);
+const types = {'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json; charset=utf-8','.svg':'image/svg+xml','.webp':'image/webp','.png':'image/png','.jpg':'image/jpeg','.ttf':'font/ttf','.woff2':'font/woff2','.txt':'text/plain; charset=utf-8'};
 
-http.createServer(async (request,response) => {
+export const createPreviewServer = () => http.createServer(async (request,response) => {
   try {
     const pathname = decodeURIComponent(new URL(request.url,'http://localhost').pathname);
+    if (pathname === '/_local/merchant-test') {
+      const host = new URL('http://' + request.headers.host).hostname;
+      const isLocal = ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(request.socket.remoteAddress);
+      const enabled = request.method === 'GET' && localHosts.has(host) && isLocal;
+      response.writeHead(enabled ? 204 : 404, { 'Cache-Control': 'no-store' }).end();
+      return;
+    }
     let target = path.resolve(root, '.' + (pathname === '/' ? '/index.html' : pathname));
-    if(!target.startsWith(root)) {response.writeHead(404).end('Not found');return;}
+    if(target!==root && !target.startsWith(root+path.sep)) {response.writeHead(404).end('Not found');return;}
     if((await fs.stat(target)).isDirectory()) target = path.join(target,'index.html');
     const content = await fs.readFile(target);
     response.writeHead(200,{'Content-Type':types[path.extname(target)] || 'application/octet-stream','Cache-Control':'no-store'}).end(content);
   } catch {response.writeHead(404).end('Not found');}
-}).listen(port,'127.0.0.1',() => console.log(`Local: http://127.0.0.1:${port}`));
+});
+
+if(process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  createPreviewServer().listen(port,'127.0.0.1',() => console.log(`Local: http://127.0.0.1:${port}`));
+}

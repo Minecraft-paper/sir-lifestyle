@@ -1,49 +1,58 @@
 # SIR Lifestyle
 
-A responsive Bangladesh-focused storefront for watches, VR devices and computer accessories, with prices in Bangladeshi taka.
+SIR Lifestyle storefront with a copied Sir Fashion merchant portal, the existing Sir Fashion catalogue, and the Instagram product collection.
 
-[Live website](https://sir-lifestyle.pages.dev/)
-
-## Run locally
-
-Install Node.js, then run:
+## Local preview
 
 ```sh
-node scripts/serve.mjs
+npm start
 ```
 
-Open http://127.0.0.1:4173. No dependencies or build step are required. The full catalogue is at `/catalogue/`.
+Open http://localhost:4173/. The catalogue is at `/catalogue/`; staff access is at `/merchant-portal/`. The checked-in `dist` includes the built portal, so previewing needs only Node.js.
 
-## Features
+Choose **Sign in as test merchant** on the localhost portal to try inventory, categories, and orders with sample data. Test changes are stored in the browser tab's session and do not use the shop database.
 
-- Eight illustrative products with BDT prices.
-- Three square product cards cycling every four seconds with staggered fades.
-- Catalogue search, category filters, price sorting and product details.
-- A browser-local cart shared between the home page and catalogue.
-- Responsive layouts, keyboard navigation and reduced-motion support.
-- bKash, Nagad and Card displayed as coming soon.
+To rebuild after editing portal source:
 
-Online checkout is disabled. A merchant account and server-side gateway integration are still required before real payments can be processed. See [PAYMENTS.md](PAYMENTS.md).
+```sh
+npm run setup
+npm run build
+```
+
+`npm run check` validates JavaScript and runs the catalogue tests.
+
+## Listings and categories
+
+The copy contains 19 Instagram listing posts, covering 14 watch listings, two footwear listings, two perfumes, and one audio listing. One watch post presents two dial options as a single collection. Original photos are stored locally in `dist/assets/products/`; each Instagram listing links to its original post. Captions are summarized without inventing prices, sizes or stock quantities. Seller grade descriptions are retained as seller descriptions.
+
+Sir Fashion's configured public catalogue contained one listing at the time of copying: `test 1`, database ID `4`, price ৳5,012 less a ৳12 discount, stock 1,000, no category. The shop displays its effective price of ৳5,000 under Other. Its photo is also copied locally. The original record and product ID are preserved.
+
+Category filters, navigation and category tiles come from the actual products. New categories and product edits made in the portal are read from the same existing Supabase database when a visitor opens the website. The copied source listing is used as a fallback if the database cannot be reached. The original illustrative products have been replaced.
+
+## Merchant portal
+
+The portal's product, category, photo, order and team management comes from the local Sir Fashion project. It uses the same Supabase public client configuration and existing staff roles. The original `Sir Fashion` folder is preserved separately and is ignored by this checkout.
+
+Staff can expand **Instagram collection** and select **Import 19 listings & categories**. This imports the listing records and four categories using the existing schema. Repeating the import skips records that already have their source reference. No database schema or security policies need to change. Once imported, the database becomes authoritative for these listings, including staff edits and deletions. Do not remove the trailing Instagram source reference from imported descriptions; it identifies the original listing.
+
+Instagram records start with price 0 and stock 0 as internal placeholders. The storefront displays **Ask for price** and an enquiry link until staff enter a confirmed price. It does not display those placeholders as a free product or allow them into the cart. Confirm stock before enabling purchases of a priced item.
+
+Authentication and authenticated write operations require the existing staff account. Supabase's allowed redirect URLs must include `http://localhost:4173/merchant-portal/` for local Google login and the corresponding merchant-portal URL for deployment. No staff login or database write was performed during the copy.
+
+## Server integrations
+
+The original Pages Functions are copied to root `functions/` for Google Drive photos and existing payment routes. A plain local static server does not execute these functions; local photo uploads use the existing Supabase Storage fallback. New deployment environments need their own server variables from `portal/.dev.vars.example`, including the Supabase service role configuration for server integrations. Configure these securely in the deployment environment. Private `.env` files were not copied.
+
+The public Supabase URL and anon client key are in `dist/public-config.json` and `portal/src/public-config.json`. These are browser-visible client configuration, not service credentials. Access still depends on the database's existing row-level security.
+
+Checkout remains disabled in this storefront. Existing payment code was copied without changing its behavior, and no payment was attempted. The cart saves only priced, available products in the visitor's browser.
 
 ## Deployment
 
-Cloudflare Pages automatically deploys the `main` branch to https://sir-lifestyle.pages.dev/.
+The repository already targets Cloudflare Pages with `dist` as its output directory. Built assets are included. For CI rebuilding the portal, use `npm run setup && npm run build`. Use the cf CLI for Cloudflare operations because this project has no Wrangler configuration.
 
-- Project: `sir-lifestyle`
-- Build command: `node --check dist/app.js`
-- Build output directory: `dist`
+The test merchant login is available through the localhost preview server.
 
-Use the `cf` CLI for Cloudflare operations. A manual deployment from Git can be triggered with `cf pages deployments create sir-lifestyle --branch main`.
+## Validation
 
-## Files
-
-- `dist/index.html`: home page.
-- `dist/catalogue/index.html`: catalogue page.
-- `dist/styles.css`: visual styles and responsive layouts.
-- `dist/app.js`: products, carousel, search, filtering, details and cart.
-- `dist/assets/`: product illustrations, brand mark, fonts and font licenses.
-- `scripts/serve.mjs`: local development server.
-- `generate_assets.py`: optional Python script for regenerating the SVG product illustrations.
-- `design-system.md`: visual design guidance.
-
-The design takes inspiration from [SIR Fashion](https://sir-fashion.pages.dev/). Included fonts retain their licenses in `dist/assets/`. Products, specifications and prices are illustrative.
+Validated the production portal build, catalogue merge and pricing tests, all original Instagram photo files, category filtering, product details, the copied source listing and its photo, cart pricing, and the signed-out portal/sign-in screen. Authenticated staff actions and server integrations were not exercised.

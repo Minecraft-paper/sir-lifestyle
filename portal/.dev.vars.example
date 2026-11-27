@@ -1,0 +1,43 @@
+# =====================================================================
+#  SIR LIFESTYLE: VARIABLE STORE (names only)
+#
+# This file is a TEMPLATE. Never put real values in it and never put real
+# values anywhere in GitHub.
+#
+# Where the real values go:
+#   Cloudflare dashboard > Workers & Pages > sir-fashion > Settings >
+#   Variables and Secrets > Add. Tick "Secret" (encrypt) for everything
+#   marked SECRET. Add them for Production (and Preview if you test there).
+#   After adding or changing variables, redeploy once so they take effect.
+#
+# A payment method switches itself ON as soon as ALL of its variables exist.
+# Until then that method keeps using the manual "send money + transaction ID" flow.
+# =====================================================================
+
+# ---------- General (needed for any online payment) ----------
+SITE_URL=https://sir-fashion.pages.dev        # optional; set it if you later add your own domain
+SUPABASE_URL=https://YOUR-PROJECT-REF.supabase.co
+SUPABASE_SERVICE_ROLE_KEY=SECRET_service_role_key_from_Supabase_Settings_API    # SECRET, never in the website code
+
+# ---------- bKash (tokenized checkout) ----------
+BKASH_BASE_URL=BKASH_SANDBOX_OR_LIVE_BASE_URL   # example shape: https://tokenized.sandbox.bka.sh/v1.2.0-beta
+BKASH_APP_KEY=BKASH_APP_KEY                     # SECRET
+BKASH_APP_SECRET=BKASH_APP_SECRET               # SECRET
+BKASH_USERNAME=BKASH_USERNAME                   # SECRET
+BKASH_PASSWORD=BKASH_PASSWORD                   # SECRET
+
+# ---------- Nagad ----------
+NAGAD_BASE_URL=NAGAD_SANDBOX_OR_LIVE_BASE_URL   # the address up to and including /api/dfs
+NAGAD_MERCHANT_ID=NAGAD_MERCHANT_ID
+NAGAD_MERCHANT_NUMBER=NAGAD_MERCHANT_MOBILE_NUMBER
+NAGAD_MERCHANT_PRIVATE_KEY=YOUR_PRIVATE_KEY     # SECRET, paste the whole key (multi-line is fine)
+NAGAD_PG_PUBLIC_KEY=NAGAD_PUBLIC_KEY            # the public key Nagad gives you
+
+# ---------- Google Drive photo storage ----------
+GOOGLE_CLIENT_ID=GOOGLE_OAUTH_CLIENT_ID          # from Google Cloud > APIs & Services > Credentials (Web application client)
+GOOGLE_CLIENT_SECRET=GOOGLE_OAUTH_CLIENT_SECRET  # SECRET. After adding both, the owner clicks "Connect Google Drive" in the portal.
+
+# ---------- Receipt emails to buyers (optional) ----------
+RESEND_API_KEY=RESEND_API_KEY                   # SECRET, from resend.com
+EMAIL_FROM=SIR Lifestyle <orders@your-domain.com> # must be an address on a domain verified in Resend
+# STORE_NAME=SIR Lifestyle    (not needed: the shop name is read from src/config.js)

@@ -1,0 +1,170 @@
+// Saves shop photos in the shop's Google Drive.
+//
+// How it works: the owner connects the shop's Google account ONCE (portal button). Google gives us a
+// long-lived "refresh token", saved in the private table integration_tokens. Whenever a photo is uploaded
+// we swap it for a short access token and write the file into one Drive folder that the app created.
+// The scope is drive.file, so this app can only ever see files it created itself, never the rest of the Drive.
+import { STORE_NAME } from '../../src/config.js';
+import { getSecret, saveSecret } from './supabase.js';
+
+const AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
+const TOKEN_URL = 'https://oauth2.googleapis.com/token';
+const DRIVE = 'https://www.googleapis.com/drive/v3';
+const UPLOAD = 'https://www.googleapis.com/upload/drive/v3/files';
+const PUBLIC_IMG = 'https://lh3.googleusercontent.com/d';
+export const SCOPE = 'https://www.googleapis.com/auth/drive.file';
+export const MAX_BYTES = 5 * 1024 * 1024;
+export const PHOTO_ID = /^[A-Za-z0-9_-]{10,100}$/;
+const KEY = 'google_drive';
+const enc = new TextEncoder();
+
+export class DriveError extends Error {
+  constructor(code, message) { super(message || code); this.code = code; }
+}
+
+export const googleConfigured = (env) => !!(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET);
+export const redirectUri = (site) => `${site}/api/google/callback`;
+
+// ---------- connection state ----------
+export const getConnection = (env) => getSecret(env, KEY);
+export const saveConnection = (env, value) => saveSecret(env, KEY, value);
+let cache = { token: null, exp: 0 };
+export const resetCache = () => { cache = { token: null, exp: 0 }; };
+
+// ---------- the "state" value that proves the callback belongs to a real owner click ----------
+const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const sign = async (secret, text) => {
+  const key = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return b64u(await crypto.subtle.sign('HMAC', key, enc.encode(text)));
+};
+const same = (a, b) => { if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; };
+
+export async function makeState(env, userId) {
+  const payload = `${userId}.${Date.now()}`;
+  return `${payload}.${await sign(env.GOOGLE_CLIENT_SECRET, payload)}`;
+}
+export async function checkState(env, state) {
+  const parts = String(state || '').split('.');
+  if (parts.length !== 3) return null;
+  const [uid, ts, sig] = parts;
+  if (!same(sig, await sign(env.GOOGLE_CLIENT_SECRET, `${uid}.${ts}`))) return null;
+  if (!(Date.now() - Number(ts) < 10 * 60 * 1000)) return null; // valid for 10 minutes
+  return uid;
+}
+
+export function authUrl(env, site, state) {
+  const p = new URLSearchParams({
+    client_id: env.GOOGLE_CLIENT_ID, redirect_uri: redirectUri(site), response_type: 'code',
+    scope: SCOPE, access_type: 'offline', prompt: 'consent', state,
+  });
+  return `${AUTH_URL}?${p}`;
+}
+
+const form = (o) => ({ method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(o) });
+
+export async function exchangeCode(env, site, code) {
+  const r = await fetch(TOKEN_URL, form({
+    code, client_id: env.GOOGLE_CLIENT_ID, client_secret: env.GOOGLE_CLIENT_SECRET,
+    redirect_uri: redirectUri(site), grant_type: 'authorization_code',
+  }));
+  return r.json().catch(() => ({}));
+}
+
+// A short-lived access token, renewed from the saved refresh token
+export async function accessToken(env) {
+  if (cache.token && Date.now() < cache.exp) return cache.token;
+  const row = await getConnection(env);
+  if (!row?.refresh_token) throw new DriveError('not_connected', 'Google Drive is not connected.');
+  const r = await fetch(TOKEN_URL, form({
+    client_id: env.GOOGLE_CLIENT_ID, client_secret: env.GOOGLE_CLIENT_SECRET,
+    refresh_token: row.refresh_token, grant_type: 'refresh_token',
+  }));
+  const j = await r.json().catch(() => ({}));
+  if (!j.access_token) {
+    if (j.error === 'invalid_grant') throw new DriveError('reconnect', 'Google Drive access expired. The owner must reconnect it in the portal.');
+    throw new DriveError('google_error', j.error_description || j.error || 'Could not reach Google.');
+  }
+  cache = { token: j.access_token, exp: Date.now() + (Number(j.expires_in || 3600) - 120) * 1000 };
+  return cache.token;
+}
+
+const bearer = (token, extra = {}) => ({ Authorization: `Bearer ${token}`, ...extra });
+
+// ---------- folder ----------
+export async function folderUsable(token, id) {
+  if (!id) return false;
+  const r = await fetch(`${DRIVE}/files/${id}?fields=id,trashed`, { headers: bearer(token) });
+  if (!r.ok) return false;
+  const j = await r.json().catch(() => ({}));
+  return !!j.id && !j.trashed;
+}
+export async function createFolder(token) {
+  const r = await fetch(`${DRIVE}/files?fields=id`, {
+    method: 'POST', headers: bearer(token, { 'Content-Type': 'application/json' }),
+    body: JSON.stringify({ name: `${STORE_NAME} shop photos`, mimeType: 'application/vnd.google-apps.folder' }),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!j.id) throw new DriveError('google_error', j.error?.message || 'Could not create the photo folder in Google Drive.');
+  return j.id;
+}
+
+// ---------- photos ----------
+export const sniffImage = (b) => {
+  if (b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'image/jpeg';
+  if (b.length > 8 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return 'image/png';
+  if (b.length > 12 && String.fromCharCode(...b.slice(0, 4)) === 'RIFF' && String.fromCharCode(...b.slice(8, 12)) === 'WEBP') return 'image/webp';
+  return null;
+};
+const EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
+
+const concat = (...parts) => {
+  const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+  let o = 0;
+  for (const p of parts) { out.set(p, o); o += p.length; }
+  return out;
+};
+
+// Saves the bytes in the shop folder and returns the Drive file id
+export async function uploadImage(env, bytes, mimeType, retried = false) {
+  const row = await getConnection(env);
+  if (!row?.refresh_token || !row?.folder_id) throw new DriveError('not_connected', 'Google Drive is not connected.');
+  const token = await accessToken(env);
+  const boundary = `sir${crypto.randomUUID().replace(/-/g, '')}`;
+  const name = `photo-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${EXT[mimeType] || 'jpg'}`;
+  const body = concat(
+    enc.encode(`--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({ name, parents: [row.folder_id] })}\r\n--${boundary}\r\nContent-Type: ${mimeType}\r\n\r\n`),
+    bytes,
+    enc.encode(`\r\n--${boundary}--`),
+  );
+  const r = await fetch(`${UPLOAD}?uploadType=multipart&fields=id`, {
+    method: 'POST', headers: bearer(token, { 'Content-Type': `multipart/related; boundary=${boundary}` }), body,
+  });
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401 && !retried) { resetCache(); return uploadImage(env, bytes, mimeType, true); }
+  if (!r.ok || !j.id) {
+    if (r.status === 404) throw new DriveError('reconnect', 'The photo folder is missing in Google Drive. The owner must reconnect it in the portal.');
+    throw new DriveError('google_error', j.error?.message || `Google Drive error ${r.status}.`);
+  }
+  // Also allow "anyone with the link" to view, so photos still show even if our connection ever breaks
+  await fetch(`${DRIVE}/files/${j.id}/permissions`, {
+    method: 'POST', headers: bearer(token, { 'Content-Type': 'application/json' }),
+    body: JSON.stringify({ role: 'reader', type: 'anyone' }),
+  }).catch(() => {});
+  return j.id;
+}
+
+export async function deleteFile(env, id) {
+  const token = await accessToken(env);
+  const r = await fetch(`${DRIVE}/files/${id}`, { method: 'DELETE', headers: bearer(token) });
+  return r.ok || r.status === 404;
+}
+
+// Used by /img/<id>: our own authorised copy first, the public copy if our connection is broken
+export async function fetchPhoto(env, id) {
+  try {
+    const r = await fetch(`${DRIVE}/files/${id}?alt=media`, { headers: bearer(await accessToken(env)) });
+    if (r.ok) return r;
+  } catch { /* not connected or token problem: fall through to the public copy */ }
+  const r2 = await fetch(`${PUBLIC_IMG}/${id}=w1200`);
+  return r2.ok ? r2 : null;
+}

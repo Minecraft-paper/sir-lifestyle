@@ -1,0 +1,242 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ------------------------------------------------------------------
+   SIR Lifestyle: base look
+   warm black + brand gold for the frame, ivory paper for the shop
+------------------------------------------------------------------- */
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
+  }
+  body {
+    margin: 0;
+    background-color: #f7f4ee;
+    color: #0e0d0b;
+    font-family: 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    font-size: 15px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+  ::selection { background: #e3c888; color: #0e0d0b; }
+  img { max-width: 100%; }
+  button, [role='button'], label, select { -webkit-tap-highlight-color: transparent; }
+  :focus-visible {
+    outline: 2px solid #c9a55c;
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+  input[type='number']::-webkit-inner-spin-button,
+  input[type='number']::-webkit-outer-spin-button { opacity: .5; }
+}
+
+@layer components {
+  /* headings */
+  .h-display { @apply font-display font-semibold tracking-[-0.01em] leading-[1.05]; }
+  .eyebrow { @apply text-[11px] font-semibold uppercase tracking-[0.22em]; }
+  /* eyebrow led by a short gold hairline, used above section headings */
+  .kicker { @apply eyebrow inline-flex items-center gap-3 text-gold-deep; }
+  .kicker::before { content: ''; @apply h-px w-7 bg-current opacity-70; }
+
+  /* buttons: one family, three weights */
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-full px-5 min-h-[44px] text-sm font-semibold
+      transition-[background-color,color,border-color,transform,box-shadow,filter] duration-200 ease-out
+      select-none whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-gold { @apply btn bg-gold text-ink hover:bg-gold-light; }
+  .btn-dark { @apply btn bg-ink text-ivory hover:bg-ink-3; }
+  .btn-line { @apply btn border border-ink/15 bg-white text-ink hover:border-ink/40; }
+  .btn-ghost-light { @apply btn border border-white/20 text-ivory hover:border-gold hover:text-gold-light; }
+  .btn-sm { @apply min-h-[36px] px-3.5 text-xs; }
+  .btn-danger { @apply btn bg-[#9b2c1f] text-white hover:bg-[#7f2418]; }
+  /* the quiet add-to-cart under each product: hairline outline, small spaced capitals */
+  .btn-card {
+    @apply btn min-h-[40px] w-full px-3 text-[11px] uppercase tracking-[0.16em]
+      border border-ink/15 bg-transparent text-ink hover:border-ink hover:bg-ink hover:text-ivory;
+  }
+  .btn-card-on { @apply btn-card border-gold/70 bg-gold/10 hover:border-gold-deep hover:bg-gold/20 hover:text-ink; }
+
+  @media (hover: hover) {
+    /* every button: a 1px lift; the filled ones also cast a soft shadow */
+    .btn:not(:disabled):hover, .btn-line:not(:disabled):hover, .btn-ghost-light:not(:disabled):hover,
+    .btn-card:not(:disabled):hover, .btn-card-on:not(:disabled):hover { transform: translateY(-1px); }
+    .btn-gold:not(:disabled):hover, .btn-dark:not(:disabled):hover, .btn-danger:not(:disabled):hover {
+      transform: translateY(-1px); box-shadow: 0 10px 22px -12px rgba(14,13,11,.55);
+    }
+  }
+  /* pressing pushes every button down a touch (after the hover rules, so it wins) */
+  .btn:not(:disabled):active, .btn-gold:not(:disabled):active, .btn-dark:not(:disabled):active,
+  .btn-line:not(:disabled):active, .btn-ghost-light:not(:disabled):active, .btn-danger:not(:disabled):active,
+  .btn-card:not(:disabled):active, .btn-card-on:not(:disabled):active { transform: translateY(1px) scale(.985); box-shadow: none; }
+
+  .icon-btn {
+    @apply inline-flex items-center justify-center w-11 h-11 rounded-full transition-[background-color,color] duration-200;
+  }
+  .icon-btn svg { transition: transform .25s cubic-bezier(.2,.7,.2,1); }
+  @media (hover: hover) {
+    /* a faint disc behind the icon, on dark or light ground alike */
+    .icon-btn:hover { background-color: rgb(128 128 128 / .12); }
+    .icon-btn:hover svg { transform: scale(1.08); }
+  }
+  .icon-btn:active svg { transform: scale(.94); }
+
+  /* text link with a drawn underline */
+  .link {
+    @apply relative font-medium text-ink;
+    background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
+    transition: background-size .25s ease;
+  }
+  .link:hover { background-size: 100% 1px; }
+  /* the same drawn underline without changing colour or weight (footer links) */
+  .ul-draw {
+    background: linear-gradient(currentColor, currentColor) 0 var(--ul-y, 100%) / 0 1px no-repeat;
+    transition: background-size .25s ease, color .2s ease;
+  }
+  .ul-draw:hover { background-size: 100% 1px; }
+
+  /* form fields */
+  .label { @apply block text-[13px] font-medium text-ink mb-1.5; }
+  .hint { @apply text-xs text-muted mt-1.5; }
+  .field {
+    @apply w-full rounded-xl border border-line bg-white px-3.5 text-[15px] text-ink min-h-[46px]
+      placeholder:text-[#a39c90] transition-[border-color,box-shadow] duration-150;
+  }
+  .field:focus { outline: none; border-color: #c9a55c; box-shadow: 0 0 0 3px rgba(201,165,92,.22); }
+  textarea.field { @apply py-3 min-h-[92px] resize-y; }
+  select.field {
+    @apply appearance-none pr-10 cursor-pointer;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236b645a' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+  }
+  .field-sm { @apply min-h-[38px] rounded-lg px-2.5 text-sm; }
+
+  /* surfaces */
+  .panel { @apply bg-white border border-line rounded-2xl; }
+
+  /* pills used for filters */
+  .pill {
+    @apply inline-flex items-center gap-1.5 rounded-full border px-4 min-h-[38px] text-[13px] font-medium
+      whitespace-nowrap transition-[color,background-color,border-color,transform] duration-200;
+  }
+  .pill-off { @apply border-line bg-white text-ink/75 hover:border-gold/70 hover:text-ink; }
+  @media (hover: hover) { .pill-off:hover { transform: translateY(-1px); } }
+  .pill:active { transform: translateY(0) scale(.97); }
+  .pill-on { @apply border-ink bg-ink text-ivory; }
+
+  /* small status tags */
+  .tag { @apply inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold leading-none whitespace-nowrap; }
+  .tag-paid { @apply tag bg-[#e5f1e8] text-[#1f6b3a]; }
+  .tag-wait { @apply tag bg-[#fbeedd] text-[#8a4f12]; }
+  .tag-cod { @apply tag bg-sand text-ink/80; }
+  .tag-bad { @apply tag bg-[#f8e3df] text-[#9b2c1f]; }
+  .tag-neutral { @apply tag bg-sand text-ink/80; }
+  /* badges on product photos */
+  .badge { @apply inline-flex items-center rounded-full px-2.5 py-[5px] text-[9.5px] font-semibold uppercase leading-none tracking-[0.14em] whitespace-nowrap; }
+
+  .scroll-x { @apply flex overflow-x-auto; scrollbar-width: none; }
+
+  /* checkbox in the catalogue filters: ink square with a gold tick */
+  .check {
+    @apply h-[18px] w-[18px] shrink-0 cursor-pointer appearance-none rounded-[5px] border border-ink/25 bg-white transition-colors;
+  }
+  .check:checked {
+    @apply border-ink bg-ink;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e3c888' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+    background-size: 12px; background-position: center; background-repeat: no-repeat;
+  }
+
+  /* two-handle price slider: two range inputs laid on one track */
+  .range-dual { position: relative; height: 28px; }
+  .range-dual .track, .range-dual .fill { position: absolute; top: 50%; height: 3px; transform: translateY(-50%); border-radius: 2px; }
+  .range-dual .track { left: 0; right: 0; background: #e4ded3; }
+  .range-dual .fill { background: #c9a55c; }
+  .range-dual input[type='range'] {
+    position: absolute; inset: 0; width: 100%; height: 28px; margin: 0;
+    background: none; pointer-events: none; -webkit-appearance: none; appearance: none;
+  }
+  .range-dual input[type='range']::-webkit-slider-runnable-track { background: none; }
+  .range-dual input[type='range']::-webkit-slider-thumb {
+    -webkit-appearance: none; pointer-events: auto; cursor: grab;
+    width: 22px; height: 22px; border-radius: 50%; border: 2px solid #0e0d0b;
+    background: radial-gradient(circle, #c9a55c 0 4px, #fff 4.5px);
+    box-shadow: 0 1px 4px rgba(14,13,11,.2);
+  }
+  .range-dual input[type='range']::-moz-range-thumb {
+    pointer-events: auto; cursor: grab;
+    width: 18px; height: 18px; border-radius: 50%; border: 2px solid #0e0d0b;
+    background: radial-gradient(circle, #c9a55c 0 4px, #fff 4.5px);
+  }
+  .range-dual input[type='range']:focus-visible { outline: none; }
+  .range-dual input[type='range']:focus-visible::-webkit-slider-thumb { outline: 2px solid #c9a55c; outline-offset: 2px; }
+  .range-dual input[type='range']:focus-visible::-moz-range-thumb { outline: 2px solid #c9a55c; outline-offset: 2px; }
+  .scroll-x::-webkit-scrollbar { display: none; }
+}
+
+@layer utilities {
+  .tabular { font-variant-numeric: tabular-nums; }
+  .pb-safe { padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
+  .spotlight {
+    background:
+      radial-gradient(60% 70% at 72% 38%, rgba(201,165,92,.20), rgba(201,165,92,0) 70%),
+      radial-gradient(40% 50% at 15% 100%, rgba(201,165,92,.07), rgba(201,165,92,0) 70%),
+      #0e0d0b;
+  }
+}
+
+/* product photo hover: a slow, small zoom inside its frame */
+.zoom-frame img { transition: transform .8s cubic-bezier(.2,.7,.2,1), filter .5s ease; }
+@media (hover: hover) {
+  .zoom-frame:hover img { transform: scale(1.04); filter: brightness(1.04); }
+  .card-lift { transition: transform .3s cubic-bezier(.2,.7,.2,1), box-shadow .3s ease; }
+  .card-lift:hover { transform: translateY(-3px); box-shadow: 0 18px 34px -20px rgba(14,13,11,.5); }
+}
+
+/* entrances: once, on load or open */
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes slide-in { from { transform: translateX(100%); } to { transform: none; } }
+@keyframes sheet-up { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+.anim-rise { animation: rise .6s cubic-bezier(.2,.7,.2,1) both; }
+.anim-fade { animation: fade .2s ease-out both; }
+.anim-slide { animation: slide-in .28s cubic-bezier(.2,.8,.2,1) both; }
+.anim-sheet { animation: sheet-up .28s cubic-bezier(.2,.8,.2,1) both; }
+.delay-1 { animation-delay: .08s; }
+.delay-2 { animation-delay: .16s; }
+.delay-3 { animation-delay: .24s; }
+
+/* page change: the new page settles in softly */
+@keyframes page-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.anim-page { animation: page-in .45s cubic-bezier(.2,.7,.2,1) both; }
+.anim-fade-up { animation: page-in .35s cubic-bezier(.2,.7,.2,1) both; }
+
+/* cart count: a small pop when it changes */
+@keyframes pop { 0% { transform: scale(.5); } 60% { transform: scale(1.18); } 100% { transform: scale(1); } }
+.anim-pop { animation: pop .35s cubic-bezier(.2,.8,.3,1.2) both; }
+
+/* scroll reveal: things rise into place once, as they come into view.
+   Only switched on by script (html.reveal-ready), so nothing stays hidden if the script never runs. */
+.reveal-ready [data-reveal] {
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity .7s cubic-bezier(.2,.7,.2,1) var(--d, 0s), transform .7s cubic-bezier(.2,.7,.2,1) var(--d, 0s), box-shadow .2s ease;
+}
+.reveal-ready [data-reveal].is-in { opacity: 1; transform: none; }
+/* while the intro is up, wait behind it */
+html.intro-on.reveal-ready [data-reveal].is-in { opacity: 0; transform: translateY(16px); }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .reveal-ready [data-reveal], html.intro-on.reveal-ready [data-reveal].is-in { opacity: 1; transform: none; transition: none; }
+  *, *::before, *::after {
+    animation-duration: .001ms !important;
+    animation-delay: 0s !important;
+    transition-duration: .001ms !important;
+  }
+}

@@ -1,9 +1,13 @@
 node_modules/
+.npm-cache/
 .env
 .env.*
 !.env.example
+.dev.vars
 .DS_Store
-Thumbs.db
-*.log
-.sites-runtime/
-qa/
+__pycache__/
+.playwright/
+Sir Fashion/
+Sir Fashion.zip
+.claude/
+SIR_LIFESTYLE_*.md

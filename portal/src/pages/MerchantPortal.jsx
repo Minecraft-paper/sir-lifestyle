@@ -1,0 +1,784 @@
+import React, { useState, useEffect, useMemo } from 'react';
+import {
+  Crown, AlertTriangle, Trash2, Star, Clock, LayoutDashboard, Receipt, Package, Tags, Settings, RefreshCw, Search,
+  Plus, ImagePlus, HardDrive, Users, Store, Phone, ChevronRight, Banknote, PackageCheck, ShieldCheck, X, Check,
+} from 'lucide-react';
+import { money, authHeaders } from '../lib/helpers';
+import { fmtDay, fmtDate, plural } from '../lib/ui';
+
+const STATUSES = ['Order Placed', 'Confirmed', 'Shipped', 'Delivered', 'Cancelled'];
+const emptyProduct = { title: '', category: '', price: '', discount_price: '0', stock: '10', description: '', is_best_seller: false };
+
+const STATUS_STYLE = {
+  'Order Placed': 'bg-[#fbeedd] text-[#8a4f12]',
+  Confirmed: 'bg-[#e6eef8] text-[#234a7a]',
+  Shipped: 'bg-[#ece8f5] text-[#4a3d73]',
+  Delivered: 'bg-[#e5f1e8] text-[#1f6b3a]',
+  Cancelled: 'bg-[#f8e3df] text-[#9b2c1f]',
+};
+
+export default function MerchantPortal({ profile, products, reloadProducts, notify, identity, go, merchantData, testMode = false }) {
+  const [orders, setOrders] = useState([]);
+  const [team, setTeam] = useState([]);
+  const [staffEmail, setStaffEmail] = useState('');
+  const [orderFilter, setOrderFilter] = useState('All');
+
+  // display only: which tab is open, search boxes, add form open
+  const [tab, setTab] = useState('overview');
+  const [orderSearch, setOrderSearch] = useState('');
+  const [productSearch, setProductSearch] = useState('');
+  const [showAdd, setShowAdd] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+
+  // add-product form
+  const [np, setNp] = useState(emptyProduct);
+  const [file, setFile] = useState(null);
+  const [fileKey, setFileKey] = useState(0);
+  const [preview, setPreview] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [uploadingId, setUploadingId] = useState(null);
+
+  // categories
+  const [catRows, setCatRows] = useState([]);
+  const [creatingCat, setCreatingCat] = useState(false);
+  const [newCat, setNewCat] = useState('');
+
+  // Google Drive photo storage
+  const [drive, setDrive] = useState(null);
+  const [migrating, setMigrating] = useState(false);
+
+  const isOwner = profile.role === 'owner';
+
+  useEffect(() => {
+    loadOrders();
+    loadCategories();
+    loadDrive();
+    if (isOwner) loadTeam();
+    const t = setInterval(loadOrders, 30000); // picks up new orders and payments automatically
+    return () => clearInterval(t);
+  }, [profile.role]);
+
+  useEffect(() => {
+    if (!file) { setPreview(''); return; }
+    const u = URL.createObjectURL(file);
+    setPreview(u);
+    return () => URL.revokeObjectURL(u);
+  }, [file]);
+
+  async function loadOrders() {
+    const { data } = await merchantData.orders();
+    if (data) setOrders(data);
+  }
+  async function loadTeam() {
+    const { data } = await merchantData.team();
+    if (data) setTeam(data);
+  }
+  async function loadDrive() { setDrive(await merchantData.driveStatus()); }
+
+  // Google sends the owner back to /merchant-portal?drive=connected|denied|error
+  useEffect(() => {
+    if (testMode) return;
+    const d = new URLSearchParams(window.location.search).get('drive');
+    if (!d) return;
+    setTab('settings');
+    if (d === 'connected') notify('Google Drive connected. New photos are now saved in your shop Drive.');
+    else if (d === 'denied') notify('Google Drive was not connected because permission was not given.', 'error');
+    else notify('Could not connect Google Drive. Please try again.', 'error');
+    window.history.replaceState({}, '', '/merchant-portal');
+    loadDrive();
+  }, []);
+
+  async function loadCategories() {
+    const { data } = await merchantData.categories();
+    if (data) setCatRows(data.map((c) => c.name));
+  }
+
+  // every category from the table plus any already used by a product
+  const categories = useMemo(
+    () => [...new Set([...catRows, ...products.map((p) => p.category)].filter(Boolean))].sort((a, b) => a.localeCompare(b)),
+    [catRows, products]
+  );
+
+  const connectDrive = async () => {
+    const r = await fetch('/api/google/start', { method: 'POST', headers: await authHeaders() });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.url) return notify(j.error || 'Could not start the Google connection.', 'error');
+    window.location.href = j.url;
+  };
+
+  // photos still in the backup storage (or old links) that are not in Google Drive yet
+  const notInDrive = products.filter((p) => p.image && !p.image.startsWith('/img/'));
+  const moveToDrive = async () => {
+    if (!confirm(`Copy ${notInDrive.length} photo(s) into Google Drive?`)) return;
+    setMigrating(true);
+    let ok = 0;
+    let failed = 0;
+    for (const p of notInDrive) {
+      try {
+        const r = await fetch('/api/photos/import', { method: 'POST', headers: { ...(await authHeaders()), 'Content-Type': 'application/json' }, body: JSON.stringify({ url: p.image }) });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok || !j.url) throw new Error(j.error || 'failed');
+        const { error } = await merchantData.updateProduct(p.id, { image: j.url });
+        if (error) throw error;
+        await merchantData.removeStoredImage(p.image);
+        ok++;
+      } catch { failed++; }
+    }
+    setMigrating(false);
+    reloadProducts();
+    notify(`Moved ${ok} photo(s) to Google Drive${failed ? `, ${failed} could not be moved` : ''}.`, failed ? 'error' : 'ok');
+  };
+
+  const removeCategory = async (name) => {
+    const used = products.filter((p) => (p.category || '').toLowerCase() === name.toLowerCase()).length;
+    if (!confirm(`Delete the category "${name}"?${used ? ` ${used} product(s) use it and will become "no category".` : ''}`)) return;
+    const { error } = await merchantData.deleteCategory(name);
+    if (error) return notify(error.message, 'error');
+    setCatRows(catRows.filter((c) => c.toLowerCase() !== name.toLowerCase()));
+    reloadProducts();
+    notify(`Category "${name}" deleted.`);
+  };
+
+  const createCategory = async () => {
+    const name = newCat.trim().replace(/\s+/g, ' ');
+    if (!name) return;
+    const existing = categories.find((c) => c.toLowerCase() === name.toLowerCase());
+    if (!existing) {
+      const { error } = await merchantData.insertCategories([{ name }]);
+      if (error && error.code !== '23505') return notify(error.message, 'error');
+      await loadCategories();
+    }
+    setNp({ ...np, category: existing || name });
+    setCreatingCat(false);
+    setNewCat('');
+    notify(existing ? `Using existing category "${existing}".` : `Category "${name}" created.`);
+  };
+
+  const addProduct = async (e) => {
+    e.preventDefault();
+    if (!file) return notify('Choose a product photo.', 'error');
+    setSaving(true);
+    try {
+      const image = await merchantData.uploadProductImage(file);
+      const { error } = await merchantData.insertProducts([{
+        title: np.title.trim(), category: np.category || null,
+        price: parseFloat(np.price), discount_price: parseFloat(np.discount_price || 0),
+        stock: parseInt(np.stock || 0, 10), image, description: np.description,
+        is_best_seller: np.is_best_seller,
+      }]);
+      if (error) { await merchantData.removeStoredImage(image); throw new Error(error.message); }
+      notify('Product saved.');
+      setNp(emptyProduct);
+      setFile(null);
+      setFileKey(fileKey + 1);
+      reloadProducts();
+    } catch (err) {
+      notify(err.message || 'Could not save the product.', 'error');
+    }
+    setSaving(false);
+  };
+
+  const updateProduct = async (id, patch) => {
+    const { error } = await merchantData.updateProduct(id, patch);
+    if (error) { notify(error.message, 'error'); return false; }
+    reloadProducts();
+    return true;
+  };
+
+  const replacePhoto = async (p, f) => {
+    if (!f) return;
+    setUploadingId(p.id);
+    try {
+      const url = await merchantData.uploadProductImage(f);
+      if (await updateProduct(p.id, { image: url })) await merchantData.removeStoredImage(p.image);
+      else await merchantData.removeStoredImage(url);
+    } catch (err) {
+      notify(err.message || 'Upload failed.', 'error');
+    }
+    setUploadingId(null);
+  };
+
+  const deleteProduct = async (p) => {
+    if (!confirm(`Delete "${p.title}"?`)) return;
+    const { error } = await merchantData.deleteProduct(p.id);
+    if (error) return notify(error.message, 'error');
+    await merchantData.removeStoredImage(p.image);
+    reloadProducts();
+  };
+
+  const setStatus = async (id, status) => {
+    const { error } = await merchantData.updateOrder(id, { status });
+    if (error) notify(error.message, 'error'); else loadOrders();
+  };
+  const setPayment = async (id, payment_status) => {
+    const { error } = await merchantData.updateOrder(id, { payment_status });
+    if (error) notify(error.message, 'error'); else loadOrders();
+  };
+  const setRole = async (id, role) => {
+    const { error } = await merchantData.updateRole(id, role);
+    if (error) notify(error.message, 'error'); else loadTeam();
+  };
+  const assignMerchant = async (e) => {
+    e.preventDefault();
+    const { data: u } = await merchantData.findUser(staffEmail.trim().toLowerCase());
+    if (!u) return notify('User not found. Ask them to sign in with Google once first.', 'error');
+    await setRole(u.id, 'merchant');
+    notify(`${staffEmail} is now a merchant.`);
+    setStaffEmail('');
+  };
+  const purgeClosedOrders = async () => {
+    const closed = orders.filter((o) => ['Delivered', 'Cancelled'].includes(o.status));
+    if (closed.length === 0) return notify('No delivered or cancelled orders to remove.');
+    const delivered = closed.filter((o) => o.status === 'Delivered');
+    const deliveredTotal = delivered.reduce((s, o) => s + Number(o.total || 0), 0);
+    const msg = `Permanently delete ${closed.length} order(s): ${delivered.length} delivered and ${closed.length - delivered.length} cancelled?\n\n`
+      + `The ${money(deliveredTotal)} from delivered orders will no longer count toward Total Revenue. This cannot be undone.`;
+    if (!confirm(msg)) return;
+    const { data, error } = await merchantData.purgeClosedOrders();
+    if (error) return notify(error.message, 'error');
+    notify(`Removed ${data} order(s).`);
+    loadOrders();
+  };
+
+  const live = orders.filter((o) => o.status !== 'Cancelled');
+  const revenue = live.filter((o) => o.payment_status === 'Paid').reduce((s, o) => s + Number(o.total || 0), 0);
+  const awaiting = live.filter((o) => o.payment_status !== 'Paid').reduce((s, o) => s + Number(o.total || 0), 0);
+  const shownOrders = orders.filter((o) => orderFilter === 'All' || (orderFilter === 'Paid' ? o.payment_status === 'Paid' : o.payment_status !== 'Paid'));
+
+  // ---------- display only below: counts, searches and lists for the screens ----------
+  const q = orderSearch.trim().toLowerCase();
+  const listedOrders = q
+    ? shownOrders.filter((o) => [o.id, o.shipping_address?.name, o.shipping_address?.phone, o.payment_details?.trx_id, o.payment_details?.gateway_ref]
+      .some((v) => String(v || '').toLowerCase().includes(q)))
+    : shownOrders;
+  const pq = productSearch.trim().toLowerCase();
+  const listedProducts = pq ? products.filter((p) => `${p.title} ${p.category || ''}`.toLowerCase().includes(pq)) : products;
+
+  const newOrders = orders.filter((o) => o.status === 'Order Placed');
+  const attention = orders.filter((o) => o.payment_details?.needs_attention);
+  const toVerify = orders.filter((o) => o.payment_status !== 'Paid' && o.status !== 'Cancelled' && o.payment_details?.trx_id);
+  const lowStock = products.filter((p) => p.stock <= 5);
+  const priceNow = Math.max(0, Number(np.price || 0) - Number(np.discount_price || 0));
+
+  const refresh = async () => { setRefreshing(true); await loadOrders(); setRefreshing(false); };
+  const openOrder = (id) => { setOrderFilter('All'); setOrderSearch(id); setTab('orders'); window.scrollTo(0, 0); };
+
+  const TABS = [
+    ['overview', 'Overview', LayoutDashboard, 0],
+    ['orders', 'Orders', Receipt, newOrders.length + attention.length],
+    ['products', 'Products', Package, 0],
+    ['categories', 'Categories', Tags, 0],
+    ['settings', isOwner ? 'Settings & team' : 'Settings', Settings, 0],
+  ];
+
+  return (
+    <div className="mx-auto max-w-shop px-4 pb-20 pt-8 sm:px-6 sm:pt-10 lg:px-8">
+      {/* page head */}
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="eyebrow text-gold-deep">Staff only</p>
+          <h1 className="h-display mt-1.5 text-[36px] sm:text-[44px]">Merchant portal</h1>
+        </div>
+        <div className="flex items-center gap-3">
+          <span className="hidden text-right text-xs leading-tight text-muted sm:block">
+            <span className="block">Signed in as</span>
+            <span className="block max-w-[220px] truncate font-medium text-ink">{identity}</span>
+          </span>
+          <span className="tag bg-ink py-1.5 capitalize text-gold-light">
+            {isOwner ? <Crown className="h-3.5 w-3.5" /> : <ShieldCheck className="h-3.5 w-3.5" />}{profile.role}
+          </span>
+          <button onClick={() => go('/')} className="btn-line btn-sm"><Store className="h-4 w-4" /> View shop</button>
+        </div>
+      </div>
+
+      {/* tabs */}
+      <div className="sticky top-[68px] z-30 -mx-4 mt-7 border-b border-line bg-ivory px-4 sm:top-[76px] sm:mx-0 sm:px-0">
+        <div className="scroll-x gap-1" role="tablist" aria-label="Portal sections">
+          {TABS.map(([id, label, Icon, badge]) => (
+            <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
+              className={`relative flex min-h-[48px] shrink-0 items-center gap-2 px-3.5 text-sm font-medium transition-colors ${tab === id ? 'text-ink' : 'text-muted hover:text-ink'}`}>
+              <Icon className="h-4 w-4" />{label}
+              {badge > 0 && <span className="grid h-5 min-w-[20px] place-items-center rounded-full bg-gold px-1.5 text-[11px] font-bold text-ink tabular">{badge}</span>}
+              {tab === id && <span className="absolute inset-x-2 -bottom-px h-[2px] rounded-full bg-ink" />}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div key={tab} className="anim-fade-up mt-7">
+        {/* ====================== OVERVIEW ====================== */}
+        {tab === 'overview' && (
+          <div className="space-y-6">
+            <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+              <Stat icon={Banknote} label="Revenue (paid)" value={money(revenue)} note="Paid orders, not cancelled" dark />
+              <Stat icon={Clock} label="Awaiting payment" value={money(awaiting)} note="Unpaid, not cancelled" />
+              <Stat icon={PackageCheck} label="Total orders" value={orders.length} note={newOrders.length ? `${newOrders.length} new` : 'No new orders'} />
+              <Stat icon={Package} label="Products" value={products.length} note={lowStock.length ? `${lowStock.length} low on stock` : 'Stock looks fine'} />
+            </div>
+
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.5fr_1fr] [&>*]:min-w-0">
+              <section className="panel">
+                <PanelHead title="Needs your attention" />
+                {attention.length + toVerify.length + newOrders.length === 0 ? (
+                  <p className="flex items-center gap-2 px-5 pb-6 text-sm text-muted sm:px-6"><Check className="h-4 w-4 text-[#1f6b3a]" /> All caught up. New orders show here.</p>
+                ) : (
+                  <ul className="divide-y divide-line border-t border-line">
+                    {attention.map((o) => (
+                      <TodoRow key={`a${o.id}`} onClick={() => openOrder(o.id)} tone="bad" title={`Check payment on ${o.id}`}
+                        text={o.payment_details?.attention_reason || 'Money arrived for an order that needs a look.'} />
+                    ))}
+                    {toVerify.map((o) => (
+                      <TodoRow key={`v${o.id}`} onClick={() => openOrder(o.id)} tone="wait" title={`Verify ${o.payment_method} payment · ${money(o.total)}`}
+                        text={`Transaction ID ${o.payment_details.trx_id} from ${o.shipping_address?.name || 'customer'}`} />
+                    ))}
+                    {newOrders.slice(0, 8).map((o) => (
+                      <TodoRow key={`n${o.id}`} onClick={() => openOrder(o.id)} title={`New order from ${o.shipping_address?.name || 'a customer'}`}
+                        text={`${o.id} · ${money(o.total)} · ${o.payment_method} · ${fmtDay(o.created_at)}`} />
+                    ))}
+                  </ul>
+                )}
+              </section>
+
+              <section className="panel">
+                <PanelHead title="Low stock" action={lowStock.length > 0 && <button onClick={() => setTab('products')} className="link text-sm">Edit stock</button>} />
+                {lowStock.length === 0 ? (
+                  <p className="px-5 pb-6 text-sm text-muted sm:px-6">Every product has more than 5 in stock.</p>
+                ) : (
+                  <ul className="divide-y divide-line border-t border-line">
+                    {lowStock.slice(0, 8).map((p) => (
+                      <li key={p.id} className="flex items-center gap-3 px-5 py-3 sm:px-6">
+                        <Thumb src={p.image} className="h-10 w-10" />
+                        <span className="min-w-0 flex-1 truncate text-sm">{p.title}</span>
+                        <span className={`text-sm font-semibold tabular ${p.stock <= 0 ? 'text-[#9b2c1f]' : 'text-[#8a4f12]'}`}>{p.stock <= 0 ? 'Sold out' : `${p.stock} left`}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            </div>
+          </div>
+        )}
+
+        {/* ====================== ORDERS ====================== */}
+        {tab === 'orders' && (
+          <div className="space-y-5">
+            <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+              <div className="relative flex-1">
+                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
+                <input type="search" value={orderSearch} onChange={(e) => setOrderSearch(e.target.value)} className="field pl-10"
+                  placeholder="Search order ID, name, phone or transaction ID" aria-label="Search orders" />
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {['All', 'Unpaid', 'Paid'].map((f) => (
+                  <button key={f} onClick={() => setOrderFilter(f)} aria-pressed={orderFilter === f} className={`pill ${orderFilter === f ? 'pill-on' : 'pill-off'}`}>{f}</button>
+                ))}
+                <button onClick={refresh} className="btn-line btn-sm ml-auto lg:ml-2" title="Orders also refresh every 30 seconds">
+                  <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} /> Refresh
+                </button>
+              </div>
+            </div>
+            <p className="text-xs text-muted">{plural(listedOrders.length, 'order')} shown. The list updates by itself every 30 seconds.</p>
+
+            {listedOrders.length === 0 ? (
+              <div className="panel px-6 py-14 text-center text-sm text-muted">No orders here.</div>
+            ) : (
+              <div className="panel overflow-hidden">
+                <div className="hidden grid-cols-[1.05fr_1.4fr_1.3fr_1fr_1.05fr_1fr] gap-4 border-b border-line bg-sand/50 px-5 py-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted xl:grid">
+                  <span>Order</span><span>Customer</span><span>Items</span><span>Total</span><span>Payment</span><span>Status</span>
+                </div>
+                <ul className="divide-y divide-line">
+                  {listedOrders.map((o) => {
+                    const trx = o.payment_details?.gateway_ref || o.payment_details?.trx_id;
+                    const s = o.shipping_address || {};
+                    return (
+                      <li key={o.id} className={`grid gap-4 px-5 py-5 xl:grid-cols-[1.05fr_1.4fr_1.3fr_1fr_1.05fr_1fr] xl:items-start ${o.payment_details?.needs_attention ? 'bg-[#fdf4f2]' : ''}`}>
+                        <div className="flex items-start justify-between gap-3 xl:block">
+                          <div>
+                            <p className="font-mono text-[13px] font-semibold">{o.id}</p>
+                            <p className="mt-0.5 text-xs text-muted" title={fmtDate(o.created_at)}>{fmtDay(o.created_at)}</p>
+                            {o.payment_details?.needs_attention && <p className="tag-bad mt-2"><AlertTriangle className="h-3 w-3" /> CHECK PAYMENT</p>}
+                          </div>
+                          <span className={`tag xl:hidden ${STATUS_STYLE[o.status] || 'bg-sand'}`}>{o.status}</span>
+                        </div>
+
+                        <div className="text-sm">
+                          <p className="font-medium">{s.name}</p>
+                          {s.phone && <a href={`tel:${s.phone}`} className="mt-0.5 inline-flex min-h-[32px] items-center gap-1.5 text-ink/80 hover:text-ink"><Phone className="h-3.5 w-3.5 text-gold-deep" />{s.phone}</a>}
+                          <p className="text-xs leading-snug text-muted">{s.address}{s.city ? `, ${s.city}` : ''}</p>
+                        </div>
+
+                        <ul className="space-y-0.5 text-[13px] text-ink/85">
+                          {(o.items || []).map((i, k) => <li key={k}>{i.title || 'Item'} <span className="text-muted">× {i.qty ?? ''}</span></li>)}
+                        </ul>
+
+                        <div>
+                          <p className="font-semibold tabular">{money(o.total)}</p>
+                          <p className="text-xs text-muted">{o.payment_method}</p>
+                          {trx && <p className="mt-0.5 break-all font-mono text-[11px] text-ink/70">{trx}</p>}
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2 xl:flex-col xl:items-start">
+                          {o.payment_status === 'Paid' ? <span className="tag-paid">PAID</span>
+                            : o.payment_method === 'Cash on Delivery' ? <span className="tag-cod">COD</span>
+                              : <span className="tag-wait">WAITING FOR PAYMENT</span>}
+                          <button onClick={() => setPayment(o.id, o.payment_status === 'Paid' ? 'Unpaid' : 'Paid')}
+                            className={`btn btn-sm min-h-[34px] ${o.payment_status === 'Paid' ? 'border border-line bg-white text-muted hover:text-ink' : 'border border-[#1f6b3a]/30 bg-[#e5f1e8] text-[#1f6b3a] hover:bg-[#d6eadb]'}`}>
+                            {o.payment_status === 'Paid' ? 'Mark unpaid' : <><Check className="h-3.5 w-3.5" /> Mark as paid</>}
+                          </button>
+                        </div>
+
+                        <div>
+                          <label className="sr-only" htmlFor={`st-${o.id}`}>Status of {o.id}</label>
+                          <select id={`st-${o.id}`} value={o.status} onChange={(e) => setStatus(o.id, e.target.value)} className="field field-sm">
+                            {STATUSES.map((st) => <option key={st}>{st}</option>)}
+                          </select>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ====================== PRODUCTS ====================== */}
+        {tab === 'products' && (
+          <div className="space-y-6">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+              <div className="relative flex-1">
+                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
+                <input type="search" value={productSearch} onChange={(e) => setProductSearch(e.target.value)} className="field pl-10" placeholder="Search products" aria-label="Search products" />
+              </div>
+              <button onClick={() => setShowAdd((v) => !v)} className={showAdd ? 'btn-line' : 'btn-gold'}>
+                {showAdd ? <><X className="h-4 w-4" /> Close form</> : <><Plus className="h-4 w-4" /> Add product</>}
+              </button>
+            </div>
+
+            {(showAdd || products.length === 0) && (
+              <section className="panel anim-sheet p-5 sm:p-7">
+                <h2 className="font-display text-[26px] font-semibold">Add a product</h2>
+                <form onSubmit={addProduct} className="mt-5 grid gap-6 md:grid-cols-[260px_1fr]">
+                  {/* photo */}
+                  <div>
+                    <span className="label">Photo</span>
+                    <label className="group relative flex aspect-square cursor-pointer flex-col items-center justify-center overflow-hidden rounded-2xl border-2 border-dashed border-line bg-ivory text-center transition-colors hover:border-gold">
+                      {preview ? (
+                        <>
+                          <img src={preview} alt="Preview" className="absolute inset-0 h-full w-full object-cover" />
+                          <span className="absolute inset-x-3 bottom-3 rounded-full bg-ink/80 py-2 text-xs font-medium text-ivory opacity-0 transition-opacity group-hover:opacity-100">Choose another photo</span>
+                        </>
+                      ) : (
+                        <span className="px-6">
+                          <ImagePlus className="mx-auto h-8 w-8 text-gold-deep" />
+                          <span className="mt-3 block text-sm font-medium">Choose a photo</span>
+                          <span className="mt-1 block text-xs text-muted">JPG, PNG or WebP. Resized for you before upload.</span>
+                        </span>
+                      )}
+                      <input key={fileKey} type="file" accept="image/*" className="sr-only" onChange={(e) => setFile(e.target.files?.[0] || null)} />
+                    </label>
+                  </div>
+
+                  {/* details */}
+                  <div className="grid content-start gap-4 sm:grid-cols-2">
+                    <div className="sm:col-span-2">
+                      <label htmlFor="np-title" className="label">Title</label>
+                      <input id="np-title" required className="field" placeholder="e.g. Fossil Machine Chronograph" value={np.title} onChange={(e) => setNp({ ...np, title: e.target.value })} />
+                    </div>
+
+                    <div className="sm:col-span-2">
+                      <label htmlFor="np-cat" className="label">Category <span className="font-normal text-muted">(optional)</span></label>
+                      <select id="np-cat" className="field" value={creatingCat ? '__new' : np.category}
+                        onChange={(e) => {
+                          if (e.target.value === '__new') setCreatingCat(true);
+                          else { setCreatingCat(false); setNp({ ...np, category: e.target.value }); }
+                        }}>
+                        <option value="">No category</option>
+                        {categories.map((c) => <option key={c} value={c}>{c}</option>)}
+                        <option value="__new">+ Create new category…</option>
+                      </select>
+                      {creatingCat && (
+                        <div className="mt-2 flex gap-2">
+                          <input className="field" placeholder="New category name" value={newCat} onChange={(e) => setNewCat(e.target.value)}
+                            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); createCategory(); } }} autoFocus />
+                          <button type="button" onClick={createCategory} className="btn-dark">Add</button>
+                        </div>
+                      )}
+                    </div>
+
+                    <div>
+                      <label htmlFor="np-price" className="label">Price (৳)</label>
+                      <input id="np-price" required type="number" min="0" inputMode="decimal" className="field tabular" value={np.price} onChange={(e) => setNp({ ...np, price: e.target.value })} />
+                    </div>
+                    <div>
+                      <label htmlFor="np-disc" className="label">Discount (৳ off)</label>
+                      <input id="np-disc" type="number" min="0" inputMode="decimal" className="field tabular" value={np.discount_price} onChange={(e) => setNp({ ...np, discount_price: e.target.value })} />
+                    </div>
+                    <div>
+                      <label htmlFor="np-stock" className="label">Stock</label>
+                      <input id="np-stock" type="number" min="0" inputMode="numeric" className="field tabular" value={np.stock} onChange={(e) => setNp({ ...np, stock: e.target.value })} />
+                    </div>
+                    <div className="flex flex-col justify-end">
+                      <p className="rounded-xl bg-sand px-4 py-3 text-sm">
+                        Customer pays <b className="tabular">{money(priceNow)}</b>
+                      </p>
+                    </div>
+
+                    <div className="sm:col-span-2">
+                      <label htmlFor="np-desc" className="label">Description</label>
+                      <textarea id="np-desc" rows={4} className="field" placeholder="Condition, size, what's in the box…" value={np.description} onChange={(e) => setNp({ ...np, description: e.target.value })} />
+                    </div>
+
+                    <label className="flex min-h-[44px] cursor-pointer items-center gap-3 text-sm font-medium sm:col-span-2">
+                      <input type="checkbox" className="h-4 w-4 accent-[#0e0d0b]" checked={np.is_best_seller} onChange={(e) => setNp({ ...np, is_best_seller: e.target.checked })} />
+                      <Star className="h-4 w-4 text-gold-deep" /> Mark as best seller
+                    </label>
+
+                    <button disabled={saving} className="btn-gold sm:col-span-2">
+                      {saving ? 'Uploading and saving…' : 'Save product'}
+                    </button>
+                  </div>
+                </form>
+              </section>
+            )}
+
+            <section className="panel overflow-hidden">
+              <div className="flex flex-wrap items-baseline justify-between gap-2 px-5 pt-5 sm:px-6">
+                <h2 className="font-display text-[26px] font-semibold">Inventory</h2>
+                <p className="text-xs text-muted">Edits save when you leave a box.</p>
+              </div>
+              {listedProducts.length === 0 ? (
+                <p className="px-6 pb-8 pt-4 text-sm text-muted">{products.length ? 'No product matches that search.' : 'No products yet. Add the first one above.'}</p>
+              ) : (
+                <>
+                  <div className="mt-4 hidden grid-cols-[76px_1.6fr_1.1fr_.8fr_.8fr_.6fr_64px_44px] gap-3 border-y border-line bg-sand/50 px-6 py-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted lg:grid">
+                    <span>Photo</span><span>Product</span><span>Category</span><span>Price ৳</span><span>Discount ৳</span><span>Stock</span><span>Best</span><span />
+                  </div>
+                  <ul className="mt-4 divide-y divide-line border-t border-line lg:mt-0 lg:border-t-0">
+                    {listedProducts.map((p) => (
+                      <li key={`${p.id}|${p.title}|${p.category}|${p.price}|${p.discount_price}|${p.stock}|${p.image}|${p.is_best_seller}`}
+                        className="grid grid-cols-[76px_1fr] gap-x-4 gap-y-3 px-5 py-4 sm:px-6 lg:grid-cols-[76px_1.6fr_1.1fr_.8fr_.8fr_.6fr_64px_44px] lg:items-center lg:gap-3">
+                        <div className="row-span-2 lg:row-span-1">
+                          <Thumb src={p.image} className="h-[76px] w-[76px]" />
+                          <label className="mt-1 flex min-h-[28px] cursor-pointer items-center justify-center text-[11px] font-semibold text-gold-deep hover:underline">
+                            {uploadingId === p.id ? 'Uploading…' : 'Change photo'}
+                            <input type="file" accept="image/*" className="sr-only" disabled={uploadingId === p.id}
+                              onChange={(e) => { replacePhoto(p, e.target.files?.[0]); e.target.value = ''; }} />
+                          </label>
+                        </div>
+
+                        <div className="flex items-start gap-2">
+                          <input defaultValue={p.title} aria-label="Title" className="field field-sm"
+                            onBlur={(e) => { const v = e.target.value.trim(); if (v && v !== p.title) updateProduct(p.id, { title: v }); }} />
+                          <button onClick={() => deleteProduct(p)} className="grid h-[38px] w-[38px] shrink-0 place-items-center rounded-lg text-muted hover:bg-[#f8e3df] hover:text-[#9b2c1f] lg:hidden" aria-label={`Delete ${p.title}`}>
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+
+                        <div className="col-span-2 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:contents">
+                          <div className="col-span-2 sm:col-span-1">
+                            <span className="mb-1 block text-[11px] text-muted lg:hidden">Category</span>
+                            <select value={p.category || ''} aria-label="Category" onChange={(e) => updateProduct(p.id, { category: e.target.value || null })} className="field field-sm">
+                              <option value="">No category</option>
+                              {categories.map((c) => <option key={c} value={c}>{c}</option>)}
+                            </select>
+                          </div>
+                          {[['price', 'Price ৳'], ['discount_price', 'Discount ৳'], ['stock', 'Stock']].map(([f, l]) => (
+                            <div key={f}>
+                              <span className="mb-1 block text-[11px] text-muted lg:hidden">{l}</span>
+                              <input type="number" min="0" defaultValue={p[f] ?? 0} aria-label={l}
+                                className={`field field-sm tabular ${f === 'stock' && p.stock <= 5 ? 'border-[#e8b4aa] bg-[#fdf4f2]' : ''}`}
+                                onBlur={(e) => {
+                                  const v = f === 'stock' ? parseInt(e.target.value, 10) : parseFloat(e.target.value);
+                                  if (!Number.isNaN(v) && v !== Number(p[f])) updateProduct(p.id, { [f]: v });
+                                }} />
+                            </div>
+                          ))}
+                          <label className="col-span-2 flex min-h-[38px] cursor-pointer items-center gap-2 text-sm sm:col-span-4 lg:col-span-1 lg:justify-center">
+                            <input type="checkbox" className="h-4 w-4 accent-[#0e0d0b]" checked={!!p.is_best_seller} onChange={(e) => updateProduct(p.id, { is_best_seller: e.target.checked })} aria-label="Best seller" />
+                            <span className="lg:hidden">Best seller</span>
+                          </label>
+                          <button onClick={() => deleteProduct(p)} className="hidden h-[38px] w-[38px] place-items-center rounded-lg text-muted hover:bg-[#f8e3df] hover:text-[#9b2c1f] lg:grid" aria-label={`Delete ${p.title}`}>
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+            </section>
+          </div>
+        )}
+
+        {/* ====================== CATEGORIES ====================== */}
+        {tab === 'categories' && (
+          <section className="panel max-w-3xl p-5 sm:p-7">
+            <h2 className="font-display text-[26px] font-semibold">Categories</h2>
+            <p className="mt-1 text-sm text-muted">Categories are optional. Each one becomes a filter in the shop.</p>
+            <form onSubmit={(e) => { e.preventDefault(); createCategory(); }} className="mt-5 flex gap-2">
+              <label htmlFor="cat-new" className="sr-only">New category name</label>
+              <input id="cat-new" className="field" placeholder="New category, e.g. Watches" value={newCat} onChange={(e) => setNewCat(e.target.value)} />
+              <button className="btn-dark"><Plus className="h-4 w-4" /> Add</button>
+            </form>
+            {categories.length === 0 ? (
+              <p className="mt-6 text-sm text-muted">No categories yet.</p>
+            ) : (
+              <ul className="mt-6 divide-y divide-line rounded-xl border border-line">
+                {categories.map((c) => {
+                  const n = products.filter((p) => (p.category || '').toLowerCase() === c.toLowerCase()).length;
+                  return (
+                    <li key={c} className="flex items-center gap-3 px-4 py-2.5">
+                      <span className="flex-1 text-sm font-medium">{c}</span>
+                      <span className="text-xs text-muted tabular">{plural(n, 'product')}</span>
+                      <button onClick={() => removeCategory(c)} className="grid h-10 w-10 place-items-center rounded-lg text-muted hover:bg-[#f8e3df] hover:text-[#9b2c1f]" aria-label={`Delete category ${c}`}>
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+        )}
+
+        {/* ====================== SETTINGS ====================== */}
+        {tab === 'settings' && (
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 [&>*]:min-w-0">
+            <section className="panel p-5 sm:p-7">
+              <div className="flex items-start gap-4">
+                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-ink text-gold"><HardDrive className="h-5 w-5" /></span>
+                <div className="min-w-0 flex-1">
+                  <h2 className="font-display text-[24px] font-semibold leading-tight">Photo storage: Google Drive</h2>
+                  <div className="mt-2 text-sm">
+                    {drive === null && <p className="text-muted">Checking…</p>}
+                    {testMode && <p className="text-muted">Test photos stay in this browser tab.</p>}
+                    {!testMode && drive && !drive.configured && (
+                      <p className="text-ink/80">Google Drive is not set up yet, so photos are saved in the site's backup storage. The owner can finish the setup in Cloudflare.</p>
+                    )}
+                    {drive && drive.configured && !drive.connected && (
+                      <p className="text-ink/80"><span className="tag-wait mr-1.5">Not connected</span> Photos are being saved in the site's backup storage until the owner connects the shop's Google account.</p>
+                    )}
+                    {drive && drive.connected && (
+                      <p className="text-ink/80"><span className="tag-paid mr-1.5">Connected</span> Every new photo is saved in the shop's Google Drive.</p>
+                    )}
+                  </div>
+                  {drive && drive.configured && isOwner && (
+                    <div className="mt-5 flex flex-wrap gap-2">
+                      <button onClick={connectDrive} className="btn-dark btn-sm">
+                        {drive.connected ? 'Reconnect Google Drive' : 'Connect Google Drive'}
+                      </button>
+                      {drive.connected && notInDrive.length > 0 && (
+                        <button onClick={moveToDrive} disabled={migrating} className="btn-gold btn-sm h-auto whitespace-normal py-2 text-left">
+                          {migrating ? 'Moving photos…' : `Move ${notInDrive.length} existing photo(s) to Google Drive`}
+                        </button>
+                      )}
+                    </div>
+                  )}
+                  {drive && drive.configured && !drive.connected && !isOwner && (
+                    <p className="mt-2 text-xs text-muted">Ask the owner to connect it.</p>
+                  )}
+                </div>
+              </div>
+            </section>
+
+            {isOwner ? (
+              <section className="panel p-5 sm:p-7">
+                <div className="flex items-start gap-4">
+                  <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-ink text-gold"><Users className="h-5 w-5" /></span>
+                  <div className="min-w-0 flex-1">
+                    <h2 className="font-display text-[24px] font-semibold leading-tight">Team</h2>
+                    <p className="mt-1 text-sm text-muted">Merchants can manage products and orders. They must sign in with Google once before you add them.</p>
+                  </div>
+                </div>
+                <form onSubmit={assignMerchant} className="mt-5 flex flex-col gap-2 sm:flex-row">
+                  <label htmlFor="staff-email" className="sr-only">Staff email</label>
+                  <input id="staff-email" type="email" required className="field" placeholder="name@gmail.com" value={staffEmail} onChange={(e) => setStaffEmail(e.target.value)} />
+                  <button className="btn-dark">Make merchant</button>
+                </form>
+                <ul className="mt-5 divide-y divide-line rounded-xl border border-line">
+                  {team.map((m) => (
+                    <li key={m.id} className="flex items-center gap-3 px-4 py-2.5 text-sm">
+                      <span className="min-w-0 flex-1 truncate">{m.email || m.phone}</span>
+                      <span className={`tag capitalize ${m.role === 'owner' ? 'bg-ink text-gold-light' : 'bg-sand text-ink/80'}`}>{m.role}</span>
+                      {m.role === 'merchant' && (
+                        <button onClick={() => setRole(m.id, 'customer')} className="min-h-[36px] px-2 text-xs font-semibold text-[#9b2c1f] hover:underline">Remove</button>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ) : (
+              <section className="panel p-5 text-sm text-muted sm:p-7">
+                Team and clean-up settings are for the owner.
+              </section>
+            )}
+
+            {isOwner && (
+              <section className="rounded-2xl border border-[#e8b4aa] bg-[#fdf4f2] p-5 sm:p-7 lg:col-span-2">
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <h2 className="flex items-center gap-2 font-display text-[24px] font-semibold leading-tight text-[#7f2418]"><AlertTriangle className="h-5 w-5" /> Clean up old orders</h2>
+                    <p className="mt-1 max-w-xl text-sm text-[#7f2418]/80">
+                      Permanently deletes delivered and cancelled orders. Delivered money stops counting toward revenue. This cannot be undone.
+                    </p>
+                  </div>
+                  <button onClick={purgeClosedOrders} className="btn-danger h-auto shrink-0 whitespace-normal py-2.5">
+                    <Trash2 className="h-4 w-4" /> Remove delivered and cancelled
+                  </button>
+                </div>
+              </section>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ---------------- small display pieces ---------------- */
+function Stat({ icon: Icon, label, value, note, dark }) {
+  return (
+    <div className={`rounded-2xl p-4 sm:p-5 ${dark ? 'spotlight text-ivory' : 'panel'}`}>
+      <div className="flex items-center justify-between gap-2">
+        <p className={`text-xs font-medium sm:text-[13px] ${dark ? 'text-ivory/70' : 'text-muted'}`}>{label}</p>
+        <Icon className={`h-4 w-4 ${dark ? 'text-gold' : 'text-gold-deep'}`} />
+      </div>
+      <p className="mt-3 truncate text-[22px] font-semibold tabular sm:text-[28px]">{value}</p>
+      <p className={`mt-1 text-xs ${dark ? 'text-ivory/50' : 'text-muted'}`}>{note}</p>
+    </div>
+  );
+}
+
+function PanelHead({ title, action }) {
+  return (
+    <div className="flex items-center justify-between gap-3 px-5 pb-4 pt-5 sm:px-6">
+      <h2 className="font-display text-[24px] font-semibold leading-tight">{title}</h2>
+      {action}
+    </div>
+  );
+}
+
+function TodoRow({ title, text, onClick, tone }) {
+  const dot = tone === 'bad' ? 'bg-[#c0392b]' : tone === 'wait' ? 'bg-[#d9902f]' : 'bg-gold';
+  return (
+    <li>
+      <button onClick={onClick} className="flex w-full items-center gap-3 px-5 py-3.5 text-left transition-colors hover:bg-ivory sm:px-6">
+        <span className={`h-2 w-2 shrink-0 rounded-full ${dot}`} />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-medium">{title}</span>
+          <span className="block truncate text-xs text-muted">{text}</span>
+        </span>
+        <ChevronRight className="h-4 w-4 shrink-0 text-muted" />
+      </button>
+    </li>
+  );
+}
+
+function Thumb({ src, className }) {
+  return (
+    <div className={`relative overflow-hidden rounded-xl bg-sand ${className}`}>
+      {src && <img src={src} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }} />}
+    </div>
+  );
+}
