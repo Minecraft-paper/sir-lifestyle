@@ -1,5 +1,8 @@
 import {loadCatalogue,escapeHtml,safeImage} from '/catalogue-data.js';
 import {cartLimit,cartTotals} from '/cart-model.js';
+import {mountAccountUi,startAccount} from '/account.js';
+mountAccountUi();
+startAccount();
 const products = await loadCatalogue();
 const productImage = product => escapeHtml(safeImage(product.image));
 const productImageClass = product => product.image ? `catalog-photo${product.imageFit === 'contain' ? ' catalog-artwork' : ''}` : '';
@@ -13,7 +16,8 @@ const bagDialog = document.querySelector('#bag-dialog');
 const cataloguePath = '/catalogue/';
 const initialParams = new URLSearchParams(location.search);
 const requestedCategory = initialParams.get('category');
-let activeFilter = grid && products.some(product => product.category === requestedCategory) ? requestedCategory : 'all';
+let activeFilter = grid && (products.some(product => product.category === requestedCategory) || (requestedCategory === '__best' && products.some(p => p.bestSeller))) ? requestedCategory : 'all';
+if(grid && ['newest','price-low','price-high'].includes(initialParams.get('sort'))) document.querySelector('#product-sort').value = initialParams.get('sort');
 if(grid) searchInput.value = initialParams.get('q') || '';
 let toastTimer;
 let bag = {};
@@ -49,18 +53,150 @@ function notify(message) {
   toastTimer = setTimeout(() => toast.classList.remove('visible'),3000);
 }
 
-function renderProducts() {
-  if(!grid) return;
+const plural = (n,one,many = one + 's') => `${n} ${n === 1 ? one : many}`;
+const time = p => p.createdAt ? new Date(p.createdAt).getTime() : 0;
+// "New arrival": the 8 newest database products added in the last three weeks
+const newIds = new Set(products.filter(p => time(p) > Date.now() - 21 * 864e5).sort((a,b) => time(b) - time(a)).slice(0,8).map(p => p.id));
+const soldOut = p => p.price != null && p.stock <= 0;
+
+function badgesHtml(p) {
+  const list = [];
+  if(p.discount > 0 && !soldOut(p)) list.push(`<span class="badge badge-dark">Save ${money(p.discount)}</span>`);
+  if(newIds.has(p.id) && !soldOut(p)) list.push('<span class="badge badge-gold">New arrival</span>');
+  if(p.bestSeller) list.push('<span class="badge badge-light">Best seller</span>');
+  return (list.length ? `<span class="badges">${list.slice(0,2).join('')}</span>` : '') + (soldOut(p) ? '<span class="sold-ribbon">Sold out</span>' : '');
+}
+
+function cardHtml(p) {
+  const id = escapeHtml(p.id);
+  return `<article class="product-card${soldOut(p) ? ' is-sold-out' : ''}"><button class="product-open" data-product="${id}" aria-label="View ${escapeHtml(p.name)}, ${money(p.price)}"><div class="product-image"><img src="${productImage(p)}" class="${productImageClass(p)}" alt="${escapeHtml(p.name)} in ${escapeHtml(p.finish)}" loading="lazy" width="480" height="480">${badgesHtml(p)}</div><div class="product-caption"><span class="product-category">${escapeHtml(categoryLabel(p.category))}</span><h3>${escapeHtml(p.name)}</h3><div class="product-finish"><span class="swatch" style="--swatch:${p.swatch}"></span>${escapeHtml(p.finish)}</div><span class="product-price">${money(p.price)}${p.originalPrice ? ` <s>${money(p.originalPrice)}</s>` : ''}</span>${p.price != null && p.stock > 0 && p.stock <= 5 ? `<span class="low-stock">Only ${p.stock} left</span>` : ''}</div></button><div class="product-actions"><button class="card-details" data-product="${id}" aria-label="Details for ${escapeHtml(p.name)}">Details</button><button class="card-add" data-add="${id}" ${cartLimit(p)===0?'disabled':''} aria-label="Add ${escapeHtml(p.name)} to cart">${cartLimit(p)===0?'Sold out':'Add to cart'}</button>${p.price==null?`<a class="card-enquire" href="${escapeHtml(p.sourceUrl)}" target="_blank" rel="noopener noreferrer">Confirm price</a>`:''}</div></article>`;
+}
+
+/* ---- catalogue filters beyond category and search (display only) ---- */
+const priced = products.filter(p => p.price != null);
+const bounds = priced.length ? [Math.floor(Math.min(...priced.map(p => p.price)) / 100) * 100,Math.ceil(Math.max(...priced.map(p => p.price)) / 100) * 100] : [0,0];
+const extra = {lo:null,hi:null,inStock:false,soldOut:false,onSale:false};
+let page = 1, perPage = 12;
+let view = (() => {try {return localStorage.getItem('sir-lifestyle-view') === 'list' ? 'list' : 'grid';} catch {return 'grid';}})();
+const extraCount = () => Number(extra.lo != null || extra.hi != null) + Number(extra.inStock) + Number(extra.soldOut) + Number(extra.onSale);
+function passesExtra(p) {
+  if(extra.lo != null || extra.hi != null) {
+    if(p.price == null) return false;
+    if(p.price < (extra.lo ?? bounds[0]) || p.price > (extra.hi ?? bounds[1])) return false;
+  }
+  if(extra.inStock !== extra.soldOut) {
+    if(p.price == null) return false;
+    if(extra.inStock && p.stock <= 0) return false;
+    if(extra.soldOut && p.stock > 0) return false;
+  }
+  if(extra.onSale && !(p.discount > 0)) return false;
+  return true;
+}
+function matching() {
   const query = searchInput.value.trim().toLowerCase();
-  const visible = products.filter(p => (activeFilter === 'all' || p.category === activeFilter) && `${escapeHtml(p.name)} ${escapeHtml(categoryLabel(p.category))} ${escapeHtml(p.finish)} ${escapeHtml(p.description)}`.toLowerCase().includes(query));
+  return products.filter(p => (activeFilter === 'all' || (activeFilter === '__best' ? p.bestSeller : p.category === activeFilter)) && `${escapeHtml(p.name)} ${escapeHtml(categoryLabel(p.category))} ${escapeHtml(p.finish)} ${escapeHtml(p.description)}`.toLowerCase().includes(query));
+}
+
+function renderProducts(resetPage = true) {
+  if(!grid) return;
+  if(resetPage !== false) page = 1;
+  const visible = matching().filter(passesExtra);
   const sorting = document.querySelector('#product-sort').value;
   if(sorting === 'price-low') visible.sort((a,b) => (a.price??Infinity)-(b.price??Infinity));
   if(sorting === 'price-high') visible.sort((a,b) => (b.price??-Infinity)-(a.price??-Infinity));
-  grid.innerHTML = visible.map(p => `<article class="product-card"><button class="product-open" data-product="${escapeHtml(p.id)}" aria-label="View ${escapeHtml(p.name)}, ${money(p.price)}"><div class="product-image"><img src="${productImage(p)}" class="${productImageClass(p)}" alt="${escapeHtml(p.name)} in ${escapeHtml(p.finish)}" loading="lazy" width="480" height="480"></div><div class="product-caption"><span class="product-category">${escapeHtml(categoryLabel(p.category))}</span><h3>${escapeHtml(p.name)}</h3><div class="product-finish"><span class="swatch" style="--swatch:${p.swatch}"></span>${escapeHtml(p.finish)}</div><span class="product-price">${money(p.price)}</span></div></button><div class="product-actions"><button class="card-details" data-product="${escapeHtml(p.id)}" aria-label="Details for ${escapeHtml(p.name)}">Details</button><button class="card-add" data-add="${escapeHtml(p.id)}" ${cartLimit(p)===0?'disabled':''} aria-label="Add ${escapeHtml(p.name)} to cart">${cartLimit(p)===0?'Sold out':'Add to cart'}</button>${p.price==null?`<a class="card-enquire" href="${escapeHtml(p.sourceUrl)}" target="_blank" rel="noopener noreferrer">Confirm price</a>`:''}</div></article>`).join('');
-  document.querySelector('#results-count').textContent = `${visible.length} product${visible.length === 1 ? '' : 's'}`;
+  if(sorting === 'newest') visible.sort((a,b) => time(b) - time(a));
+  const pages = Math.max(1,Math.ceil(visible.length / perPage));
+  page = Math.min(page,pages);
+  const from = (page - 1) * perPage, shown = visible.slice(from,from + perPage);
+  grid.classList.toggle('is-list',view === 'list');
+  grid.innerHTML = shown.map(cardHtml).join('');
+  document.querySelector('#results-count').textContent = visible.length ? `Showing ${from + 1}–${from + shown.length} of ${plural(visible.length,'product')}` : 'No products';
   document.querySelector('#no-results').hidden = visible.length > 0;
+  renderTags();
+  renderPager(pages);
+  const filterCount = document.querySelector('#open-filters b');
+  if(filterCount) filterCount.textContent = extraCount() || '';
+  document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed',String(b.dataset.view === view)));
   const currentUrl = catalogueUrl(activeFilter,searchInput.value.trim());
   if(location.pathname + location.search !== currentUrl) history.replaceState(null,'',currentUrl);
+}
+
+function renderPager(pages) {
+  const pager = document.querySelector('#pager');
+  if(!pager) return;
+  if(pages < 2) {pager.innerHTML = '';return;}
+  const nums = [];
+  for(let n = 1; n <= pages; n++) {
+    if(n === 1 || n === pages || Math.abs(n - page) <= 1) nums.push(n);
+    else if(nums.at(-1) !== '…') nums.push('…');
+  }
+  pager.innerHTML = `<button type="button" data-page="${page - 1}" ${page === 1 ? 'disabled' : ''}>Previous</button><span class="pager-numbers">${nums.map(n => n === '…' ? '<span aria-hidden="true">…</span>' : `<button type="button" data-page="${n}" aria-label="Page ${n}" ${n === page ? 'aria-current="page"' : ''}>${n}</button>`).join('')}</span><span class="pager-compact">Page ${page} of ${pages}</span><button type="button" data-page="${page + 1}" ${page === pages ? 'disabled' : ''}>Next</button>`;
+}
+
+function renderTags() {
+  const box = document.querySelector('#filter-tags');
+  if(!box) return;
+  const tags = [];
+  if(extra.lo != null || extra.hi != null) tags.push(['price',`${money(extra.lo ?? bounds[0])} – ${money(extra.hi ?? bounds[1])}`]);
+  if(extra.inStock) tags.push(['inStock','In stock']);
+  if(extra.soldOut) tags.push(['soldOut','Sold out']);
+  if(extra.onSale) tags.push(['onSale','On sale']);
+  box.innerHTML = tags.map(([key,label]) => `<button type="button" class="filter-tag" data-clear="${key}" aria-label="Remove filter: ${escapeHtml(label)}">${escapeHtml(label)}<span aria-hidden="true">×</span></button>`).join('') + (tags.length ? '<button type="button" class="filter-clear" data-clear="all">Clear all</button>' : '');
+}
+
+function clearExtra(key) {
+  if(key === 'price' || key === 'all') {extra.lo = null;extra.hi = null;}
+  if(key === 'all') {extra.inStock = false;extra.soldOut = false;extra.onSale = false;}
+  else if(key !== 'price') extra[key] = false;
+  renderProducts();
+  if(filterDialog?.open) renderFilterBody();
+}
+
+/* ---- the filters drawer ---- */
+let filterDialog;
+function renderFilterBody() {
+  const base = matching();
+  const count = test => base.filter(test).length;
+  const lo = extra.lo ?? bounds[0], hi = extra.hi ?? bounds[1];
+  const showing = base.filter(passesExtra).length;
+  filterDialog.querySelector('.filter-body').innerHTML = `
+    ${bounds[1] - bounds[0] >= 200 ? `<fieldset><legend>Price range</legend><div class="price-fields"><label>From<input type="number" inputmode="numeric" min="${bounds[0]}" max="${bounds[1]}" step="100" value="${lo}" data-price="lo"></label><span aria-hidden="true">–</span><label>To<input type="number" inputmode="numeric" min="${bounds[0]}" max="${bounds[1]}" step="100" value="${hi}" data-price="hi"></label></div><p class="filter-hint">In ৳. Pieces without a listed price are hidden while a price range is set.</p></fieldset>` : ''}
+    <fieldset><legend>Availability</legend>
+      <label class="check-row"><input type="checkbox" data-check="inStock" ${extra.inStock ? 'checked' : ''}><span>In stock</span><b>${count(p => p.price != null && p.stock > 0)}</b></label>
+      <label class="check-row"><input type="checkbox" data-check="soldOut" ${extra.soldOut ? 'checked' : ''}><span>Sold out</span><b>${count(p => p.price != null && p.stock <= 0)}</b></label>
+    </fieldset>
+    <fieldset><legend>Offers</legend>
+      <label class="check-row"><input type="checkbox" data-check="onSale" ${extra.onSale ? 'checked' : ''}><span>On sale</span><b>${count(p => p.discount > 0)}</b></label>
+    </fieldset>`;
+  filterDialog.querySelector('[data-apply]').textContent = `Show ${plural(showing,'product')}`;
+  filterDialog.querySelector('.filter-foot [data-clear="all"]').disabled = extraCount() === 0;
+}
+function openFilters() {
+  if(!filterDialog) {
+    filterDialog = document.createElement('dialog');
+    filterDialog.className = 'filter-dialog';
+    filterDialog.setAttribute('aria-labelledby','filter-title');
+    filterDialog.innerHTML = '<div class="filter-head"><h2 id="filter-title">Filters</h2><button class="close-button" type="button" data-close-filters aria-label="Close filters">×</button></div><div class="filter-body"></div><div class="filter-foot"><button type="button" class="button filter-reset" data-clear="all">Clear</button><button type="button" class="button primary" data-apply></button></div>';
+    document.body.append(filterDialog);
+    filterDialog.addEventListener('click',event => {
+      if(event.target === filterDialog || event.target.closest('[data-close-filters],[data-apply]')) {filterDialog.close();return;}
+      const clear = event.target.closest('[data-clear]');
+      if(clear) clearExtra(clear.dataset.clear);
+    });
+    filterDialog.addEventListener('change',event => {
+      const box = event.target.closest('[data-check]');
+      if(box) extra[box.dataset.check] = box.checked;
+      const price = event.target.closest('[data-price]');
+      if(price) {
+        const v = Math.round(Number(price.value) / 100) * 100;
+        if(price.dataset.price === 'lo') extra.lo = Number.isFinite(v) && v > bounds[0] ? Math.min(v,(extra.hi ?? bounds[1]) - 100) : null;
+        else extra.hi = Number.isFinite(v) && v < bounds[1] ? Math.max(v,(extra.lo ?? bounds[0]) + 100) : null;
+      }
+      renderProducts();renderFilterBody();
+    });
+  }
+  renderFilterBody();
+  filterDialog.showModal();
 }
 
 function setFilter(category) {
@@ -125,15 +261,34 @@ const categories=[...new Set(products.map(p=>p.category).filter(Boolean))];
 const categoryLinks=categories.map(c=>`<a href="${escapeHtml(catalogueUrl(c))}">${escapeHtml(c)}</a>`).join('');
 document.querySelector('.filters')?.replaceChildren();
 const filterBox=document.querySelector('.filters');
-if(filterBox)filterBox.innerHTML=[['all','All products'],...categories.map(c=>[c,c])].map(([key,label])=>`<button class="filter" data-filter="${escapeHtml(key)}" aria-pressed="false">${escapeHtml(label)}</button>`).join('');
+if(filterBox)filterBox.innerHTML=[['all','All products'],...(products.some(p=>p.bestSeller)?[['__best','Best sellers']]:[]),...categories.map(c=>[c,c])].map(([key,label])=>`<button class="filter" data-filter="${escapeHtml(key)}" aria-pressed="false">${escapeHtml(label)}</button>`).join('');
 document.querySelectorAll('[aria-label="Footer categories"]').forEach(n=>n.innerHTML='<h2>Shop categories</h2>'+categoryLinks);
-document.querySelector('#mobile-nav').innerHTML='<a href="/catalogue/">All products</a>'+categoryLinks+'<a href="/merchant-portal/">Merchant portal</a><a href="/#shopping-help">Shopping help</a>';
+document.querySelector('#mobile-nav').innerHTML='<a href="/catalogue/">All products</a>'+categoryLinks+'<a href="/orders/">My orders</a><a href="/merchant-portal/">Merchant portal</a><a href="/#shopping-help">Shopping help</a>';
 const catGrid=document.querySelector('.category-grid');
 if(catGrid)catGrid.innerHTML=categories.map(c=>{const p=products.find(p=>p.category===c),n=products.filter(p=>p.category===c).length;return `<a href="${escapeHtml(catalogueUrl(c))}"><img src="${productImage(p)}" alt=""><span>${escapeHtml(c)}<small>${n} ${n===1?'listing':'listings'}</small></span></a>`;}).join('');
 const hero=document.querySelector('.hero-feature');
 if(hero&&products.length){const p=products.find(p=>p.category==='Watches')||products[0];hero.dataset.product=p.id;hero.setAttribute('aria-label','View '+p.name);hero.innerHTML=`<span class="feature-art"><img class="catalog-artwork" src="${productImage(p)}" alt="${escapeHtml(p.name)}"></span><span class="feature-caption"><span class="eyebrow">${escapeHtml(p.category)}</span><span class="feature-name">${escapeHtml(p.name)}</span><span class="feature-price">${money(p.price)}</span></span><span class="feature-tag">Discover</span>`;}
 
 document.querySelectorAll('[data-filter]').forEach(button => button.addEventListener('click',() => setFilter(button.dataset.filter)));
+document.querySelector('#open-filters')?.addEventListener('click',openFilters);
+document.querySelector('#filter-tags')?.addEventListener('click',event => {const b = event.target.closest('[data-clear]');if(b) clearExtra(b.dataset.clear);});
+document.querySelector('#per-page')?.addEventListener('change',event => {perPage = Number(event.target.value) || 12;renderProducts();});
+document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click',() => {view = b.dataset.view;try {localStorage.setItem('sir-lifestyle-view',view);} catch {}renderProducts(false);}));
+document.querySelector('#pager')?.addEventListener('click',event => {
+  const b = event.target.closest('[data-page]');
+  if(!b || b.disabled) return;
+  page = Number(b.dataset.page);renderProducts(false);
+  document.querySelector('#shop').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+});
+const newGrid = document.querySelector('#new-grid');
+if(newGrid) {
+  const list = [...products].sort((a,b) => Number(soldOut(a)) - Number(soldOut(b)) || time(b) - time(a)).slice(0,8);
+  newGrid.innerHTML = list.map(cardHtml).join('');
+  const all = document.querySelector('#browse-all');
+  if(all) all.textContent = `Browse all ${plural(products.length,'product')}`;
+  newGrid.addEventListener('click',event => {const add = event.target.closest('[data-add]');if(add) {addToBag(add.dataset.add);return;} const open = event.target.closest('[data-product]');if(open) openProduct(open.dataset.product);});
+}
+
 searchInput.addEventListener('input',renderProducts);
 document.querySelector('#reset-search')?.addEventListener('click',() => {searchInput.value='';setFilter('all');searchInput.focus();});
 grid?.addEventListener('click',event => {const add=event.target.closest('[data-add]');if(add) {addToBag(add.dataset.add);return;} const button=event.target.closest('[data-product]');if(button) openProduct(button.dataset.product);});

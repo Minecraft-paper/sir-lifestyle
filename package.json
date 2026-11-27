@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "start": "node scripts/serve.mjs",
-    "build": "node scripts/render-shell.mjs && npm --prefix portal run build && npm run check",
+    "build": "node scripts/render-shell.mjs && npm --prefix portal run build && npm --prefix portal run build:vendor && npm run check",
     "check": "node --check dist/app.js && node --check dist/catalogue-data.js && node --check scripts/serve.mjs && node --test tests/catalogue.test.mjs tests/server.test.mjs tests/functions.test.mjs tests/catalogue-state.test.mjs tests/cart.test.mjs",
     "setup": "npm ci --prefix portal"
   }

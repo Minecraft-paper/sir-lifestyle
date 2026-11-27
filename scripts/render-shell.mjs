@@ -8,7 +8,7 @@ const url=c=>'/catalogue/?'+new URLSearchParams({category:c});
 const links=categories.map(c=>`<a href="${escapeHtml(url(c))}">${escapeHtml(c)}</a>`).join('');
 for(const name of ['index.html','catalogue/index.html']){
   const file=new URL(name,root);let html=await fs.readFile(file,'utf8');
-  html=html.replace(/(<nav id="mobile-nav"[^>]*>)[\s\S]*?<\/nav>/,'$1<a href="/catalogue/">All products</a>'+links+'<a href="/merchant-portal/">Merchant portal</a><a href="/#shopping-help">Shopping help</a></nav>');
+  html=html.replace(/(<nav id="mobile-nav"[^>]*>)[\s\S]*?<\/nav>/,'$1<a href="/catalogue/">All products</a>'+links+'<a href="/orders/">My orders</a><a href="/merchant-portal/">Merchant portal</a><a href="/#shopping-help">Shopping help</a></nav>');
   html=html.replace(/<nav aria-label="Footer categories">[\s\S]*?<\/nav>/,'<nav aria-label="Footer categories"><h2>Shop categories</h2>'+links+'</nav>');
   html=html.replace(/<div class="filters"[^>]*>[\s\S]*?<\/div>/,'<div class="filters" aria-label="Filter products by category">'+[['all','All products'],...categories.map(c=>[c,c])].map(([c,l])=>`<button class="filter${c==='all'?' active':''}" data-filter="${escapeHtml(c)}" aria-pressed="${c==='all'}">${escapeHtml(l)}</button>`).join('')+'</div>');
   html=html.replace(/(<p id="results-count"[^>]*>)[^<]*<\/p>/,'$1Loading products…</p>');
