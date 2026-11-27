@@ -1,11 +1,13 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0e0d0b">
   <meta name="description" content="Explore watches, footwear, perfumes and audio accessories from SIR Lifestyle Bangladesh.">
   <title>SIR Lifestyle Bangladesh | Watches, Gadgets & Accessories</title>
-  <link rel="stylesheet" href="/styles.css?v=catalogue-8"><script type="module" src="/app.js?v=real-catalogue-1"></script>
+  <link rel="stylesheet" href="/styles.css?v=catalogue-8">
+  <link rel="stylesheet" href="/mobile.css?v=1">
+  <script type="module" src="/app.js?v=mobile-1"></script>
 </head>
 <body class="home-page">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -42,5 +44,11 @@
   <footer class="footer"><div class="container footer-top"><div><a class="wordmark" href="/" aria-label="SIR Lifestyle home"><img class="brand-mark" src="/assets/sir-mark.webp" alt=""><span class="brand-name">SIR LIFESTYLE</span></a><p>Luxury · Technology · Prestige.<br>Find your everyday favourites.</p><span class="footer-location">Bangladesh · Prices in BDT</span><div class="footer-payments"><p>Payment methods · Coming soon</p><div class="payment-badges" aria-label="Planned payment methods"><span class="payment-badge bkash">bKash</span><span class="payment-badge nagad">Nagad</span><span class="payment-badge card">Card</span></div></div></div><nav aria-label="Footer categories"><h2>Shop categories</h2><a href="/catalogue/?category=Watches">Watches</a><a href="/catalogue/?category=Footwear">Footwear</a><a href="/catalogue/?category=Perfumes">Perfumes</a><a href="/catalogue/?category=Audio+%26+Accessories">Audio &amp; Accessories</a><a href="/catalogue/?category=Other">Other</a></nav><nav aria-label="Shopping information"><h2>Explore SIR</h2><a href="/catalogue/">All products</a><a href="/#shopping-help">Shopping help</a><button data-open-bag>View my cart</button><a href="/merchant-portal/">Merchant portal</a><a href="#top">Back to top</a></nav></div><div class="container footer-bottom"><span>© <span id="year">2026</span> SIR Lifestyle</span><p>Contact SIR Lifestyle to confirm price and availability. Online checkout is not available yet.</p></div></footer>
   <dialog class="product-dialog" id="product-dialog" aria-labelledby="detail-title"><button class="close-button" data-close-product aria-label="Close product details">×</button><div id="product-detail"></div></dialog>
   <dialog class="bag-dialog" id="bag-dialog" aria-labelledby="bag-title"><div class="bag-heading"><h2 id="bag-title">My cart <span id="bag-heading-count">(0)</span></h2><button class="close-button" data-close-bag aria-label="Close cart">×</button></div><div class="bag-items" id="bag-items"></div><div id="bag-summary"></div><p class="bag-disclaimer">Your cart is saved in this browser. Contact the shop to order. Online checkout is not available yet.</p></dialog>
+  <nav class="mobile-dock" aria-label="Quick navigation">
+    <a href="/" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10H3zM9 20v-6h6v6"/></svg><span>Home</span></a>
+    <a href="/catalogue/"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Browse</span></a>
+    <button type="button" data-focus-search><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><span>Search</span></button>
+    <button type="button" data-open-bag aria-label="Open cart, 0 items"><span class="dock-cart-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 4h2l2 12h11l3-9H6M9 20h.01M18 20h.01"/></svg><b class="bag-count">0</b></span><span>Cart</span></button>
+  </nav>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </body></html>

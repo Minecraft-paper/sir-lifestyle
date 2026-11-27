@@ -292,13 +292,14 @@ export default function MerchantPortal({ profile, products, reloadProducts, noti
       </div>
 
       {/* tabs */}
-      <div className="sticky top-[68px] z-30 -mx-4 mt-7 border-b border-line bg-ivory px-4 sm:top-[76px] sm:mx-0 sm:px-0">
-        <div className="scroll-x gap-1" role="tablist" aria-label="Portal sections">
+      <div className="sticky top-0 z-30 -mx-4 mt-7 border-b border-line bg-ivory px-2 sm:top-[76px] sm:mx-0 sm:px-0">
+        <div className="portal-tabs scroll-x gap-1" role="tablist" aria-label="Portal sections">
           {TABS.map(([id, label, Icon, badge]) => (
             <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
-              className={`relative flex min-h-[48px] shrink-0 items-center gap-2 px-3.5 text-sm font-medium transition-colors ${tab === id ? 'text-ink' : 'text-muted hover:text-ink'}`}>
-              <Icon className="h-4 w-4" />{label}
-              {badge > 0 && <span className="grid h-5 min-w-[20px] place-items-center rounded-full bg-gold px-1.5 text-[11px] font-bold text-ink tabular">{badge}</span>}
+              className={`portal-tab relative flex min-h-[48px] shrink-0 items-center gap-2 px-3.5 text-sm font-medium transition-colors ${tab === id ? 'text-ink' : 'text-muted hover:text-ink'}`}>
+              <Icon className="h-4 w-4" aria-hidden="true" />
+              {id === 'settings' && isOwner ? <><span className="sr-only sm:not-sr-only">{label}</span><span className="sm:hidden" aria-hidden="true">Settings</span></> : <span>{label}</span>}
+              {badge > 0 && <span className="portal-tab-badge grid h-5 min-w-[20px] place-items-center rounded-full bg-gold px-1.5 text-[11px] font-bold text-ink tabular">{badge}</span>}
               {tab === id && <span className="absolute inset-x-2 -bottom-px h-[2px] rounded-full bg-ink" />}
             </button>
           ))}

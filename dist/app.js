@@ -69,6 +69,13 @@ function setFilter(category) {
     button.classList.toggle('active',selected);
     button.setAttribute('aria-pressed',String(selected));
   });
+  const selectedFilter = filterBox?.querySelector('[aria-pressed="true"]');
+  if (selectedFilter && filterBox.scrollWidth > filterBox.clientWidth) {
+    const strip = filterBox.getBoundingClientRect();
+    const button = selectedFilter.getBoundingClientRect();
+    if (button.left < strip.left) filterBox.scrollLeft += button.left - strip.left - 4;
+    else if (button.right > strip.right) filterBox.scrollLeft += button.right - strip.right + 4;
+  }
   renderProducts();
 }
 
@@ -85,7 +92,9 @@ function saveBag() {
   const count = Object.values(bag).reduce((sum,n) => sum+n,0);
   document.querySelectorAll('.bag-count').forEach(el => {el.textContent = count;});
   document.querySelector('#bag-heading-count').textContent = `(${count})`;
-  document.querySelector('[data-open-bag]').setAttribute('aria-label',`Open cart, ${count} item${count === 1 ? '' : 's'}`);
+  document.querySelectorAll('.cart-trigger, .mobile-dock [data-open-bag]').forEach(button => {
+    button.setAttribute('aria-label', `Open cart, ${count} item${count === 1 ? '' : 's'}`);
+  });
   return saved;
 }
 
@@ -151,6 +160,11 @@ const mobileNav = document.querySelector('#mobile-nav');
 function closeMenu() {menuButton.setAttribute('aria-expanded','false');menuButton.setAttribute('aria-label','Open menu');mobileNav.hidden=true;}
 menuButton.addEventListener('click',() => {const opening=menuButton.getAttribute('aria-expanded')!=='true';menuButton.setAttribute('aria-expanded',String(opening));menuButton.setAttribute('aria-label',opening?'Close menu':'Open menu');mobileNav.hidden=!opening;});
 mobileNav.querySelectorAll('a').forEach(link => link.addEventListener('click',closeMenu));
+document.querySelector('[data-focus-search]')?.addEventListener('click', () => {
+  closeMenu();
+  searchInput.scrollIntoView({ block: 'center', behavior: 'instant' });
+  searchInput.focus({ preventScroll: true });
+});
 document.addEventListener('keydown',event => {if(event.key==='Escape' && !mobileNav.hidden){closeMenu();menuButton.focus();}});
 window.addEventListener('pageshow',event => {if(event.persisted) {readBag();saveBag();if(bagDialog.open) renderBag();}});
 document.querySelector('#product-sort')?.addEventListener('change',renderProducts);
