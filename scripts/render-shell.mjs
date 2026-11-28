@@ -7,7 +7,7 @@ const instagram=JSON.parse(await fs.readFile(new URL('data/instagram-products.js
 const links='';
 for(const name of ['index.html','catalogue/index.html','checkout/index.html','orders/index.html']){
   const file=new URL(name,root);let html=await fs.readFile(file,'utf8');
-  html=html.replace(/(<nav id="mobile-nav"[^>]*>)[\s\S]*?<\/nav>/,'$1<a href="/catalogue/">All products</a>'+links+'<a href="/orders/">My orders</a><a href="/merchant-portal/">Merchant portal</a><a href="/#shopping-help">Shopping help</a></nav>');
+  html=html.replace(/(<nav id="mobile-nav"[^>]*>)[\s\S]*?<\/nav>/,'$1<a href="/catalogue/">All products</a>'+links+'<a href="/orders/">My orders</a><a href="/merchant-portal/">Merchant portal</a></nav>');
   html=html.replace(/<nav aria-label="Footer categories">[\s\S]*?<\/nav>/,'<nav aria-label="Footer categories"><h2>Shop categories</h2>'+links+'</nav>');
   html=html.replace(/<div class="filters"[^>]*>[\s\S]*?<\/div>/,'<div class="filters" aria-label="Filter products by category"><button class="filter active" data-filter="all" aria-pressed="true">All products</button></div>');
   html=html.replace(/(<p id="results-count"[^>]*>)[^<]*<\/p>/,'$1Loading products…</p>');

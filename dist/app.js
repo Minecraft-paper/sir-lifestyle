@@ -290,7 +290,7 @@ document.querySelector('.filters')?.replaceChildren();
 const filterBox=document.querySelector('.filters');
 if(filterBox)filterBox.innerHTML=[['all','All products'],...(products.some(p=>p.bestSeller)?[['__best','Best sellers']]:[]),...categories.map(c=>[c,c])].map(([key,label])=>`<button class="filter" data-filter="${escapeHtml(key)}" aria-pressed="false">${escapeHtml(label)}</button>`).join('');
 document.querySelectorAll('[aria-label="Footer categories"]').forEach(n=>n.innerHTML='<h2>Shop categories</h2>'+categoryLinks);
-document.querySelector('#mobile-nav').innerHTML='<a href="/catalogue/">All products</a>'+categoryLinks+'<a href="/orders/">My orders</a><a href="/merchant-portal/">Merchant portal</a><a href="/#shopping-help">Shopping help</a>';
+document.querySelector('#mobile-nav').innerHTML='<a href="/catalogue/">All products</a>'+categoryLinks+'<a href="/orders/">My orders</a><a href="/merchant-portal/">Merchant portal</a>';
 const catGrid=document.querySelector('.category-grid');
 if(catGrid){
   catGrid.innerHTML=categories.map(c=>{const listings=products.filter(p=>categoryKey(p.category)===categoryKey(c)),p=listings[0],n=listings.length;return `<a href="${escapeHtml(catalogueUrl(c))}">${p?`<img src="${productImage(p)}" alt="">`:categoryIcon(c)}<span>${escapeHtml(c)}<small>${n?`${n} ${n===1?'listing':'listings'}`:'No listings yet'}</small></span></a>`;}).join('');
