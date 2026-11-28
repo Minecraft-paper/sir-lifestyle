@@ -142,6 +142,8 @@ async function onClick(event) {
 
 export async function openSignIn() {
   if(!dialog) buildDialog();
+  // switching tabs replaces the page, which takes the window with it; put it back
+  else if(!dialog.isConnected) document.body.append(dialog);
   render('loading');
   dialog.showModal();
   try {authOptions=await loadAuthOptions(await getConfig());if(dialog.open)render('phone',pendingPhone);}

@@ -16,7 +16,7 @@ export const merchantData = {
   deleteProduct: (id) => supabase.from('products').delete().eq('id', id),
   updateOrder: (id, changes) => supabase.from('orders').update(changes).eq('id', id),
   team: () => supabase.from('profiles').select('*').in('role', ['owner', 'merchant']),
-  findUser: (email) => supabase.from('profiles').select('id').eq('email', email).maybeSingle(),
+  findUser: (email) => supabase.from('profiles').select('id, role').eq('email', email).maybeSingle(),
   updateRole: (id, role) => supabase.from('profiles').update({ role }).eq('id', id),
   purgeClosedOrders: () => supabase.rpc('purge_closed_orders'),
   driveStatus,

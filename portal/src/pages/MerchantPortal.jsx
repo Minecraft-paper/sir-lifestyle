@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import {
   Crown, AlertTriangle, Trash2, Star, Clock, LayoutDashboard, Receipt, Package, Tags, Settings, RefreshCw, Search,
-  Plus, ImagePlus, HardDrive, Users, Store, Phone, ChevronRight, Banknote, PackageCheck, ShieldCheck, X, Check,
+  Plus, ImagePlus, HardDrive, Users, UserPlus, Store, Phone, ChevronRight, Banknote, PackageCheck, ShieldCheck, X, Check,
 } from 'lucide-react';
 import { money, authHeaders } from '../lib/helpers';
 import { fmtDay, fmtDate, plural } from '../lib/ui';
@@ -21,6 +21,7 @@ export default function MerchantPortal({ profile, products, reloadProducts, noti
   const [orders, setOrders] = useState([]);
   const [team, setTeam] = useState([]);
   const [staffEmail, setStaffEmail] = useState('');
+  const [adding, setAdding] = useState(false);
   const [orderFilter, setOrderFilter] = useState('All');
 
   // display only: which tab is open, search boxes, add form open
@@ -214,17 +215,36 @@ export default function MerchantPortal({ profile, products, reloadProducts, noti
     const { error } = await merchantData.updateOrder(id, { payment_status });
     if (error) notify(error.message, 'error'); else loadOrders();
   };
-  const setRole = async (id, role) => {
-    const { error } = await merchantData.updateRole(id, role);
-    if (error) notify(error.message, 'error'); else loadTeam();
-  };
   const assignMerchant = async (e) => {
     e.preventDefault();
-    const { data: u } = await merchantData.findUser(staffEmail.trim().toLowerCase());
-    if (!u) return notify('User not found. Ask them to sign in with Google once first.', 'error');
-    await setRole(u.id, 'merchant');
-    notify(`${staffEmail} is now a merchant.`);
-    setStaffEmail('');
+    const email = staffEmail.trim().toLowerCase();
+    if (!email || adding) return;
+    setAdding(true);
+    try {
+      const { data: u, error } = await merchantData.findUser(email);
+      if (error) return notify(error.message, 'error');
+      if (!u) return notify(`No account uses ${email} yet. Ask them to sign in to the shop once with this email, then add them again.`, 'error');
+      if (u.role === 'owner') return notify(`${email} is the shop owner.`);
+      if (u.role === 'merchant') return notify(`${email} is already on your team.`);
+      const { error: roleError } = await merchantData.updateRole(u.id, 'merchant');
+      if (roleError) return notify(roleError.message, 'error');
+      notify(`${email} is on your team and can now use the merchant portal.`);
+      setStaffEmail('');
+      loadTeam();
+    } finally { setAdding(false); }
+  };
+  const removeMerchant = async (m) => {
+    const who = m.email || m.phone;
+    if (!window.confirm(`Remove ${who} from your team?\n\nThey will no longer be able to open the merchant portal. You can add them again later.`)) return;
+    const { error } = await merchantData.updateRole(m.id, 'customer');
+    if (error) return notify(error.message, 'error');
+    notify(`${who} was removed from your team.`);
+    loadTeam();
+  };
+  const openTeam = () => {
+    setTab('team');
+    window.scrollTo(0, 0);
+    setTimeout(() => document.getElementById('staff-email')?.focus(), 50);
   };
   const purgeClosedOrders = async () => {
     const closed = orders.filter((o) => ['Delivered', 'Cancelled'].includes(o.status));
@@ -268,7 +288,8 @@ export default function MerchantPortal({ profile, products, reloadProducts, noti
     ['orders', 'Orders', Receipt, newOrders.length + attention.length],
     ['products', 'Products', Package, 0],
     ['categories', 'Categories', Tags, 0],
-    ['settings', isOwner ? 'Settings & team' : 'Settings', Settings, 0],
+    ...(isOwner ? [['team', 'Team', Users, 0]] : []),
+    ['settings', 'Settings', Settings, 0],
   ];
 
   return (
@@ -287,6 +308,7 @@ export default function MerchantPortal({ profile, products, reloadProducts, noti
           <span className="tag bg-ink py-1.5 capitalize text-gold-light">
             {isOwner ? <Crown className="h-3.5 w-3.5" /> : <ShieldCheck className="h-3.5 w-3.5" />}{profile.role}
           </span>
+          {isOwner && <button onClick={openTeam} className="btn-line btn-sm"><UserPlus className="h-4 w-4" /> Add team member</button>}
           <button onClick={() => go('/')} className="btn-line btn-sm"><Store className="h-4 w-4" /> View shop</button>
         </div>
       </div>
@@ -298,7 +320,7 @@ export default function MerchantPortal({ profile, products, reloadProducts, noti
             <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
               className={`portal-tab relative flex min-h-[48px] shrink-0 items-center gap-2 px-3.5 text-sm font-medium transition-colors ${tab === id ? 'text-ink' : 'text-muted hover:text-ink'}`}>
               <Icon className="h-4 w-4" aria-hidden="true" />
-              {id === 'settings' && isOwner ? <><span className="sr-only sm:not-sr-only">{label}</span><span className="sm:hidden" aria-hidden="true">Settings</span></> : <span>{label}</span>}
+              <span>{label}</span>
               {badge > 0 && <span className="portal-tab-badge grid h-5 min-w-[20px] place-items-center rounded-full bg-gold px-1.5 text-[11px] font-bold text-ink tabular">{badge}</span>}
               {tab === id && <span className="absolute inset-x-2 -bottom-px h-[2px] rounded-full bg-ink" />}
             </button>
@@ -643,6 +665,59 @@ export default function MerchantPortal({ profile, products, reloadProducts, noti
           </section>
         )}
 
+        {/* ====================== TEAM (owner) ====================== */}
+        {tab === 'team' && isOwner && (
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.1fr_1fr] [&>*]:min-w-0">
+            <section className="panel p-5 sm:p-7">
+              <div className="flex items-start gap-4">
+                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-ink text-gold"><UserPlus className="h-5 w-5" /></span>
+                <div className="min-w-0 flex-1">
+                  <h2 className="font-display text-[24px] font-semibold leading-tight">Add a team member</h2>
+                  <p className="mt-1 text-sm text-muted">They get their own access to this portal with their own sign-in.</p>
+                </div>
+              </div>
+              <ol className="mt-5 space-y-2.5 text-sm">
+                <li className="flex gap-3"><span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-sand text-xs font-bold">1</span><span>Ask them to open the shop and <b>sign in once</b> with the email address they will use.</span></li>
+                <li className="flex gap-3"><span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-sand text-xs font-bold">2</span><span>Enter that email here. The portal opens for them the next time they visit it.</span></li>
+              </ol>
+              <form onSubmit={assignMerchant} className="mt-5">
+                <label htmlFor="staff-email" className="label">Their email address</label>
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  <input id="staff-email" type="email" required autoComplete="off" className="field" placeholder="name@gmail.com" value={staffEmail} onChange={(e) => setStaffEmail(e.target.value)} />
+                  <button disabled={adding} className="btn-dark shrink-0"><UserPlus className="h-4 w-4" />{adding ? 'Adding…' : 'Add to team'}</button>
+                </div>
+              </form>
+              <div className="mt-6 rounded-xl bg-sand/60 p-4 text-[13px] leading-relaxed text-ink/80">
+                <p className="font-semibold text-ink">What team members can do</p>
+                <p className="mt-1">Add and edit products and categories, update orders and mark payments. Only you, the owner, can manage the team and permanently remove old orders.</p>
+              </div>
+            </section>
+
+            <section className="panel p-5 sm:p-7">
+              <div className="flex items-start gap-4">
+                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-ink text-gold"><Users className="h-5 w-5" /></span>
+                <div className="min-w-0 flex-1">
+                  <h2 className="font-display text-[24px] font-semibold leading-tight">Your team</h2>
+                  <p className="mt-1 text-sm text-muted">{plural(team.length, 'person', 'people')} can open this portal.</p>
+                </div>
+              </div>
+              <ul className="mt-5 divide-y divide-line rounded-xl border border-line">
+                {[...team].sort((a, b) => Number(b.role === 'owner') - Number(a.role === 'owner')).map((m) => (
+                  <li key={m.id} className="flex min-h-[56px] items-center gap-3 px-4 py-2.5 text-sm">
+                    <span className="min-w-0 flex-1 truncate">{m.email || m.phone}{m.id === profile.id && <span className="text-muted"> · you</span>}</span>
+                    <span className={`tag ${m.role === 'owner' ? 'bg-ink text-gold-light' : 'bg-sand text-ink/80'}`}>{m.role === 'owner' ? 'Owner' : 'Merchant'}</span>
+                    {m.role === 'merchant' && (
+                      <button onClick={() => removeMerchant(m)} className="min-h-[36px] px-2 text-xs font-semibold text-[#9b2c1f] hover:underline">Remove</button>
+                    )}
+                  </li>
+                ))}
+                {team.length === 0 && <li className="px-4 py-6 text-center text-sm text-muted">Loading your team…</li>}
+              </ul>
+              {team.length > 0 && !team.some((m) => m.role === 'merchant') && <p className="mt-3 text-sm text-muted">No team members yet. Add someone with the form.</p>}
+            </section>
+          </div>
+        )}
+
         {/* ====================== SETTINGS ====================== */}
         {tab === 'settings' && (
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 [&>*]:min-w-0">
@@ -683,35 +758,9 @@ export default function MerchantPortal({ profile, products, reloadProducts, noti
               </div>
             </section>
 
-            {isOwner ? (
-              <section className="panel p-5 sm:p-7">
-                <div className="flex items-start gap-4">
-                  <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-ink text-gold"><Users className="h-5 w-5" /></span>
-                  <div className="min-w-0 flex-1">
-                    <h2 className="font-display text-[24px] font-semibold leading-tight">Team</h2>
-                    <p className="mt-1 text-sm text-muted">Merchants can manage products and orders. They must sign in with Google once before you add them.</p>
-                  </div>
-                </div>
-                <form onSubmit={assignMerchant} className="mt-5 flex flex-col gap-2 sm:flex-row">
-                  <label htmlFor="staff-email" className="sr-only">Staff email</label>
-                  <input id="staff-email" type="email" required className="field" placeholder="name@gmail.com" value={staffEmail} onChange={(e) => setStaffEmail(e.target.value)} />
-                  <button className="btn-dark">Make merchant</button>
-                </form>
-                <ul className="mt-5 divide-y divide-line rounded-xl border border-line">
-                  {team.map((m) => (
-                    <li key={m.id} className="flex items-center gap-3 px-4 py-2.5 text-sm">
-                      <span className="min-w-0 flex-1 truncate">{m.email || m.phone}</span>
-                      <span className={`tag capitalize ${m.role === 'owner' ? 'bg-ink text-gold-light' : 'bg-sand text-ink/80'}`}>{m.role}</span>
-                      {m.role === 'merchant' && (
-                        <button onClick={() => setRole(m.id, 'customer')} className="min-h-[36px] px-2 text-xs font-semibold text-[#9b2c1f] hover:underline">Remove</button>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            ) : (
+            {!isOwner && (
               <section className="panel p-5 text-sm text-muted sm:p-7">
-                Team and clean-up settings are for the owner.
+                The shop owner manages the team and cleans up old orders.
               </section>
             )}
 
