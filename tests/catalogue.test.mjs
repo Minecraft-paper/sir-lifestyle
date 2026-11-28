@@ -10,7 +10,17 @@ test('copies the source listing with its exact price, discount and stock',()=>{
 });
 test('every Instagram post has a real local photo, enquiry price and source URL',async()=>{
   assert.equal(listings.length,19);assert.equal(new Set(listings.map(p=>p.id)).size,19);
-  for(const p of listings){assert.equal(p.price,null);assert.equal(p.stock,null);assert.match(p.sourceUrl,/^https:\/\/www.instagram.com\/sirlifestyle.bd\/p\//);const image=await fs.readFile(new URL('../dist'+p.image,import.meta.url));assert.equal(image[0],255);assert.equal(image[1],216);}
+  for(const p of listings){
+    assert.equal(p.price,null);assert.equal(p.stock,null);
+    assert.match(p.sourceUrl,/^https:\/\/www.instagram.com\/sirlifestyle.bd\/p\//);
+    const image=await fs.readFile(new URL('../dist'+p.image,import.meta.url));
+    if(p.image.endsWith('.png')) {
+      assert.deepEqual([...image.subarray(0,8)],[137,80,78,71,13,10,26,10]);
+      assert.ok(image.readUInt32BE(16)>0 && image.readUInt32BE(20)>0);
+    } else {
+      assert.deepEqual([...image.subarray(0,3)],[255,216,255]);
+    }
+  }
 });
 test('portal edits replace imported rows and deletion does not resurrect them',()=>{
   const p=listings[0],row={id:99,title:'Updated watch',price:6000,discount_price:500,stock:2,category:'Watches',description:'Edited copy\n\nInstagram: '+p.sourceUrl,image:p.image};

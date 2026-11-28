@@ -270,7 +270,15 @@ document.querySelector('#mobile-nav').innerHTML='<a href="/catalogue/">All produ
 const catGrid=document.querySelector('.category-grid');
 if(catGrid)catGrid.innerHTML=categories.map(c=>{const p=products.find(p=>p.category===c),n=products.filter(p=>p.category===c).length;return `<a href="${escapeHtml(catalogueUrl(c))}"><img src="${productImage(p)}" alt=""><span>${escapeHtml(c)}<small>${n} ${n===1?'listing':'listings'}</small></span></a>`;}).join('');
 const hero=document.querySelector('.hero-feature');
-if(hero&&products.length){const p=products.find(p=>p.category==='Watches')||products[0];hero.dataset.product=p.id;hero.setAttribute('aria-label','View '+p.name);hero.innerHTML=`<span class="feature-art"><img class="catalog-artwork" src="${productImage(p)}" alt="${escapeHtml(p.name)}"></span><span class="feature-caption"><span class="eyebrow">${escapeHtml(p.category)}</span><span class="feature-name">${escapeHtml(p.name)}</span><span class="feature-price">${money(p.price)}</span></span><span class="feature-tag">Discover</span>`;}
+if(hero&&products.length){
+  const p=products.find(p=>p.category==='Watches')||products[0];
+  const watchCutout=p.id==='ig-DZiXOqnT17l';
+  const image=watchCutout?'/assets/products/brown-dial-watch.png':productImage(p);
+  hero.classList.toggle('hero-watch-cutout',watchCutout);
+  hero.dataset.product=p.id;
+  hero.setAttribute('aria-label','View '+p.name);
+  hero.innerHTML=`<span class="feature-art"><img class="catalog-artwork" src="${image}" alt="${escapeHtml(p.name)}"></span><span class="feature-caption"><span class="eyebrow">${escapeHtml(p.category)}</span><span class="feature-name">${escapeHtml(p.name)}</span><span class="feature-bottom"><span class="feature-price">${money(p.price)}</span><span class="feature-link">View details</span></span></span><span class="feature-tag">Discover</span>`;
+}
 
 document.querySelectorAll('[data-filter]').forEach(button => button.addEventListener('click',() => setFilter(button.dataset.filter)));
 document.querySelector('#open-filters')?.addEventListener('click',openFilters);

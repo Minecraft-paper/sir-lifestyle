@@ -14,6 +14,8 @@ for(const name of ['index.html','catalogue/index.html']){
   html=html.replace(/(<p id="results-count"[^>]*>)[^<]*<\/p>/,'$1Loading products…</p>');
   html=html.replace(/<div class="category-grid">[\s\S]*?<\/div>/,'<div class="category-grid">'+categories.map(c=>{const p=products.find(p=>p.category===c),n=products.filter(p=>p.category===c).length;return `<a href="${escapeHtml(url(c))}"><img src="${p.image.startsWith('/img/')?'/assets/products/sir-fashion-4.jpg':escapeHtml(p.image)}" alt=""><span>${escapeHtml(c)}<small>${n} ${n===1?'listing':'listings'}</small></span></a>`;}).join('')+'</div>');
   const p=instagram[0];
-  html=html.replace(/<button class="hero-feature"[\s\S]*?<\/button>/,`<button class="hero-feature" data-product="${p.id}" aria-label="View ${escapeHtml(p.name)}"><span class="feature-art"><img class="catalog-artwork" src="${p.image}" alt="${escapeHtml(p.name)}"></span><span class="feature-caption"><span class="eyebrow">Watches</span><span class="feature-name">${escapeHtml(p.name)}</span><span class="feature-price">Ask for price</span></span><span class="feature-tag">Discover</span></button>`);
+  const watchCutout=p.id==='ig-DZiXOqnT17l';
+  const heroImage=watchCutout?'/assets/products/brown-dial-watch.png':p.image;
+  html=html.replace(/<button class="hero-feature(?: [^"]*)?"[\s\S]*?<\/button>/,`<button class="hero-feature${watchCutout?' hero-watch-cutout':''}" data-product="${p.id}" aria-label="View ${escapeHtml(p.name)}"><span class="feature-art"><img class="catalog-artwork" src="${heroImage}" alt="${escapeHtml(p.name)}"></span><span class="feature-caption"><span class="eyebrow">Watches</span><span class="feature-name">${escapeHtml(p.name)}</span><span class="feature-bottom"><span class="feature-price">Ask for price</span><span class="feature-link">View details</span></span></span><span class="feature-tag">Discover</span></button>`);
   await fs.writeFile(file,html);
 }

@@ -88,3 +88,93 @@
 @media (prefers-reduced-motion: reduce) {
   .help-grid details[open] p { animation: none; }
 }
+
+/* Keep the product poster upright, with the details integrated into its frame. */
+.hero .hero-feature {
+  display: block;
+  height: auto;
+  min-height: 420px;
+  aspect-ratio: 4 / 5;
+  border-radius: 22px;
+  border: 1px solid #d7b66e45;
+  background: #100e0a;
+  box-shadow: 0 20px 54px #00000038;
+  transition: border-color .25s ease, box-shadow .25s ease;
+}
+.hero .hero-feature::before,
+.hero .hero-feature .feature-tag { display: none; }
+.hero .hero-feature::after {
+  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(180deg, transparent 48%, #100d0833 61%, #100d08cc 78%, #100d08fa 100%);
+}
+.hero .hero-feature:hover {
+  border-color: #d7b66e80;
+  box-shadow: 0 22px 60px #00000050, 0 0 30px #b58d3c0b;
+}
+.hero .hero-feature:focus-visible { outline: 2px solid #d0b576; outline-offset: 5px; }
+.hero .hero-feature .feature-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #100e0a;
+}
+.hero .hero-feature .feature-art img,
+.hero .hero-feature:hover .feature-art img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  object-fit: contain;
+  object-position: center;
+  transform: none;
+  filter: none;
+  transition: none;
+}
+.hero .hero-feature .feature-caption {
+  position: absolute;
+  inset: auto 24px 24px;
+  z-index: 2;
+  width: auto;
+  box-sizing: border-box;
+  padding: 0;
+  gap: 9px;
+  border: 0;
+  background: none;
+  text-shadow: 0 2px 12px #00000060;
+}
+.hero .hero-feature .feature-caption .eyebrow { font-size: 11px; letter-spacing: 1.8px; color: #d9bc79; }
+.hero .hero-feature .feature-name { font-size: 29px; line-height: 1.12; letter-spacing: -.3px; }
+.hero .hero-feature .feature-price { font-size: 15px; color: #e4dccb; }
+.hero .hero-feature .feature-bottom { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 4px; }
+.hero .hero-feature .feature-link { font: 600 12px/1.4 Instrument, Arial, sans-serif; color: #d9bc79; border-bottom: 1px solid #d9bc7960; padding-bottom: 2px; white-space: nowrap; }
+.hero .hero-watch-cutout .feature-art {
+  display: grid;
+  place-items: center;
+  padding: 24px 25px 142px;
+  box-sizing: border-box;
+  background: radial-gradient(ellipse at 50% 34%, #78572d77 0, #32241755 40%, transparent 70%), linear-gradient(150deg, #241b13, #100e0b 75%);
+}
+.hero .hero-watch-cutout .feature-art img,
+.hero .hero-watch-cutout:hover .feature-art img {
+  position: static;
+  min-height: 0;
+  min-width: 0;
+  object-position: center;
+  filter: drop-shadow(0 16px 16px #00000060);
+}
+@media (max-width: 700px) {
+  .hero .hero-feature { min-height: 360px; max-width: 400px; border-radius: 18px; }
+  .hero .hero-feature .feature-caption { inset: auto 20px 20px; gap: 7px; }
+  .hero .hero-feature .feature-name { font-size: clamp(26px, 7vw, 30px); }
+  .hero .hero-feature .feature-price { font-size: 14px; }
+  .hero .hero-watch-cutout .feature-art { padding: 22px 22px 130px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero .hero-feature { transition: none; }
+}
