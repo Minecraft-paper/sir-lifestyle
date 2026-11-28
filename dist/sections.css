@@ -245,3 +245,9 @@
   .hero .hero-watch-cutout:hover .feature-art img,
   .hero .hero-watch-cutout:focus-visible .feature-art img { transform: none; transition: none; }
 }
+
+/* ---------- Catalogue: the page title "THE SIR COLLECTION", at the size of the old heading ---------- */
+.catalogue-page .section-heading h1.collection-title { letter-spacing: .03em; }
+@media (max-width: 700px) {
+  .catalogue-page .section-heading h1.collection-title { font-size: clamp(30px, 9.4vw, 44px); letter-spacing: .02em; }
+}
