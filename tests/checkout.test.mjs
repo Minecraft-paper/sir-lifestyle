@@ -43,3 +43,31 @@ test('delivery review rejects invalid phone numbers and incomplete addresses', (
   assert.match(deliveryError({...valid,address:'Road 3'}), /complete address/);
   assert.match(deliveryError({...valid,notes:'a'.repeat(501)}), /500/);
 });
+
+test('a Cash on Delivery order sends product ids, quantities and delivery details only', async () => {
+  const {cashOrderRequest} = await import('../dist/checkout-model.js');
+  const products = [{id:'db-4',databaseId:4,price:5000,stock:3},{id:'ig-x',databaseId:null,price:null,stock:0}];
+  const cart = checkoutLines(products, {'db-4':2,'ig-x':1});
+  const delivery = normalizeDelivery({name:'Ayesha Rahman',phone:'+880 1712-345678',region:'dhaka',city:'Dhaka',address:'House 12, Road 3, Dhanmondi',notes:'Call first'});
+  assert.deepEqual(cashOrderRequest(cart.ready, delivery), {
+    p_items:[{product_id:4,qty:2}],
+    p_shipping:{name:'Ayesha Rahman',phone:'01712345678',address:'House 12, Road 3, Dhanmondi',city:'Dhaka',region:'Inside Dhaka city',notes:'Call first'},
+    p_payment_method:'Cash on Delivery',
+    p_payment_details:{},
+  });
+});
+
+test('after ordering, only the ordered items leave the cart', async () => {
+  const {bagWithout} = await import('../dist/checkout-model.js');
+  const products = [{id:'db-4',databaseId:4,price:5000,stock:3},{id:'ig-x',databaseId:null,price:null,stock:0}];
+  const cart = checkoutLines(products, {'db-4':2,'ig-x':1});
+  assert.deepEqual(bagWithout({'db-4':2,'ig-x':1}, cart.ready), {'ig-x':1});
+});
+
+test('a missing ordering function means ordering has not opened yet', async () => {
+  const {orderingClosed} = await import('../dist/checkout-model.js');
+  assert.ok(orderingClosed({code:'PGRST202',message:'Could not find the function public.place_order'}));
+  assert.ok(!orderingClosed({code:'42501',message:'permission denied for function place_order'}));
+  assert.ok(!orderingClosed({code:'22023',message:'Your cart is empty.'}));
+  assert.ok(!orderingClosed(null));
+});

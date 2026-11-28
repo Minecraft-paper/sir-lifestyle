@@ -2,7 +2,7 @@
 // it is and only the page underneath changes, with a soft cross-fade. Direct visits and refreshes
 // still load normally, and anything unusual falls back to a normal page load.
 
-const SOFT_PATH = /^\/(?:|catalogue\/|orders\/)$/;
+const SOFT_PATH = /^\/(?:|catalogue\/|orders\/|checkout\/)$/;
 window.__page ??= new AbortController();
 let navCount = 0, loading = null;
 const pages = new Map(); // address -> page text being fetched (kept briefly so a click reuses it)
@@ -24,7 +24,7 @@ function softUrl(href) {
   return url;
 }
 
-async function navigate(href,{push = true} = {}) {
+async function navigate(href,{push = true,replace = false} = {}) {
   const url = softUrl(href);
   if(!url) {location.assign(href);return;}
   const token = loading = {};
@@ -79,7 +79,8 @@ async function navigate(href,{push = true} = {}) {
     // like the original shop: the new page settles in softly underneath the header
     document.querySelector('main')?.classList.add('m-page');
 
-    if(push) history.pushState({soft:true},'',url.href);
+    if(replace) history.replaceState({soft:true},'',url.href);
+    else if(push) history.pushState({soft:true},'',url.href);
     if(url.hash) document.querySelector(url.hash)?.scrollIntoView();
     else scrollTo({top:0,behavior:'instant'});
 
@@ -90,7 +91,7 @@ async function navigate(href,{push = true} = {}) {
   swap();
 }
 
-window.__softNav = href => navigate(href);
+window.__softNav = (href,options) => navigate(href,options);
 history.replaceState({soft:true,...history.state},'',location.href);
 
 document.addEventListener('click',event => {
@@ -114,5 +115,5 @@ document.addEventListener('focusin',warm);
 addEventListener('popstate',() => {if(softUrl(location.href)) navigate(location.href,{push:false});});
 
 // once the page is idle, get the other shop pages ready so switching tabs is instant, as in the original
-const warmAll = () => ['/','/catalogue/','/orders/'].forEach(path => {if(path !== location.pathname) fetchPage(new URL(path,location.href));});
+const warmAll = () => ['/','/catalogue/','/orders/','/checkout/'].forEach(path => {if(path !== location.pathname) fetchPage(new URL(path,location.href));});
 if(!navigator.connection?.saveData) (window.requestIdleCallback || (fn => setTimeout(fn,1500)))(warmAll,{timeout:3000});

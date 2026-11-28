@@ -178,3 +178,70 @@
 @media (prefers-reduced-motion: reduce) {
   .hero .hero-feature { transition: none; }
 }
+
+/* ---------- Home: the category row and New arrivals each sit on a full-width background ----------
+   The sections stay in the page's centred column; an outset border image paints the colour out to
+   both edges of the screen without making the page scroll sideways or leaving a seam. */
+.categories, .new-arrivals { background-color: var(--band); border-image: conic-gradient(var(--band) 0 0) fill 0 / / 0 100vmax; }
+
+/* warm sand behind the categories */
+.categories { --band: #efe7d9; padding-bottom: 52px; }
+.categories .category-grid > a { background: #fffdf9; border-color: #e2d6c2; }
+.categories .category-grid > a:hover { background: #fff; border-color: #b99c63; }
+
+/* a dark band behind New arrivals, like the top of the page */
+.new-arrivals {
+  --band: #13110e;
+  padding-bottom: 60px;
+  color: #ede7da;
+  background-image: radial-gradient(ellipse 70% 60% at 85% 0%, #6a51231f, transparent 70%);
+}
+.new-arrivals .compact-heading h2 { color: #f4efe4; }
+.new-arrivals .eyebrow { color: #c9a960; }
+.new-arrivals .text-link { color: #e3c98f; }
+.new-arrivals .product-image { border-color: #ffffff14; }
+.new-arrivals .product-category, .new-arrivals .product-finish { color: #9f998c; }
+.new-arrivals .product-caption h3 { color: #f3eee3; }
+.new-arrivals .product-price { color: #efe5cf; }
+.new-arrivals .product-price s { color: #8d877b; }
+.new-arrivals .low-stock { color: #f0a08f; }
+.new-arrivals .product-actions > .card-details { color: #e6dfd0; border-color: #ffffff33; background: transparent; }
+.new-arrivals .product-actions > .card-details:hover { background: #ffffff12; }
+.new-arrivals .product-actions > .card-add:disabled { opacity: 1; background: #2a2620; border-color: #3a342a; color: #8f897c; }
+.new-arrivals .product-actions > a.card-add, .new-arrivals .product-actions > .card-enquire { color: #e3c98f; }
+.new-arrivals .product-actions > a.card-add { background: transparent; border-color: #e3c98f55; }
+.new-arrivals .new-more .button.dark { background: transparent; border-color: #c6a35980; color: #f0d18d; }
+.new-arrivals .new-more .button.dark:hover { background: #c6a3591a; border-color: var(--accent); }
+.new-arrivals + .product-carousel { margin-top: 0; border-top: 0; }
+
+@media (max-width: 700px) {
+  .categories { padding-bottom: 34px; }
+  .new-arrivals { padding-bottom: 40px; }
+}
+
+/* ---------- Home hero card: the watch turns slightly and lifts towards you on hover ----------
+   Like the original card's hover (rotate and a small scale), adjusted for the upright watch.
+   Mouse and trackpad only; keyboard focus gets the same movement; off for reduced motion. */
+.hero .hero-watch-cutout .feature-art img,
+.hero .hero-watch-cutout:hover .feature-art img,
+.hero .hero-watch-cutout:focus-visible .feature-art img {
+  transform-origin: 50% 60%;
+  transition: transform .5s cubic-bezier(.2, .7, .2, 1), filter .5s ease;
+}
+.hero .hero-watch-cutout .feature-link { transition: color .25s ease, border-color .25s ease; }
+@media (hover: hover) and (pointer: fine) {
+  .hero .hero-watch-cutout:hover .feature-art img {
+    transform: translateY(-3px) rotate(-6deg) scale(1.035);
+    filter: drop-shadow(0 26px 22px #00000075);
+  }
+  .hero .hero-watch-cutout:hover .feature-link { color: #f0d18d; border-bottom-color: #f0d18d; }
+}
+.hero .hero-watch-cutout:focus-visible .feature-art img {
+  transform: translateY(-3px) rotate(-6deg) scale(1.035);
+  filter: drop-shadow(0 26px 22px #00000075);
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero .hero-watch-cutout .feature-art img,
+  .hero .hero-watch-cutout:hover .feature-art img,
+  .hero .hero-watch-cutout:focus-visible .feature-art img { transform: none; transition: none; }
+}

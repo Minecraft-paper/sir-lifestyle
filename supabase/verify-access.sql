@@ -54,4 +54,51 @@ do $$ begin
   if (select role from public.profiles where id='10000000-0000-4000-8000-000000000002') <> 'merchant' then raise exception 'Owner team management failed'; end if;
 end $$;
 reset role;
+-- Checkout: a customer orders through place_order only; prices, totals and payment state come from the database.
+insert into auth.users(id,email) values ('10000000-0000-4000-8000-000000000004','buyer@rls.example.test');
+select set_config('test.product',(select id::text from public.products where price > discount_price and stock >= 2 order by id limit 1),true);
+do $$ begin
+  if current_setting('test.product',true) is null then raise exception 'No priced product in stock to test checkout with'; end if;
+  if has_function_privilege('anon','public.place_order(jsonb,jsonb,text,jsonb)','EXECUTE') then raise exception 'Anonymous checkout allowed'; end if;
+  update public.products set stock = 3 where id = current_setting('test.product')::bigint;
+end $$;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000004',true);
+do $$
+declare
+  pid bigint := current_setting('test.product')::bigint;
+  ship jsonb := '{"name":"RLS Buyer","phone":"017 0000-0000","address":"House 1, Road 2","city":"Dhaka","region":"Inside Dhaka city","notes":"Call before coming","extra":"dropped"}';
+  stock_before integer; unit numeric; placed text; o public.orders;
+begin
+  select stock, price - discount_price into stock_before, unit from public.products where id = pid;
+  placed := public.place_order(jsonb_build_array(jsonb_build_object('product_id',pid,'qty',2,'price',1)), ship, 'Cash on Delivery', '{"trx_id":"FORGED"}');
+  select * into o from public.orders where id = placed;
+  if o.user_id <> '10000000-0000-4000-8000-000000000004' or o.total <> unit * 2 or o.payment_status <> 'Unpaid'
+    or o.payment_details <> '{}'::jsonb or (o.items->0->>'price')::numeric <> unit or o.shipping_address->>'phone' <> '01700000000'
+    or o.shipping_address->>'region' <> 'Inside Dhaka city' or o.shipping_address->>'notes' <> 'Call before coming' or o.shipping_address ? 'extra' then
+    raise exception 'Checkout trusted browser values';
+  end if;
+  if (select stock from public.products where id = pid) <> stock_before - 2 then raise exception 'Checkout did not reserve stock'; end if;
+  begin
+    perform public.place_order(jsonb_build_array(jsonb_build_object('product_id',pid,'qty',1)), ship, 'bKash', '{}');
+    raise exception 'Unavailable payment method accepted';
+  exception when invalid_parameter_value then null; end;
+  begin
+    perform public.place_order(jsonb_build_array(jsonb_build_object('product_id',pid,'qty',2)), ship, 'Cash on Delivery', '{}');
+    raise exception 'Checkout oversold stock';
+  exception when invalid_parameter_value then null; end;
+  begin
+    perform public.place_order(jsonb_build_array(jsonb_build_object('product_id',pid,'qty',1)), '{"name":"","phone":"1","address":"","city":""}', 'Cash on Delivery', '{}');
+    raise exception 'Checkout accepted missing delivery details';
+  exception when invalid_parameter_value then null; end;
+  begin
+    perform public.place_order(jsonb_build_array(jsonb_build_object('product_id',pid,'qty',1)), ship || '{"region":"Mars"}', 'Cash on Delivery', '{}');
+    raise exception 'Checkout accepted an unknown delivery area';
+  exception when invalid_parameter_value then null; end;
+  begin
+    insert into public.orders(user_id,total) values ('10000000-0000-4000-8000-000000000004',1);
+    raise exception 'Customer inserted an order directly';
+  exception when insufficient_privilege then null; end;
+end $$;
+reset role;
 rollback;

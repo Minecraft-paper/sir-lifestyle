@@ -32,3 +32,31 @@ export function deliveryError(s) {
   return '';
 }
 
+
+// ---------- Cash on Delivery ----------
+// The shop's database (place_order) reads every price and the stock itself, so the request only says
+// which products and how many, plus where to deliver.
+export const CASH = 'Cash on Delivery';
+export const REGIONS = {dhaka: 'Inside Dhaka city', outside: 'Outside Dhaka city'};
+
+export function cashOrderRequest(ready, delivery) {
+  return {
+    p_items: ready.map(line => ({product_id: Number(line.product.databaseId), qty: line.qty})),
+    p_shipping: {
+      name: delivery.name, phone: delivery.phone, address: delivery.address, city: delivery.city,
+      region: REGIONS[delivery.region] || '', notes: delivery.notes || '',
+    },
+    p_payment_method: CASH,
+    p_payment_details: {},
+  };
+}
+
+// After ordering, only the ordered items leave the cart; items waiting for a price stay.
+export function bagWithout(bag, lines) {
+  const next = {...bag};
+  for (const line of lines) delete next[line.id];
+  return next;
+}
+
+// The ordering function is missing until the shop's database update is applied.
+export const orderingClosed = error => error?.code === 'PGRST202' || /could not find the function/i.test(error?.message || '');

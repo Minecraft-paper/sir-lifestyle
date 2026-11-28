@@ -253,3 +253,9 @@
 .auth-note.m-nudge { animation: m-nudge .4s ease; color: #8a6a2e; }
 @keyframes m-nudge { 0%, 100% { transform: none; } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
 @media (prefers-reduced-motion: reduce) { .auth-note.m-nudge { animation: none; } }
+
+/* cart window and footer: Cash on Delivery is on, the wallets and card are coming */
+.payment-status.is-on { background: #e5f1e8; color: #1f6b3a; }
+.payment-option.is-soon { border-style: dashed; background: transparent; }
+.payment-option.is-soon .payment-brand { opacity: .55; }
+.payment-badge.cash { color: #6b4f1d; }
