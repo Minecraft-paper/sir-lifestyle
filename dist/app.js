@@ -23,6 +23,8 @@ if(grid && ['newest','price-low','price-high'].includes(initialParams.get('sort'
 if(grid) searchInput.value = initialParams.get('q') || '';
 let toastTimer;
 let bag = {};
+let promoCode = '';
+let promoMessage = '';
 function readBag() {
 bag = {};
 try {
@@ -232,6 +234,7 @@ function saveBag() {
   const count = Object.values(bag).reduce((sum,n) => sum+n,0);
   document.querySelectorAll('.bag-count').forEach(el => {el.textContent = count;});
   document.querySelector('#bag-heading-count').textContent = `(${count})`;
+  document.querySelector('#bag-heading-count').hidden = count === 0;
   document.querySelectorAll('[data-open-bag]').forEach(button => {
     button.setAttribute('aria-label', `Open cart, ${count} item${count === 1 ? '' : 's'}`);
   });
@@ -252,13 +255,25 @@ function addToBag(id) {
 
 function renderBag() {
   const entries = Object.entries(bag);
-  document.querySelector('#bag-items').innerHTML = entries.length ? entries.map(([id,quantity]) => {const p=byId(id);return `<article class="bag-item"><img src="${productImage(p)}" class="${productImageClass(p)}" alt="${escapeHtml(p.name)}" style="--product-bg:${p.bg}"><div><div class="bag-item-top"><h3>${escapeHtml(p.name)}</h3><span class="bag-item-price">${money(p.price==null?null:p.price*quantity)}</span></div><p>${escapeHtml(p.finish)}</p>${p.price==null?'<p class="bag-price-pending">Price &amp; availability to be confirmed</p>':''}<div class="bag-item-controls"><div class="quantity"><button data-decrease="${escapeHtml(id)}" aria-label="Decrease quantity of ${escapeHtml(p.name)}" ${quantity === 1 ? 'disabled' : ''}>−</button><output aria-label="Quantity of ${escapeHtml(p.name)}">${quantity}</output><button data-increase="${escapeHtml(id)}" aria-label="Increase quantity of ${escapeHtml(p.name)}" ${quantity >= cartLimit(p) ? 'disabled' : ''}>+</button></div><button class="remove-item" data-remove="${escapeHtml(id)}" aria-label="Remove ${escapeHtml(p.name)} from cart">Remove</button></div></div></article>`;}).join('') : '<div class="empty-bag"><h3>Your cart is empty</h3><p>Browse our watches, footwear, perfumes and accessories.</p><button class="button primary" data-continue>Browse products</button></div>';
+  document.querySelector('#bag-items').innerHTML = entries.length ? entries.map(([id,quantity]) => {const p=byId(id);return `<article class="bag-item"><img src="${productImage(p)}" class="${productImageClass(p)}" alt="${escapeHtml(p.name)}" style="--product-bg:${p.bg}"><div><div class="bag-item-top"><h3>${escapeHtml(p.name)}</h3><span class="bag-item-price">${money(p.price==null?null:p.price*quantity)}</span></div><p>${escapeHtml(p.finish)}</p>${p.price==null?'<p class="bag-price-pending">Price &amp; availability to be confirmed</p>':''}<div class="bag-item-controls"><div class="quantity"><button data-decrease="${escapeHtml(id)}" aria-label="Decrease quantity of ${escapeHtml(p.name)}" ${quantity === 1 ? 'disabled' : ''}>−</button><output aria-label="Quantity of ${escapeHtml(p.name)}">${quantity}</output><button data-increase="${escapeHtml(id)}" aria-label="Increase quantity of ${escapeHtml(p.name)}" ${quantity >= cartLimit(p) ? 'disabled' : ''}>+</button></div><button class="remove-item" data-remove="${escapeHtml(id)}" aria-label="Remove ${escapeHtml(p.name)} from cart">Remove</button></div></div></article>`;}).join('') : '<div class="empty-bag"><p>Your shopping cart is empty!</p><button class="empty-browse" data-continue>Browse products</button></div>';
   const {subtotal,pendingCount} = cartTotals(products,bag);
   const hasPricedItems = entries.some(([id])=>byId(id).price!=null);
-  document.querySelector('#bag-summary').innerHTML = entries.length ? `<div class="bag-subtotal"><span>${pendingCount&&hasPricedItems?'Priced items subtotal':'Subtotal'}</span><span>${hasPricedItems?money(subtotal):'To be confirmed'}</span></div>${pendingCount?`<p class="bag-price-confirmation">${pendingCount} item${pendingCount===1?' needs':'s need'} price and availability confirmation before ordering.</p>`:''}<p class="bag-total-caption">BDT · Delivery charges are confirmed with the shop.</p><section class="payment-methods" aria-labelledby="payment-title"><div class="payment-heading"><h3 id="payment-title">Payment methods</h3><span class="payment-status is-on">Cash on Delivery</span></div><div class="payment-options"><div class="payment-option is-soon"><span class="payment-brand bkash">bKash</span><span>Coming soon</span></div><div class="payment-option is-soon"><span class="payment-brand nagad">Nagad</span><span>Coming soon</span></div><div class="payment-option is-soon"><span class="payment-brand card"><svg viewBox="0 0 24 18" fill="none" aria-hidden="true"><rect x="1" y="1" width="22" height="16" rx="3" stroke="currentColor" stroke-width="1.6"/><path d="M1 6h22M5 12h5" stroke="currentColor" stroke-width="1.6"/></svg>Card</span><span>Coming soon</span></div></div><p class="payment-availability" id="payment-availability">Pay in cash when your order arrives. bKash, Nagad and cards are coming soon.</p></section><a class="button primary bag-checkout" id="payment-checkout" href="/checkout/" aria-describedby="payment-availability">Continue to checkout</a><button class="continue-shopping" data-continue>Continue shopping</button>` : '';
+  document.querySelector('#bag-summary').innerHTML = `
+    <div class="bag-promo-area"><form class="bag-promo" data-promo-form><label class="sr-only" for="bag-promo-code">Promo code</label><input id="bag-promo-code" name="promo" type="text" placeholder="Promo code" maxlength="40" autocomplete="off" value="${escapeHtml(promoCode)}" required aria-describedby="bag-promo-status"><button type="submit">Apply</button></form><p id="bag-promo-status" class="bag-promo-status" role="status"${promoMessage?'':' hidden'}>${escapeHtml(promoMessage)}</p></div>
+    <dl class="bag-totals"><div><dt>${pendingCount&&hasPricedItems?'Priced items subtotal':'Subtotal'}</dt><dd>${!entries.length||hasPricedItems?money(subtotal):'To be confirmed'}</dd></div><div class="bag-grand-total"><dt>Total</dt><dd>${pendingCount?'To be confirmed':money(subtotal)}</dd></div></dl>
+    ${entries.length?`<div class="bag-footer-actions"><p class="bag-summary-note">${pendingCount?`${pendingCount} item${pendingCount===1?' needs':'s need'} price confirmation. `:''}Delivery calculated at checkout.</p><a class="button primary bag-checkout" id="payment-checkout" href="/checkout/">Continue to checkout</a><button class="continue-shopping" data-continue>Continue shopping</button></div>`:''}`;
 }
 
-function openBag() { if(detailDialog.open) detailDialog.close();renderBag();bagDialog.showModal(); }
+function openBag() { if(detailDialog.open) detailDialog.close();renderBag();bagDialog.showModal();document.body.classList.add('cart-open'); }
+bagDialog.addEventListener('close',()=>document.body.classList.remove('cart-open'));
+bagDialog.addEventListener('input',event=>{if(event.target.id==='bag-promo-code'){promoCode=event.target.value;promoMessage='';const status=bagDialog.querySelector('#bag-promo-status');status.textContent='';status.hidden=true;}});
+bagDialog.addEventListener('submit',event=>{
+  if(!event.target.matches('[data-promo-form]'))return;
+  event.preventDefault();
+  promoCode=event.target.elements.promo.value.trim();
+  promoMessage='Promo codes are not available yet. Your total is unchanged.';
+  const status=bagDialog.querySelector('#bag-promo-status');status.textContent=promoMessage;status.hidden=false;
+});
 
 
 const categories=[...new Set(products.map(p=>p.category).filter(Boolean))];

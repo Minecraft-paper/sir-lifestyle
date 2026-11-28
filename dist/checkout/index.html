@@ -14,13 +14,13 @@
   <link rel="stylesheet" href="/styles.css?v=catalogue-8">
   <link rel="stylesheet" href="/mobile.css?v=1">
   <link rel="stylesheet" href="/mobile-refine.css?v=1">
-  <link rel="stylesheet" href="/cart.css?v=1">
+  <link rel="stylesheet" href="/cart.css?v=drawer-1">
   <link rel="stylesheet" href="/features.css?v=4">
   <link rel="stylesheet" href="/motion.css?v=3">
   <link rel="stylesheet" href="/header.css?v=3">
   <link rel="stylesheet" href="/sections.css?v=5">
   <script type="module" src="/motion.js?v=1"></script>
-  <script type="module" src="/app.js?v=intro-1"></script>
+  <script type="module" src="/app.js?v=cart-drawer-1"></script>
   <link rel="stylesheet" href="/checkout.css?v=3">
   <script type="module" src="/checkout.js?v=2"></script>
 </head>
@@ -39,7 +39,7 @@
   <main id="main" tabindex="-1"><nav class="container breadcrumb" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><a href="/catalogue/">Catalogue</a><span aria-hidden="true">/</span><span aria-current="page">Checkout</span></nav><section class="container checkout-page" aria-labelledby="checkout-title"><h1 id="checkout-title" class="sr-only">Checkout</h1><div class="checkout-toolbar"><a class="checkout-back" href="/catalogue/">Continue shopping</a></div><div id="checkout-root"><p role="status">Loading your cart…</p></div></section></main>
   <footer class="footer"><div class="container footer-top"><div><a class="wordmark" href="/" aria-label="SIR Lifestyle home"><img class="brand-mark" src="/assets/sir-mark.webp" alt=""><span class="brand-name">SIR LIFESTYLE</span></a><p>Luxury · Technology · Prestige.<br>Find your everyday favourites.</p><span class="footer-location">Bangladesh · Prices in BDT</span><div class="footer-payments"><p>Cash on Delivery · bKash, Nagad and cards coming soon</p><div class="payment-badges" aria-label="Payment methods"><span class="payment-badge cash">Cash on Delivery</span><span class="payment-badge bkash">bKash</span><span class="payment-badge nagad">Nagad</span><span class="payment-badge card">Card</span></div></div></div><nav aria-label="Footer categories"><h2>Shop categories</h2><a href="/catalogue/?category=Watches">Watches</a><a href="/catalogue/?category=Footwear">Footwear</a><a href="/catalogue/?category=Perfumes">Perfumes</a><a href="/catalogue/?category=Audio+%26+Accessories">Audio &amp; Accessories</a><a href="/catalogue/?category=Other">Other</a></nav><nav aria-label="Shopping information"><h2>Explore SIR</h2><a href="/catalogue/">All products</a><a href="/#shopping-help">Shopping help</a><button data-open-bag>View my cart</button><a href="/merchant-portal/">Merchant portal</a><a href="#top">Back to top</a></nav></div><div class="container footer-bottom"><span>© <span id="year">2026</span> SIR Lifestyle</span><p>Order online and pay in cash on delivery. For Instagram listings, ask the shop to confirm the price first.</p></div></footer>
   <dialog class="product-dialog" id="product-dialog" aria-labelledby="detail-title"><button class="close-button" data-close-product aria-label="Close product details">×</button><div id="product-detail"></div></dialog>
-  <dialog class="bag-dialog" id="bag-dialog" aria-labelledby="bag-title"><div class="bag-heading"><h2 id="bag-title">My cart <span id="bag-heading-count">(0)</span></h2><button class="close-button" data-close-bag aria-label="Close cart">×</button></div><div class="bag-items" id="bag-items"></div><div id="bag-summary"></div><p class="bag-disclaimer">Your cart is saved in this browser. Check out with Cash on Delivery; bKash, Nagad and cards are coming soon.</p></dialog>
+  <dialog class="bag-dialog" id="bag-dialog" aria-labelledby="bag-title"><div class="bag-heading"><h2 id="bag-title">Your cart <span id="bag-heading-count" hidden>(0)</span></h2><button class="close-button" data-close-bag aria-label="Close cart">×</button></div><div class="bag-items" id="bag-items"></div><div id="bag-summary"></div><p class="bag-disclaimer">Your cart is saved in this browser.</p></dialog>
   <nav class="mobile-dock" aria-label="Quick navigation">
     <a href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10H3zM9 20v-6h6v6"/></svg><span>Home</span></a>
     <a href="/catalogue/"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Browse</span></a>
