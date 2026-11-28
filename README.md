@@ -57,7 +57,9 @@ The original Pages Functions are copied to root `functions/` for Google Drive ph
 
 The public Supabase URL and modern publishable key are in `dist/public-config.json` and `portal/src/public-config.json`. The historical `supabaseAnonKey` property name is retained for compatibility; its value is a publishable key. Anonymous REST calls use the `apikey` header without treating that key as a JWT. No service-role key is bundled into the site.
 
-Checkout remains disabled in this storefront. Existing payment code was copied without changing its behavior, and no payment was attempted. A floating basket button opens the saved cart from both storefront pages and displays its live quantity. Priced products respect stock limits. Unpriced listings are saved for enquiries and shown separately from the priced items subtotal. Cart contents are stored in the visitor's browser.
+The cart links to a checkout preview at `/checkout/`, with Delivery, Payment and Review steps. Customers can enter Bangladesh delivery details, choose bKash, Nagad or Card, and review the cart. Delivery charges and unconfirmed product prices are explicitly pending; they are never presented as free. The final Place order button remains disabled. Delivery details stay in page memory and are not submitted or saved to browser storage. No orders, payments, gateway connections or database changes are performed by this menu.
+
+Existing payment code was copied without changing its behavior, and no payment was attempted. A floating basket button opens the saved cart from the storefront pages and displays its live quantity. Priced products respect stock limits. Unpriced listings are saved for enquiries and shown separately from the priced items subtotal. Cart contents are stored in the visitor's browser.
 
 ## Deployment
 
@@ -77,5 +79,5 @@ The Supabase migrations are separate from the Cloudflare D1 metadata migration a
 
 ## Validation
 
-Validated the production build, 19 automated checks, the new Data API catalogue, anonymous denial of customer data, and database-enforced access for customers, merchants and owners. The security advisor reports no findings. Database verification fixtures were rolled back. Live Google sign-in returned to the correct production domain; the owner could open inventory and order management, while a separate customer account was denied staff access. Customer order history loaded its empty state; no real order was placed. SMS sign-in and payment integrations remain unconfigured and unverified.
+Validated the production build, 23 automated checks, the new Data API catalogue, anonymous denial of customer data, and database-enforced access for customers, merchants and owners. Checkout checks cover pending prices, invalid cart quantities, Bangladesh phone formats and incomplete delivery details. The security advisor reports no findings. Database verification fixtures were rolled back. Live Google sign-in returned to the correct production domain; the owner could open inventory and order management, while a separate customer account was denied staff access. Customer order history loaded its empty state; no real order was placed. SMS sign-in and payment integrations remain unconfigured and unverified.
 
