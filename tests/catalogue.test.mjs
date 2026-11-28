@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import {mergeCatalogue,normalizeProduct,sourceCode,safeImage,escapeHtml} from '../dist/catalogue-data.js';
 const listings=JSON.parse(await fs.readFile(new URL('../dist/data/instagram-products.json',import.meta.url),'utf8'));
-const existing=JSON.parse(await fs.readFile(new URL('../dist/data/sir-fashion-products.json',import.meta.url),'utf8'));
+const existing=[{id:4,title:'Fixture watch',category:'Watches',price:5012,discount_price:12,stock:1000,image:'/assets/sir-mark.webp',description:'',is_best_seller:true}];
 test('copies the source listing with its exact price, discount and stock',()=>{
   const result=mergeCatalogue(listings,existing),p=result.find(p=>p.databaseId===4);
-  assert.equal(result.length,20);assert.equal(p.name,'test 1');assert.equal(p.price,5000);assert.equal(p.stock,1000);
+  assert.equal(result.length,20);assert.equal(p.name,'Fixture watch');assert.equal(p.price,5000);assert.equal(p.stock,1000);
 });
 test('every Instagram post has a real local photo, enquiry price and source URL',async()=>{
   assert.equal(listings.length,19);assert.equal(new Set(listings.map(p=>p.id)).size,19);

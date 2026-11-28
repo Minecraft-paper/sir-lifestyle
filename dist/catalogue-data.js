@@ -13,15 +13,31 @@ export function mergeCatalogue(instagram,live,{managed=live.some(sourceCode)}={}
 export function safeImage(src){if(src==='/img/1daAWKC9o3YQEuNsHAl9KktTeM8e_yKSu')return '/assets/products/sir-fashion-4.jpg';if(typeof src!=='string')return '/assets/sir-mark.webp';if(src.startsWith('/')&&!src.startsWith('//'))return src;try{const url=new URL(src);if(url.protocol==='https:')return url.href;}catch{}return '/assets/sir-mark.webp';}
 let recent;
 export function loadCatalogue(){
-  if(recent&&Date.now()-recent.at<60000)return recent.list;
-  const list=fetchCatalogue();recent={at:Date.now(),list};list.catch(()=>{recent=null;});return list;
+  if(recent)return recent;
+  const list=recent=fetchCatalogue();
+  const release=()=>{if(recent===list)recent=null;};
+  list.then(release,release);
+  return list;
 }
 async function fetchCatalogue(){
   const stateRequest=fetch('/api/catalogue/state',{cache:'no-store',signal:AbortSignal.timeout(5000)}).then(async r=>{if(!r.ok)throw new Error('Catalogue state unavailable');return r.json();}).catch(()=>null);
-  const [[instagram,snapshot,config],state]=await Promise.all([Promise.all(['/data/instagram-products.json','/data/sir-fashion-products.json','/public-config.json'].map(async url=>{const r=await fetch(url);if(!r.ok)throw new Error('Could not load catalogue');return r.json();})),stateRequest]);
-  let live=snapshot;
-  try{const r=await fetch(config.supabaseUrl+'/rest/v1/products?select=*&order=created_at.desc',{headers:{apikey:config.supabaseAnonKey},signal:AbortSignal.timeout(5000)});if(!r.ok)throw new Error('Catalogue unavailable');const data=await r.json();if(!Array.isArray(data))throw new Error('Invalid catalogue');live=data;}catch{}
-  const local=['localhost','127.0.0.1','[::1]'].includes(globalThis.location?.hostname);
-  const managed=state ? state.managed===true||live.some(sourceCode) : local ? live.some(sourceCode) : true;
+  const configRequest=fetch('/public-config.json').then(async r=>{if(!r.ok)throw new Error('Could not load catalogue');return r.json();});
+  const [config,state]=await Promise.all([configRequest,stateRequest]);
+  const response=await fetch(config.supabaseUrl+'/rest/v1/products?select=*&order=created_at.desc',{cache:'no-store',headers:{apikey:config.supabaseAnonKey},signal:AbortSignal.timeout(5000)});
+  if(!response.ok)throw new Error('Current inventory unavailable');
+  const live=await response.json();
+  if(!Array.isArray(live))throw new Error('Invalid inventory');
+  // Saved exports cannot tell us what staff have deleted. Only an explicitly
+  // unimported shop may use the initial collection; managed shops use live rows.
+  const imported=live.some(sourceCode);
+  const managed=state?.managed!==false||imported;
+  let instagram=[];
+  if(!managed||imported){
+    try{
+      const response=await fetch('/data/instagram-products.json');
+      if(!response.ok)throw new Error('Could not load initial collection');
+      instagram=await response.json();
+    }catch(error){if(!managed)throw error;}
+  }
   return mergeCatalogue(instagram,live,{managed});
 }

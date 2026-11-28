@@ -7,7 +7,7 @@
   "scripts": {
     "start": "node scripts/serve.mjs",
     "build": "node scripts/render-shell.mjs && npm --prefix portal run build && npm --prefix portal run build:vendor && npm run check",
-    "check": "node --check dist/intro.js && node --check dist/app.js && node --check dist/account.js && node --check dist/checkout.js && node --check dist/catalogue-data.js && node --check scripts/serve.mjs && node --test tests/catalogue.test.mjs tests/server.test.mjs tests/functions.test.mjs tests/catalogue-state.test.mjs tests/cart.test.mjs tests/auth.test.mjs tests/checkout.test.mjs tests/intro.test.mjs",
+    "check": "node --check dist/intro.js && node --check dist/catalogue-error.js && node --check dist/app.js && node --check dist/account.js && node --check dist/checkout.js && node --check dist/catalogue-data.js && node --check scripts/serve.mjs && node --test tests/catalogue.test.mjs tests/server.test.mjs tests/functions.test.mjs tests/catalogue-state.test.mjs tests/cart.test.mjs tests/auth.test.mjs tests/checkout.test.mjs tests/intro.test.mjs tests/catalogue-loading.test.mjs",
     "setup": "npm ci --prefix portal"
   }
 }

@@ -1,10 +1,14 @@
-import {loadCatalogue,escapeHtml,safeImage} from '/catalogue-data.js';
+import {loadCatalogue,escapeHtml,safeImage} from '/catalogue-data.js?v=live-inventory-1';
 import {cartLimit,cartTotals} from '/cart-model.js';
 import {mountAccountUi,startAccount} from '/account.js';
+import {showCatalogueError} from '/catalogue-error.js';
 window.__page ??= new AbortController();
 mountAccountUi();
 startAccount();
+const pageSession=window.__page;
+async function startShop(){
 const products = await loadCatalogue();
+if(pageSession.signal.aborted)return;
 window.__hideIntro?.(); // the loading screen lifts once the products are in
 const productImage = product => escapeHtml(safeImage(product.image));
 const productImageClass = product => product.image ? `catalog-photo${product.imageFit === 'contain' ? ' catalog-artwork' : ''}` : '';
@@ -285,7 +289,9 @@ document.querySelectorAll('[aria-label="Footer categories"]').forEach(n=>n.inner
 document.querySelector('#mobile-nav').innerHTML='<a href="/catalogue/">All products</a>'+categoryLinks+'<a href="/orders/">My orders</a><a href="/merchant-portal/">Merchant portal</a><a href="/#shopping-help">Shopping help</a>';
 const catGrid=document.querySelector('.category-grid');
 if(catGrid)catGrid.innerHTML=categories.map(c=>{const p=products.find(p=>p.category===c),n=products.filter(p=>p.category===c).length;return `<a href="${escapeHtml(catalogueUrl(c))}"><img src="${productImage(p)}" alt=""><span>${escapeHtml(c)}<small>${n} ${n===1?'listing':'listings'}</small></span></a>`;}).join('');
+if(catGrid){catGrid.removeAttribute('aria-busy');if(!products.length)catGrid.innerHTML='<p>No products are listed yet.</p>';}
 const hero=document.querySelector('.hero-feature');
+if(hero&&!products.length)hero.remove();
 if(hero&&products.length){
   const p=products.find(p=>p.category==='Watches')||products[0];
   const watchCutout=p.id==='ig-DZiXOqnT17l';
@@ -440,3 +446,5 @@ if(productCarousel && products.length) {
 }
 
 if(location.hash === '#cart') openBag();
+}
+startShop().catch(()=>{if(!pageSession.signal.aborted)showCatalogueError();});

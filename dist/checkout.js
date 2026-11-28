@@ -1,9 +1,13 @@
-import {loadCatalogue, escapeHtml, safeImage} from '/catalogue-data.js';
+import {loadCatalogue, escapeHtml, safeImage} from '/catalogue-data.js?v=live-inventory-1';
 import {getClient, onAccount, openSignIn} from '/account.js';
 import {BAG_KEY, checkoutLines, money, normalizeDelivery, deliveryError, CASH, cashOrderRequest, bagWithout, orderingClosed} from '/checkout-model.js';
+import {showCatalogueError} from '/catalogue-error.js';
 
+const pageSession=window.__page;
+async function startCheckout(){
 const root = document.querySelector('#checkout-root');
 const products = await loadCatalogue();
+if(pageSession?.signal.aborted)return;
 function readBag() {
   try {const saved=JSON.parse(localStorage.getItem(BAG_KEY)||'{}');if(saved && typeof saved==='object' && !Array.isArray(saved))return saved;} catch {}
   return {};
@@ -204,3 +208,5 @@ async function renderPlaced(signedIn) {
   </section>`;
   root.querySelector('#placed-title')?.focus({preventScroll:true});
 }
+}
+startCheckout().catch(()=>{if(!pageSession?.signal.aborted)showCatalogueError();});

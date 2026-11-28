@@ -1,6 +1,6 @@
 // My orders: the signed-in customer's own orders, read from the same database as the original shop.
 // Read only. Nothing here places, pays for or changes an order.
-import {loadCatalogue,escapeHtml,safeImage} from '/catalogue-data.js';
+import {loadCatalogue,escapeHtml,safeImage} from '/catalogue-data.js?v=live-inventory-1';
 import {getClient,onAccount,openSignIn} from '/account.js';
 
 const root = document.querySelector('#orders-root');
