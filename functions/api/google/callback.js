@@ -15,7 +15,7 @@ export async function onRequestGet({ request, env }) {
   if (q.get('error')) return back('denied');
 
   const uid = await checkState(env, q.get('state'));           // proves an owner started this
-  if (!uid || (await getRole(env, uid)) !== 'owner') return back('error');
+  if (!uid || !['developer', 'owner'].includes(await getRole(env, uid))) return back('error');
 
   const tok = await exchangeCode(env, site, q.get('code') || '');
   if (!tok.access_token || !tok.refresh_token) return back('error');

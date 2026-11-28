@@ -48,7 +48,7 @@ export async function markPaid(env, { orderId, amount, reference, provider }) {
   }
 }
 
-// Role of a signed-in user ('owner' | 'merchant' | 'customer'), or null
+// Role of a signed-in user ('developer' | 'owner' | 'merchant' | 'customer'), or null
 export async function getRole(env, userId) {
   const r = await rest(env, `profiles?id=eq.${encodeURIComponent(userId)}&select=role`);
   const rows = await r.json().catch(() => []);

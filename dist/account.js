@@ -15,7 +15,7 @@ export function getClient() {
   return clientPromise;
 }
 
-export const isStaff = role => ['owner','merchant'].includes(role);
+export const isStaff = role => ['developer','owner','merchant'].includes(role);
 // 01XXXXXXXXX, 8801XXXXXXXXX or +8801XXXXXXXXX -> +8801XXXXXXXXX (same rule as the original shop)
 export function toE164(value) {
   const d = String(value).replace(/[\s-]/g,'');

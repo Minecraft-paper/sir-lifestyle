@@ -37,7 +37,7 @@ export function catalogueStateHandlers(config,fetcher=fetch){
       const profile=await fetcher(databaseUrl+'/rest/v1/profiles?'+params,{headers:headers(match[1]),signal:AbortSignal.timeout(5000)});
       if(!profile.ok)return json({error:'Staff access required.'},403);
       const rows=await profile.json();
-      if(!Array.isArray(rows)||!['owner','merchant'].includes(rows[0]?.role))return json({error:'Staff access required.'},403);
+      if(!Array.isArray(rows)||!['developer','owner','merchant'].includes(rows[0]?.role))return json({error:'Staff access required.'},403);
       await markManaged(env.CATALOGUE_STATE);
       return json({managed:true});
     }catch{return json({error:'Could not save catalogue state. Please retry the import.'},503);}

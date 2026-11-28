@@ -101,4 +101,41 @@ begin
   exception when insufficient_privilege then null; end;
 end $$;
 reset role;
+-- Team roles: developers have staff access and choose owners and merchants; owners choose merchants only;
+-- nobody can make a developer from the browser.
+insert into private.staff_bootstrap(email,role) values ('developer@rls.example.test','developer');
+insert into auth.users(id,email,email_confirmed_at) values ('10000000-0000-4000-8000-000000000005','developer@rls.example.test',now());
+set local role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000005',true);
+do $$ declare changed integer; begin
+  if private.current_shop_role() <> 'developer' then raise exception 'Developer assignment failed'; end if;
+  if (select count(*) from public.orders) < 2 or (select count(*) from public.profiles) < 5 then raise exception 'Developer cannot see the shop'; end if;
+  update public.profiles set role='owner' where id='10000000-0000-4000-8000-000000000004';
+  if (select role from public.profiles where id='10000000-0000-4000-8000-000000000004') <> 'owner' then raise exception 'Developer could not appoint an owner'; end if;
+  update public.profiles set role='merchant' where id='10000000-0000-4000-8000-000000000004';
+  if (select role from public.profiles where id='10000000-0000-4000-8000-000000000004') <> 'merchant' then raise exception 'Developer could not change an owner to merchant'; end if;
+  begin
+    update public.profiles set role='developer' where id='10000000-0000-4000-8000-000000000004';
+    raise exception 'Developer created another developer';
+  exception when insufficient_privilege then null; end;
+  update public.profiles set role='customer' where id='10000000-0000-4000-8000-000000000005';
+  get diagnostics changed=row_count;
+  if changed<>0 then raise exception 'Developer changed their own role'; end if;
+  update public.products set title=title;
+  get diagnostics changed=row_count;
+  if changed<>20 then raise exception 'Developer inventory access failed'; end if;
+end $$;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
+do $$ declare changed integer; begin
+  begin
+    update public.profiles set role='owner' where id='10000000-0000-4000-8000-000000000004';
+    raise exception 'Owner appointed another owner';
+  exception when insufficient_privilege then null; end;
+  update public.profiles set role='customer' where id='10000000-0000-4000-8000-000000000005';
+  get diagnostics changed=row_count;
+  if changed<>0 then raise exception 'Owner changed a developer'; end if;
+  update public.profiles set role='customer' where id='10000000-0000-4000-8000-000000000004';
+  if (select role from public.profiles where id='10000000-0000-4000-8000-000000000004') <> 'customer' then raise exception 'Owner could not remove a merchant'; end if;
+end $$;
+reset role;
 rollback;

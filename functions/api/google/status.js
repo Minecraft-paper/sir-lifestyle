@@ -8,5 +8,5 @@ export async function onRequestGet({ request, env }) {
   if (who.error) return who.error;
   const configured = googleConfigured(env);
   const row = configured ? await getConnection(env) : null;
-  return json({ configured, connected: !!(row?.refresh_token && row?.folder_id), canConnect: who.role === 'owner' });
+  return json({ configured, connected: !!(row?.refresh_token && row?.folder_id), canConnect: ['developer', 'owner'].includes(who.role) });
 }

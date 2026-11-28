@@ -20,3 +20,11 @@ test('all relative Pages Function imports resolve before deployment',async()=>{
   }
   await inspect(root);
 });
+
+test('developers count as staff and have owner-level server access; customers have neither', async () => {
+  const {isStaff,isOwnerLevel} = await import('../functions/_lib/auth.js');
+  for (const role of ['developer','owner','merchant']) assert.equal(isStaff(role), true, role);
+  assert.equal(isStaff('customer'), false);
+  assert.equal(isStaff(null), false);
+  assert.deepEqual(['developer','owner','merchant','customer'].map(isOwnerLevel), [true,true,false,false]);
+});
