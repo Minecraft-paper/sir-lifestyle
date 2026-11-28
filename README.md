@@ -85,4 +85,4 @@ Validated the production build, 23 automated checks, the new Data API catalogue,
 
 ## Licence
 
-Copyright (c) 2026 SIR Lifestyle and its developers. All rights reserved. The code, designs, photos and brand are not licensed for reuse; see [LICENSE](LICENSE). Third-party components keep their own licences.
+Copyright (c) 2026 SIR Lifestyle and its developers: Mujib, Mahbir, Nafasat . All rights reserved. The code, designs, photos and brand are not licensed for reuse; see [LICENSE](LICENSE). Third-party components keep their own licences.
