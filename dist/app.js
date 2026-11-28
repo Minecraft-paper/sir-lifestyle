@@ -409,6 +409,10 @@ if(productCarousel && products.length) {
     scheduleRotation();
   }
 
+  productCarousel.querySelectorAll('.spotlight-arrow').forEach(arrow => {
+    arrow.hidden = groups.length < 2;
+    arrow.addEventListener('click',() => showGroup(groupIndex + Number(arrow.dataset.step),true));
+  });
   indicators.addEventListener('click',event => {
     const dot = event.target.closest('[data-slide]');
     if(dot) showGroup(Number(dot.dataset.slide),true);

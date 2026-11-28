@@ -18,9 +18,9 @@
   <link rel="stylesheet" href="/features.css?v=4">
   <link rel="stylesheet" href="/motion.css?v=3">
   <link rel="stylesheet" href="/header.css?v=3">
-  <link rel="stylesheet" href="/sections.css?v=5">
+  <link rel="stylesheet" href="/sections.css?v=7">
   <script type="module" src="/motion.js?v=1"></script>
-  <script type="module" src="/app.js?v=live-inventory-1"></script>
+  <script type="module" src="/app.js?v=live-inventory-2"></script>
 </head>
 <body class="home-page">
   <div id="intro" aria-label="SIR Lifestyle opening">
@@ -65,7 +65,9 @@
     <section class="container product-carousel" id="story" role="region" aria-roledescription="carousel" aria-labelledby="spotlight-title">
       <div class="spotlight-heading"><span class="eyebrow">IN THE SPOTLIGHT</span><h2 id="spotlight-title">Discover the collection.</h2></div>
       <div class="spotlight-banner">
+        <button class="spotlight-arrow spotlight-prev" type="button" data-step="-1" aria-label="Previous products" aria-controls="spotlight-stage"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
         <div class="spotlight-stage" id="spotlight-stage" aria-live="off"></div>
+        <button class="spotlight-arrow spotlight-next" type="button" data-step="1" aria-label="Next products" aria-controls="spotlight-stage"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
         <div class="slideshow-indicators" id="slideshow-indicators" role="group" aria-label="Choose a product slide"></div>
       </div>
       <p class="sr-only" id="slideshow-status" role="status" aria-live="polite" aria-atomic="true"></p>

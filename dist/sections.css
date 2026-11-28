@@ -251,3 +251,79 @@
 @media (max-width: 700px) {
   .catalogue-page .section-heading h1.collection-title { font-size: clamp(30px, 9.4vw, 44px); letter-spacing: .02em; }
 }
+
+/* ---------- Product cards: calmer and easier to read ----------
+   The shop's photos are square, so the frame is square too: no coloured bars at the sides.
+   On the dark New arrivals band the frame is dark, so no pale ring shows round the photo,
+   and the small print steps back so the name and price lead. */
+.product-image { height: auto; aspect-ratio: 1 / 1; }
+.is-list .product-image { height: auto; }
+.product-image > img.catalog-artwork { background: transparent; }
+.new-arrivals .product-image { background: #1c1915; border-color: #ffffff12; }
+.new-arrivals .product-category { color: #a8a194; letter-spacing: .08em; text-transform: uppercase; font-size: 11px; }
+.new-arrivals .product-caption h3 { margin-top: 8px; line-height: 1.15; }
+.new-arrivals .product-finish { color: #8f897d; }
+.new-arrivals .product-finish .swatch { display: none; }
+.new-arrivals .product-price { margin-top: 14px; font-size: 17px; font-weight: 500; color: #e9dfc8; }
+.new-arrivals .product-grid { row-gap: 48px; }
+.new-arrivals .product-actions > .card-enquire {
+  min-height: 32px; color: #a8a194; font-size: 13px;
+  text-decoration-color: #a8a19466;
+}
+.new-arrivals .product-actions > .card-enquire:hover { color: #e3c98f; text-decoration-color: currentColor; }
+
+/* ---------- Spotlight carousel: previous and next arrows at the sides ---------- */
+.spotlight-arrow {
+  position: absolute; top: calc(50% - 30px); z-index: 2;
+  display: grid; place-items: center; width: 48px; height: 48px;
+  border: 1px solid #d9cfbe; border-radius: 50%;
+  background: #fffdf8; color: #2a2419;
+  box-shadow: 0 6px 18px -10px #271e1066;
+  transition: background .2s ease, border-color .2s ease, transform .2s ease;
+}
+.spotlight-arrow svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.spotlight-arrow:hover { border-color: #ad8640; background: #fff; }
+.spotlight-arrow:active { transform: scale(.94); }
+.spotlight-arrow:focus-visible { outline: 2px solid #ad8640; outline-offset: 3px; }
+.spotlight-prev { left: -8px; }
+.spotlight-next { right: -8px; }
+@media (min-width: 1360px) {
+  .spotlight-prev { left: -68px; }
+  .spotlight-next { right: -68px; }
+}
+@media (max-width: 700px) {
+  .spotlight-arrow { width: 40px; height: 40px; top: calc(24% - 20px); } /* on the large first photo, clear of its name */
+  .spotlight-arrow svg { width: 17px; height: 17px; }
+  .spotlight-prev { left: -6px; }
+  .spotlight-next { right: -6px; }
+}
+.spotlight-arrow[hidden] { display: none; }
+
+/* ---------- Listing cards: an outline round each listing, and a gentler name ----------
+   Each listing sits in its own outlined card. Names use a heavier cut of the serif
+   (the light cut's hairlines shimmer, mostly on the dark band) in a softer colour. */
+.product-grid:not(.is-list) .product-card {
+  display: flex; flex-direction: column;
+  padding: 10px 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #fffdf8;
+  transition: border-color .25s ease;
+}
+.product-grid:not(.is-list) .product-card:hover { border-color: #c9b48b; }
+.product-grid:not(.is-list) .product-card .product-open { flex: 1; }
+.product-grid:not(.is-list) .product-card .product-image { border-radius: 10px; }
+.product-grid:not(.is-list) .product-caption { padding-inline: 4px; }
+.product-grid:not(.is-list) .product-actions { margin-top: auto; }
+.product-caption h3 { font-weight: 600; letter-spacing: .005em; }
+
+.new-arrivals .product-grid .product-card { border-color: #ffffff1f; background: #1a1714; }
+.new-arrivals .product-grid .product-card:hover { border-color: #c6a35966; }
+.new-arrivals .product-image { border-color: transparent; }
+.new-arrivals .product-caption h3 { color: #ddd4c2; font-size: 23px; }
+
+@media (max-width: 700px) {
+  .product-grid:not(.is-list) .product-card { padding: 6px 6px 8px; border-radius: 13px; }
+  .product-grid:not(.is-list) .product-card .product-image { border-radius: 9px; }
+  .new-arrivals .product-caption h3 { font-size: clamp(17px, 4.8vw, 20px); }
+}
