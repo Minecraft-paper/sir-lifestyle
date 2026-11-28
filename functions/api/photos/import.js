@@ -12,8 +12,12 @@ export async function onRequestPost({ request, env }) {
   let target;
   try { target = new URL((await request.json()).url); } catch { return json({ error: 'Bad request.' }, 400); }
   if (target.protocol !== 'https:' || !allowedHosts(env).includes(target.host)) return json({ error: 'That address is not allowed.' }, 400);
+  // only the shop's own public photo folder on the database host, never other files stored there
+  if (target.host !== 'lh3.googleusercontent.com' && !target.pathname.startsWith('/storage/v1/object/public/product-images/')) return json({ error: 'That address is not allowed.' }, 400);
 
-  const res = await fetch(target.toString());
+  // a redirect could lead anywhere, so it is refused instead of followed
+  let res;
+  try { res = await fetch(target.toString(), { redirect: 'error' }); } catch { return json({ error: 'Could not download that photo.' }, 502); }
   if (!res.ok) return json({ error: 'Could not download that photo.' }, 502);
   const bytes = new Uint8Array(await res.arrayBuffer());
   if (bytes.length === 0 || bytes.length > MAX_BYTES) return json({ error: 'Photo is empty or too big.' }, 413);

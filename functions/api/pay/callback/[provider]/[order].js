@@ -16,6 +16,9 @@ export async function onRequest(context) {
 
   const order = await getOrder(env, params.order);
   if (!order) return back('failed');
+  // Only an order whose online payment was started through /api/pay/create, with this same provider,
+  // can be updated here. Anyone can open this address, so other orders are never touched or emailed.
+  if (String(order.payment_method || '').toLowerCase() !== params.provider || !order.payment_details?.gateway_payment_id) return back('failed');
   if (order.payment_status === 'Paid') return back('success'); // page refreshed, already done
 
   // Ask the gateway server-to-server whether the money really arrived

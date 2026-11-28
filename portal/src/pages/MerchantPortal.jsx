@@ -60,6 +60,8 @@ export default function MerchantPortal({ profile, products, reloadProducts, noti
   // developers have every owner power as well
   const isOwner = profile.role === 'owner' || isDeveloper;
   const canManage = isOwner;
+  // only the shop owner chooses developers; developers and owners both choose merchants
+  const isShopOwner = profile.role === 'owner';
 
   useEffect(() => {
     loadOrders();
@@ -231,7 +233,7 @@ export default function MerchantPortal({ profile, products, reloadProducts, noti
   const addMember = async (e) => {
     e.preventDefault();
     const email = staffEmail.trim().toLowerCase();
-    const role = isDeveloper ? newRole : 'merchant';
+    const role = isShopOwner ? newRole : 'merchant';
     if (!email || adding) return;
     setAdding(true);
     try {
@@ -240,7 +242,8 @@ export default function MerchantPortal({ profile, products, reloadProducts, noti
       if (!u) return notify(`No account uses ${email} yet. Ask them to sign in to the shop once with this email, then add them again.`, 'error');
       if (u.id === profile.id) return notify('That is your own account.');
       if (u.role === role) return notify(`${email} is already ${roleWord(role)}.`);
-      if (u.role === 'developer' || (u.role === 'owner' && !isDeveloper)) return notify(`${email} is ${roleWord(u.role)}. Only a developer can change that.`, 'error');
+      if (u.role === 'owner') return notify(`${email} is an owner. Owners can only be changed in the database.`, 'error');
+      if (u.role === 'developer' && !isShopOwner) return notify(`${email} is a developer. Only the owner can change that.`, 'error');
       const { error: roleError } = await merchantData.updateRole(u.id, role);
       if (roleError) return notify(roleError.message, 'error');
       notify(`${email} is now ${roleWord(role)} and can use the merchant portal.`);
@@ -252,9 +255,9 @@ export default function MerchantPortal({ profile, products, reloadProducts, noti
     const who = m.email || m.phone;
     const question = role === 'customer'
       ? `Remove ${who} from your team?\n\nThey will no longer be able to open the merchant portal. You can add them again later.`
-      : role === 'owner'
-        ? `Make ${who} an owner?\n\nOwners can add and remove merchants, connect Google Drive and clear old orders.`
-        : `Change ${who} from owner to merchant?\n\nThey keep product and order access but can no longer manage the team.`;
+      : role === 'developer'
+        ? `Make ${who} a developer?\n\nDevelopers can add and remove merchants, connect Google Drive and clear old orders.`
+        : `Change ${who} from developer to merchant?\n\nThey keep product and order access but can no longer manage the team.`;
     if (!window.confirm(question)) return;
     const { error } = await merchantData.updateRole(m.id, role);
     if (error) return notify(error.message, 'error');
@@ -263,13 +266,13 @@ export default function MerchantPortal({ profile, products, reloadProducts, noti
   };
   // what the signed-in person may do to each team member (the database enforces the same rules)
   const memberActions = (m) => {
-    if (!canManage || m.id === profile.id || m.role === 'developer') return null;
-    if (!isDeveloper && m.role !== 'merchant') return null;
+    if (!canManage || m.id === profile.id || m.role === 'owner') return null;
+    if (m.role === 'developer' && !isShopOwner) return null;
     const btn = 'min-h-[36px] px-2 text-xs font-semibold hover:underline';
     return (
       <span className="flex shrink-0 items-center">
-        {isDeveloper && m.role === 'merchant' && <button onClick={() => changeRole(m, 'owner')} className={`${btn} text-gold-deep`}>Make owner</button>}
-        {isDeveloper && m.role === 'owner' && <button onClick={() => changeRole(m, 'merchant')} className={`${btn} text-gold-deep`}>Make merchant</button>}
+        {isShopOwner && m.role === 'merchant' && <button onClick={() => changeRole(m, 'developer')} className={`${btn} text-gold-deep`}>Make developer</button>}
+        {isShopOwner && m.role === 'developer' && <button onClick={() => changeRole(m, 'merchant')} className={`${btn} text-gold-deep`}>Make merchant</button>}
         <button onClick={() => changeRole(m, 'customer')} className={`${btn} text-[#9b2c1f]`}>Remove</button>
       </span>
     );
@@ -713,18 +716,18 @@ export default function MerchantPortal({ profile, products, reloadProducts, noti
                 </div>
                 <ol className="mt-5 space-y-2.5 text-sm">
                   <li className="flex gap-3"><span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-sand text-xs font-bold">1</span><span>Ask them to open the shop and <b>sign in once</b> with the email address they will use.</span></li>
-                  <li className="flex gap-3"><span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-sand text-xs font-bold">2</span><span>Enter that email here{isDeveloper ? ' and choose their role' : ''}. The portal opens for them the next time they visit it.</span></li>
+                  <li className="flex gap-3"><span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-sand text-xs font-bold">2</span><span>Enter that email here{isShopOwner ? ' and choose their role' : ''}. The portal opens for them the next time they visit it.</span></li>
                 </ol>
                 <form onSubmit={addMember} className="mt-5 space-y-4">
                   <div>
                     <label htmlFor="staff-email" className="label">Their email address</label>
                     <input id="staff-email" type="email" required autoComplete="off" className="field" placeholder="name@gmail.com" value={staffEmail} onChange={(e) => setStaffEmail(e.target.value)} />
                   </div>
-                  {isDeveloper && (
+                  {isShopOwner && (
                     <fieldset>
                       <legend className="label">Their role</legend>
                       <div className="grid grid-cols-2 gap-2">
-                        {[['merchant', 'Merchant', 'Products and orders'], ['owner', 'Owner', 'Also manages merchants']].map(([value, label, text]) => (
+                        {[['merchant', 'Merchant', 'Products and orders'], ['developer', 'Developer', 'Also manages merchants']].map(([value, label, text]) => (
                           <label key={value} className={`flex cursor-pointer flex-col rounded-xl border bg-white p-3 text-sm transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-gold ${newRole === value ? 'border-ink ring-1 ring-ink' : 'border-line hover:border-ink/30'}`}>
                             <input type="radio" name="new-role" value={value} checked={newRole === value} onChange={() => setNewRole(value)} className="sr-only" />
                             <span className="font-semibold">{label}</span>
@@ -734,7 +737,7 @@ export default function MerchantPortal({ profile, products, reloadProducts, noti
                       </div>
                     </fieldset>
                   )}
-                  <button disabled={adding} className="btn-dark w-full sm:w-auto"><UserPlus className="h-4 w-4" />{adding ? 'Adding…' : `Add as ${isDeveloper && newRole === 'owner' ? 'owner' : 'merchant'}`}</button>
+                  <button disabled={adding} className="btn-dark w-full sm:w-auto"><UserPlus className="h-4 w-4" />{adding ? 'Adding…' : `Add as ${isShopOwner && newRole === 'developer' ? 'developer' : 'merchant'}`}</button>
                 </form>
                 </>
               ) : (
@@ -742,7 +745,7 @@ export default function MerchantPortal({ profile, products, reloadProducts, noti
                   <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-ink text-gold"><ShieldCheck className="h-5 w-5" /></span>
                   <div className="min-w-0 flex-1">
                     <h2 className="font-display text-[24px] font-semibold leading-tight">How the team works</h2>
-                    <p className="mt-1 text-sm text-muted">You can see who runs the shop with you. Only owners and developers can add people or change roles, so ask the shop owner if someone needs access.</p>
+                    <p className="mt-1 text-sm text-muted">You can see who runs the shop with you. Owners and developers add merchants, and only the owner chooses developers, so ask the shop owner if someone needs access.</p>
                   </div>
                 </div>
               )}
@@ -750,8 +753,8 @@ export default function MerchantPortal({ profile, products, reloadProducts, noti
                 <p className="font-semibold text-ink">Who can do what</p>
                 <ul className="mt-1.5 space-y-1">
                   <li><b>Merchants</b> add and edit products and categories, update orders and mark payments.</li>
-                  <li><b>Owners</b> can also add and remove merchants, connect Google Drive and clear old orders.</li>
-                  <li><b>Developers</b> can do everything owners can, and choose who is an owner.</li>
+                  <li><b>Developers</b> can also add and remove merchants, connect Google Drive and clear old orders.</li>
+                  <li><b>Owners</b> can do everything developers can, and choose who is a developer.</li>
                 </ul>
               </div>
             </section>
