@@ -107,5 +107,5 @@ html { scroll-padding-top: calc(var(--header-h, 80px) + 12px); }
 .header-links a.tab-in::after { transform: scaleX(0) !important; transition: none; }
 .header-links a.tab-out { color: #d6ba7c; transition: none; }
 .header-links a.tab-out::after { transform: scaleX(1) !important; transition: none; }
-.header-links a::after { transition: transform .2s cubic-bezier(.4, 0, .2, 1); }
+.header-links a::after { transition: transform .3s cubic-bezier(.4, 0, .2, 1); }
 .header-links a { transition: none; }

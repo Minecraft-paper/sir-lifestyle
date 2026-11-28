@@ -33,6 +33,7 @@ async function navigate(href,{push = true,replace = false} = {}) {
     doc = new DOMParser().parseFromString(await fetchPage(url),'text/html');
   } catch {location.assign(url.href);return;}
   if(token !== loading) return; // a newer click won
+  doc.querySelector('#intro')?.remove(); // the loading screen belongs to the first visit only
 
   // stylesheets the new page uses that this one has not loaded yet
   const missing = [...doc.querySelectorAll('link[rel="stylesheet"]')].map(l => l.getAttribute('href'))

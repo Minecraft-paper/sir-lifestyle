@@ -5,6 +5,7 @@ window.__page ??= new AbortController();
 mountAccountUi();
 startAccount();
 const products = await loadCatalogue();
+window.__hideIntro?.(); // the loading screen lifts once the products are in
 const productImage = product => escapeHtml(safeImage(product.image));
 const productImageClass = product => product.image ? `catalog-photo${product.imageFit === 'contain' ? ' catalog-artwork' : ''}` : '';
 const categoryLabel = category => category === 'Computer peripherals' ? 'Computer accessories' : category;

@@ -18,9 +18,9 @@ const STATUS_STYLE = {
 };
 
 const TEAM_GROUPS = [
-  ['developer', 'Developers', 'No developers.'],
   ['owner', 'Owners', 'No owners yet.'],
   ['merchant', 'Merchants', 'No merchants yet. Add someone with the form.'],
+  ['developer', 'Developers', 'No developers.'],
 ];
 
 export default function MerchantPortal({ profile, products, reloadProducts, notify, identity, go, merchantData, testMode = false }) {
