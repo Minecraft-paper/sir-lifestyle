@@ -43,9 +43,11 @@ Cloudflare D1 stores a single persistent import-mode flag so deleting the last i
 
 Instagram records start with price 0 and stock 0 as internal placeholders. The storefront displays **Ask for price** and an enquiry link until staff enter a confirmed price. Shoppers can save these listings in the cart for an enquiry; prices and availability remain explicitly pending. They never appear as free products or contribute zero-priced items to a confirmed subtotal. Confirm stock before enabling purchases of a priced item.
 
-Sign-in methods are read from the new project's public Auth settings. Email links return to the current shop page; Google appears once its OAuth client is configured, and SMS appears only once an SMS provider is enabled. Both storefront and staff portal use this behavior. Auth role lookups run outside Supabase's auth-state callback lock.
+Google sign-in is configured and enabled for both the storefront and staff portal. Sign-in availability is read from the new project's public Auth settings. The storefront keeps its Google button visible with an explanation if the provider becomes unavailable; SMS appears only once an SMS provider is enabled. Email links and Google login return to the current shop page. Auth role lookups run outside Supabase's auth-state callback lock.
 
-The Site URL is `https://sir-lifestyle.pages.dev/`, with allowed redirects for `https://sir-lifestyle.pages.dev/**`, `http://localhost:4173/**` and `http://127.0.0.1:4173/**`. The new Google OAuth Web client must use `https://jilzctpfqceuwvrwkpmc.supabase.co/auth/v1/callback` as its authorized redirect URI. Google Cloud currently requires the account owner to enable two-step verification before client setup can continue.
+The Site URL is `https://sir-lifestyle.pages.dev/`, with allowed redirects for `https://sir-lifestyle.pages.dev/**`, `http://localhost:4173/**` and `http://127.0.0.1:4173/**`. The Google OAuth Web client uses `https://sir-lifestyle.pages.dev` as its JavaScript origin and `https://jilzctpfqceuwvrwkpmc.supabase.co/auth/v1/callback` as its authorized redirect URI. Its secret is configured in Supabase's Google provider settings, never in this repository.
+
+The Google app currently has an External audience and Testing status, requesting only email and profile information for sign-in. These basic identity requests are exempt from test-user-list restrictions and seven-day authorization expiry under [Google's audience rules](https://support.google.com/cloud/answer/15549945). Google branding publication remains separate; the consent screen currently identifies the Supabase host. Reassess publishing and verification before adding other Google API scopes.
 
 Email sign-in currently uses Supabase's default mail service, which is limited to organization team addresses. The public config's `authEmailTeamOnly` flag labels this restriction in the customer sign-in form. Configure custom SMTP and set that flag to false before offering email sign-in to all shoppers. No test emails or SMS messages were sent during setup.
 
@@ -75,4 +77,5 @@ The Supabase migrations are separate from the Cloudflare D1 metadata migration a
 
 ## Validation
 
-Validated the production build, 19 automated checks, the new Data API catalogue, anonymous denial of customer data, and database-enforced access for customers, merchants and owners. The security advisor reports no findings. Test accounts and orders were rolled back. Real Google/SMS sign-in and payment integrations remain unverified until their external configuration is completed.
+Validated the production build, 19 automated checks, the new Data API catalogue, anonymous denial of customer data, and database-enforced access for customers, merchants and owners. The security advisor reports no findings. Database verification fixtures were rolled back. Live Google sign-in returned to the correct production domain; the owner could open inventory and order management, while a separate customer account was denied staff access. Customer order history loaded its empty state; no real order was placed. SMS sign-in and payment integrations remain unconfigured and unverified.
+
