@@ -1,10 +1,14 @@
-// A brief entrance on each full shop load. Soft navigation, checkout and account callbacks open directly.
+// Play on arrival at the shop; refreshes, internal navigation and account callbacks open directly.
 (function () {
   var root = document.documentElement;
   var calm = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   var landing = ['/', '/index.html', '/catalogue', '/catalogue/', '/catalogue/index.html'].includes(location.pathname);
   var callback = /(?:access_token|refresh_token|error_description)=/.test(location.hash) || new URLSearchParams(location.search).has('code');
-  if (!landing || callback) {
+  var navigation = window.performance?.getEntriesByType?.('navigation')?.[0];
+  var returning = navigation ? ['reload', 'back_forward'].includes(navigation.type) : [1, 2].includes(window.performance?.navigation?.type);
+  var internal = false;
+  try { internal = new URL(document.referrer).origin === location.origin; } catch (e) {}
+  if (!landing || callback || returning || internal) {
     root.classList.add('intro-skip');
     window.__hideIntro = function () {};
     return;
@@ -13,7 +17,8 @@
   var start;
   var mounted = false;
   var requested = false;
-  var minimum = calm ? 700 : 1100;
+  var minimum = calm ? 900 : 1600;
+  var fadeDuration = calm ? 500 : 1000;
   var closing = false;
   var readyTimer;
   var safetyTimer;
@@ -38,7 +43,7 @@
       el.classList.add('intro-out');
       el.setAttribute('aria-hidden', 'true');
       el.inert = true;
-      setTimeout(function () { el.remove(); }, 360);
+      setTimeout(function () { el.remove(); }, fadeDuration);
     } else {
       root.classList.add('intro-skip');
     }
@@ -50,8 +55,6 @@
     if (closing) return;
     mounted = true;
     start = Date.now();
-    var button = document.querySelector('[data-skip-intro]');
-    if (button) button.addEventListener('click', function () { dismiss(true); });
     if (requested) dismiss(false);
   }
   document.addEventListener('keydown', onKey);
@@ -59,6 +62,6 @@
   else mount();
   window.__hideIntro = function () { dismiss(false); };
   // The entrance never holds the shop hostage to a slow request or a failed script.
-  safetyTimer = setTimeout(function () { dismiss(true); }, 2500);
+  safetyTimer = setTimeout(function () { dismiss(true); }, 3000);
   window.addEventListener('pageshow', function (event) { if (event.persisted) dismiss(true); });
 })();
