@@ -3,15 +3,14 @@
 // still load normally, and anything unusual falls back to a normal page load.
 
 const SOFT_PATH = /^\/(?:|catalogue\/|orders\/)$/;
-const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 window.__page ??= new AbortController();
 let navCount = 0, loading = null;
 const pages = new Map(); // address -> page text being fetched (kept briefly so a click reuses it)
 
 function fetchPage(url) {
-  const key = url.pathname + url.search;
+  const key = url.pathname; // the catalogue page is the same file for every filter and search
   const hit = pages.get(key);
-  if(hit && Date.now() - hit.at < 20000) return hit.text;
+  if(hit && Date.now() - hit.at < 120000) return hit.text;
   const text = fetch(key,{headers:{Accept:'text/html'}}).then(r => {if(!r.ok) throw new Error(String(r.status));return r.text();});
   pages.set(key,{at:Date.now(),text});
   text.catch(() => pages.delete(key));
@@ -77,6 +76,9 @@ async function navigate(href,{push = true} = {}) {
       requestAnimationFrame(() => requestAnimationFrame(() => {toTab.classList.remove('tab-in');from?.classList.remove('tab-out');}));
     }
 
+    // like the original shop: the new page settles in softly underneath the header
+    document.querySelector('main')?.classList.add('m-page');
+
     if(push) history.pushState({soft:true},'',url.href);
     if(url.hash) document.querySelector(url.hash)?.scrollIntoView();
     else scrollTo({top:0,behavior:'instant'});
@@ -85,8 +87,7 @@ async function navigate(href,{push = true} = {}) {
     for(const src of scripts) import(src + (src.includes('?') ? '&' : '?') + 'nav=' + navCount);
   };
 
-  if(document.startViewTransition && !calm) document.startViewTransition(swap);
-  else swap();
+  swap();
 }
 
 window.__softNav = href => navigate(href);
@@ -105,9 +106,13 @@ document.addEventListener('click',event => {
 });
 
 // get the next page ready while the pointer is on its link
-const warm = event => {const link = event.target.closest?.('a[href]');const url = link && !link.target && softUrl(link.href);if(url && url.pathname + url.search !== location.pathname + location.search) fetchPage(url);};
+const warm = event => {const link = event.target.closest?.('a[href]');const url = link && !link.target && softUrl(link.href);if(url && url.pathname !== location.pathname) fetchPage(url);};
 document.addEventListener('pointerover',warm,{passive:true});
 document.addEventListener('touchstart',warm,{passive:true});
 document.addEventListener('focusin',warm);
 
 addEventListener('popstate',() => {if(softUrl(location.href)) navigate(location.href,{push:false});});
+
+// once the page is idle, get the other shop pages ready so switching tabs is instant, as in the original
+const warmAll = () => ['/','/catalogue/','/orders/'].forEach(path => {if(path !== location.pathname) fetchPage(new URL(path,location.href));});
+if(!navigator.connection?.saveData) (window.requestIdleCallback || (fn => setTimeout(fn,1500)))(warmAll,{timeout:3000});

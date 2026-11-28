@@ -83,15 +83,17 @@ function render(step,phone = '') {
         <button class="button primary" type="submit">Sign in</button>
         <button class="auth-link" type="button" data-change-number>Use a different number</button>
       </form>` : `
-      ${authOptions?.google?`<button class="auth-google" type="button" data-google><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2A12 12 0 0 1 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3a12 12 0 0 1-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>Continue with Google</button>`:''}
+      <button class="auth-google" type="button" data-google${authOptions?.google ? '' : ' aria-disabled="true" aria-describedby="auth-google-note"'}><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2A12 12 0 0 1 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3a12 12 0 0 1-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>Continue with Google</button>
+      ${authOptions?.google ? '' : '<p class="auth-note" id="auth-google-note">Google sign-in is being switched on for the new shop. Until then, use another option below.</p>'}
+      ${authOptions?.email || authOptions?.phone ? `<p class="auth-or"><span>or use your ${authOptions?.email ? 'email' : 'phone'}</span></p>` : ''}
       ${authOptions?.email?`${authOptions.emailTeamOnly?'<p class="auth-lead">Email sign-in is currently available to shop team accounts.</p>':''}<form data-form="email" class="auth-form"><label for="auth-email">Email address</label><input id="auth-email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required><button class="button primary" type="submit">Email me a sign-in link</button></form>`:''}
-      ${authOptions?.phone?`${authOptions.google||authOptions.email?'<p class="auth-or"><span>or use your phone</span></p>':''}
+      ${authOptions?.phone?`${authOptions.email?'<p class="auth-or"><span>or use your phone</span></p>':''}
       <form data-form="phone" class="auth-form">
         <label for="auth-phone">Mobile number</label>
         <input id="auth-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="01XXXXXXXXX" value="${escapeHtml(phone)}" required>
         <button class="button primary" type="submit">Send code</button>
       </form>`:''}
-      ${!authOptions?.google&&!authOptions?.email&&!authOptions?.phone?'<p>Sign-in is being set up. Please check back soon.</p>':''}`}
+      `}
     <p class="auth-error" role="alert" hidden></p>
   </div>`;
   dialog.querySelector('input')?.focus();
@@ -129,7 +131,9 @@ async function onSubmit(event) {
 async function onClick(event) {
   if(event.target.closest('[data-close-auth]')) {dialog.close();return;}
   if(event.target.closest('[data-change-number]')) {render('phone',pendingPhone);return;}
-  if(event.target.closest('[data-google]')) {
+  const google = event.target.closest('[data-google]');
+  if(google) {
+    if(google.getAttribute('aria-disabled') === 'true') {dialog.querySelector('#auth-google-note')?.classList.remove('m-nudge');void google.offsetWidth;dialog.querySelector('#auth-google-note')?.classList.add('m-nudge');return;}
     const client = await getClient();
     const {error} = await client.auth.signInWithOAuth({provider:'google',options:{redirectTo:signInReturnUrl(location)}});
     if(error) showError(error.message);

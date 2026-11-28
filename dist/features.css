@@ -245,3 +245,11 @@
 
 /* the sign-in close button sits top right like the other windows */
 .auth-dialog > .close-button { position: absolute; top: 12px; right: 12px; left: auto; margin: 0; border: 1px solid var(--line); }
+
+/* Google sign-in, shown before the shop's Google setup is finished */
+.auth-google[aria-disabled="true"] { cursor: not-allowed; opacity: .55; filter: grayscale(.6); }
+.auth-google[aria-disabled="true"]:hover { border-color: #d6cbb8; }
+.auth-note { margin: 10px 0 0; color: var(--muted); font-size: 12.5px; line-height: 1.5; text-align: center; }
+.auth-note.m-nudge { animation: m-nudge .4s ease; color: #8a6a2e; }
+@keyframes m-nudge { 0%, 100% { transform: none; } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+@media (prefers-reduced-motion: reduce) { .auth-note.m-nudge { animation: none; } }

@@ -12,9 +12,9 @@
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .14s; animation-timing-function: ease-out; }
 
 /* after a tab switch: no slow entrance; what is on screen appears at once with a short fade */
-html.soft-nav .hero-copy > *, html.soft-nav .hero-feature { animation: none; }
-html.soft-nav.motion-ready [data-reveal] { transform: translateY(8px); transition: opacity .22s ease, transform .26s var(--ease); }
-html.soft-nav.motion-ready [data-reveal].is-in { transform: none; }
+/* switching tabs: the new page fades up 8px, exactly as the original shop did */
+@keyframes m-page-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+main.m-page { animation: m-page-in .45s cubic-bezier(.2, .7, .2, 1) both; }
 .hero-copy > * { animation: m-rise .7s var(--ease) both; }
 .hero-copy > :nth-child(2) { animation-delay: .08s; }
 .hero-copy > :nth-child(3) { animation-delay: .16s; }
@@ -110,7 +110,7 @@ dialog[open]::backdrop { background-color: #0b0907b3; }
 
 /* ---------- reduce motion: everything rests ---------- */
 @media (prefers-reduced-motion: reduce) {
-  .hero-copy > *, .hero-feature, .bag-count.m-bump, .product-card.m-quick, .product-skeleton > * { animation: none !important; }
+  .hero-copy > *, .hero-feature, main.m-page, .bag-count.m-bump, .product-card.m-quick, .product-skeleton > * { animation: none !important; }
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
   html.motion-ready [data-reveal] { opacity: 1; transform: none; transition: none; }
   *, *::before, *::after { transition-duration: .001ms !important; }
