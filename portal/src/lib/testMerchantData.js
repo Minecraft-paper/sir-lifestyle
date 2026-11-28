@@ -63,6 +63,8 @@ export function createTestMerchantData(storage) {
     products: () => result([...state.products].reverse()),
     markCatalogueManaged: () => result(),
     orders: () => result([...state.orders]),
+    // the test merchant can see the team (just themself here) but not change it
+    team: () => result([{ ...testMerchant }]),
     categories: () => result([...state.categories].sort((a, b) => a.name.localeCompare(b.name))),
     insertCategories(rows) {
       const names = new Set(state.categories.map(({ name }) => name.toLowerCase()));

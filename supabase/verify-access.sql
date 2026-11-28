@@ -137,5 +137,13 @@ do $$ declare changed integer; begin
   update public.profiles set role='customer' where id='10000000-0000-4000-8000-000000000004';
   if (select role from public.profiles where id='10000000-0000-4000-8000-000000000004') <> 'customer' then raise exception 'Owner could not remove a merchant'; end if;
 end $$;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',true);
+do $$ declare changed integer; begin
+  -- merchants see the team (developer, owner, merchants) but not customers, and cannot change it
+  if (select count(*) from public.profiles) <> 4 or exists (select 1 from public.profiles where role = 'customer') then raise exception 'Merchant team view is wrong'; end if;
+  update public.profiles set role='customer' where id='10000000-0000-4000-8000-000000000002';
+  get diagnostics changed=row_count;
+  if changed<>0 then raise exception 'Merchant changed the team'; end if;
+end $$;
 reset role;
 rollback;

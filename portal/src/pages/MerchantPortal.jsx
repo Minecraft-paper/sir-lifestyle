@@ -65,7 +65,7 @@ export default function MerchantPortal({ profile, products, reloadProducts, noti
     loadOrders();
     loadCategories();
     loadDrive();
-    if (isOwner) loadTeam();
+    loadTeam(); // every staff member can see the team; only owners and developers can change it
     const t = setInterval(loadOrders, 30000); // picks up new orders and payments automatically
     return () => clearInterval(t);
   }, [profile.role]);
@@ -263,7 +263,7 @@ export default function MerchantPortal({ profile, products, reloadProducts, noti
   };
   // what the signed-in person may do to each team member (the database enforces the same rules)
   const memberActions = (m) => {
-    if (m.id === profile.id || m.role === 'developer') return null;
+    if (!canManage || m.id === profile.id || m.role === 'developer') return null;
     if (!isDeveloper && m.role !== 'merchant') return null;
     const btn = 'min-h-[36px] px-2 text-xs font-semibold hover:underline';
     return (
@@ -321,7 +321,7 @@ export default function MerchantPortal({ profile, products, reloadProducts, noti
     ['orders', 'Orders', Receipt, newOrders.length + attention.length],
     ['products', 'Products', Package, 0],
     ['categories', 'Categories', Tags, 0],
-    ...(canManage ? [['team', 'Team', Users, 0]] : []),
+    ['team', 'Team', Users, 0],
     ['settings', 'Settings', Settings, 0],
   ];
 
@@ -699,41 +699,53 @@ export default function MerchantPortal({ profile, products, reloadProducts, noti
         )}
 
         {/* ====================== TEAM ====================== */}
-        {tab === 'team' && canManage && (
+        {tab === 'team' && (
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_1.15fr] [&>*]:min-w-0">
             <section className="panel self-start p-5 sm:p-7">
-              <div className="flex items-start gap-4">
-                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-ink text-gold"><UserPlus className="h-5 w-5" /></span>
-                <div className="min-w-0 flex-1">
-                  <h2 className="font-display text-[24px] font-semibold leading-tight">Add a team member</h2>
-                  <p className="mt-1 text-sm text-muted">They get their own access to this portal with their own sign-in.</p>
+              {canManage ? (
+                <>
+                <div className="flex items-start gap-4">
+                  <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-ink text-gold"><UserPlus className="h-5 w-5" /></span>
+                  <div className="min-w-0 flex-1">
+                    <h2 className="font-display text-[24px] font-semibold leading-tight">Add a team member</h2>
+                    <p className="mt-1 text-sm text-muted">They get their own access to this portal with their own sign-in.</p>
+                  </div>
                 </div>
-              </div>
-              <ol className="mt-5 space-y-2.5 text-sm">
-                <li className="flex gap-3"><span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-sand text-xs font-bold">1</span><span>Ask them to open the shop and <b>sign in once</b> with the email address they will use.</span></li>
-                <li className="flex gap-3"><span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-sand text-xs font-bold">2</span><span>Enter that email here{isDeveloper ? ' and choose their role' : ''}. The portal opens for them the next time they visit it.</span></li>
-              </ol>
-              <form onSubmit={addMember} className="mt-5 space-y-4">
-                <div>
-                  <label htmlFor="staff-email" className="label">Their email address</label>
-                  <input id="staff-email" type="email" required autoComplete="off" className="field" placeholder="name@gmail.com" value={staffEmail} onChange={(e) => setStaffEmail(e.target.value)} />
+                <ol className="mt-5 space-y-2.5 text-sm">
+                  <li className="flex gap-3"><span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-sand text-xs font-bold">1</span><span>Ask them to open the shop and <b>sign in once</b> with the email address they will use.</span></li>
+                  <li className="flex gap-3"><span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-sand text-xs font-bold">2</span><span>Enter that email here{isDeveloper ? ' and choose their role' : ''}. The portal opens for them the next time they visit it.</span></li>
+                </ol>
+                <form onSubmit={addMember} className="mt-5 space-y-4">
+                  <div>
+                    <label htmlFor="staff-email" className="label">Their email address</label>
+                    <input id="staff-email" type="email" required autoComplete="off" className="field" placeholder="name@gmail.com" value={staffEmail} onChange={(e) => setStaffEmail(e.target.value)} />
+                  </div>
+                  {isDeveloper && (
+                    <fieldset>
+                      <legend className="label">Their role</legend>
+                      <div className="grid grid-cols-2 gap-2">
+                        {[['merchant', 'Merchant', 'Products and orders'], ['owner', 'Owner', 'Also manages merchants']].map(([value, label, text]) => (
+                          <label key={value} className={`flex cursor-pointer flex-col rounded-xl border bg-white p-3 text-sm transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-gold ${newRole === value ? 'border-ink ring-1 ring-ink' : 'border-line hover:border-ink/30'}`}>
+                            <input type="radio" name="new-role" value={value} checked={newRole === value} onChange={() => setNewRole(value)} className="sr-only" />
+                            <span className="font-semibold">{label}</span>
+                            <span className="text-xs text-muted">{text}</span>
+                          </label>
+                        ))}
+                      </div>
+                    </fieldset>
+                  )}
+                  <button disabled={adding} className="btn-dark w-full sm:w-auto"><UserPlus className="h-4 w-4" />{adding ? 'Adding…' : `Add as ${isDeveloper && newRole === 'owner' ? 'owner' : 'merchant'}`}</button>
+                </form>
+                </>
+              ) : (
+                <div className="flex items-start gap-4">
+                  <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-ink text-gold"><ShieldCheck className="h-5 w-5" /></span>
+                  <div className="min-w-0 flex-1">
+                    <h2 className="font-display text-[24px] font-semibold leading-tight">How the team works</h2>
+                    <p className="mt-1 text-sm text-muted">You can see who runs the shop with you. Only owners and developers can add people or change roles, so ask the shop owner if someone needs access.</p>
+                  </div>
                 </div>
-                {isDeveloper && (
-                  <fieldset>
-                    <legend className="label">Their role</legend>
-                    <div className="grid grid-cols-2 gap-2">
-                      {[['merchant', 'Merchant', 'Products and orders'], ['owner', 'Owner', 'Also manages merchants']].map(([value, label, text]) => (
-                        <label key={value} className={`flex cursor-pointer flex-col rounded-xl border bg-white p-3 text-sm transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-gold ${newRole === value ? 'border-ink ring-1 ring-ink' : 'border-line hover:border-ink/30'}`}>
-                          <input type="radio" name="new-role" value={value} checked={newRole === value} onChange={() => setNewRole(value)} className="sr-only" />
-                          <span className="font-semibold">{label}</span>
-                          <span className="text-xs text-muted">{text}</span>
-                        </label>
-                      ))}
-                    </div>
-                  </fieldset>
-                )}
-                <button disabled={adding} className="btn-dark w-full sm:w-auto"><UserPlus className="h-4 w-4" />{adding ? 'Adding…' : `Add as ${isDeveloper && newRole === 'owner' ? 'owner' : 'merchant'}`}</button>
-              </form>
+              )}
               <div className="mt-6 rounded-xl bg-sand/60 p-4 text-[13px] leading-relaxed text-ink/80">
                 <p className="font-semibold text-ink">Who can do what</p>
                 <ul className="mt-1.5 space-y-1">
