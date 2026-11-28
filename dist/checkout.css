@@ -1,7 +1,5 @@
 .checkout-page {padding:32px 0 80px;max-width:1160px}
-.checkout-intro {display:flex;align-items:end;justify-content:space-between;gap:24px;margin-bottom:30px}
-.checkout-intro h1 {font-family:var(--font-display,'Cormorant Garamond',serif);font-size:clamp(42px,5vw,62px);font-weight:500;line-height:1.05;margin:8px 0 12px}
-.checkout-intro p {color:var(--muted);margin:0;line-height:1.6}
+.checkout-toolbar {display:flex;justify-content:flex-end;margin-bottom:20px}
 .checkout-back {font-size:14px;text-decoration:underline;text-underline-offset:4px;white-space:nowrap}
 .checkout-layout {display:grid;grid-template-columns:minmax(0,1.25fr) minmax(320px,.85fr);gap:28px;align-items:start}
 .checkout-panel {padding:28px;border:1px solid var(--line,#ded5c6);border-radius:18px;background:#fffdfa;margin-bottom:20px;min-width:0}
@@ -39,7 +37,6 @@
 .checkout-empty h2 {font:500 36px var(--font-display,'Cormorant Garamond',serif)}
 .checkout-empty p {color:var(--muted);line-height:1.7}
 .checkout-empty .button {display:inline-block;margin:16px 0}
-.checkout-preview-badge {display:inline-flex;align-items:center;gap:8px;border:1px solid #d5c49e;color:#785b29;background:#f7efdd;padding:7px 11px;border-radius:6px;font-size:13px;margin-bottom:16px}
 .checkout-progress {display:flex;gap:0;margin:8px 0 22px;border-bottom:1px solid var(--line);padding-bottom:18px}
 .checkout-progress button {display:flex;align-items:center;justify-content:center;gap:9px;background:none;border:0;padding:0 12px;color:#847b6e;font:500 14px var(--font-body,'Instrument Sans',sans-serif);flex:1;cursor:pointer;min-height:44px}
 .checkout-progress button+button {border-left:1px solid var(--line)}
@@ -72,6 +69,6 @@
 #checkout-step-title {scroll-margin-top:84px}
 .checkout-body .floating-cart {display:none}
 @media(max-width:850px){.checkout-layout{grid-template-columns:1fr}.checkout-summary{position:static}.checkout-page{padding-top:20px}.checkout-panel{padding:24px}.checkout-summary{order:0}}
-@media(max-width:520px){.checkout-intro{align-items:start;flex-direction:column;gap:14px;margin-bottom:24px}.checkout-fields{grid-template-columns:1fr;gap:18px}.checkout-panel{padding:21px 18px;border-radius:14px}.checkout-account{align-items:start;flex-direction:column}.checkout-line img{width:60px;height:68px}.checkout-line{gap:10px}.checkout-line b{font-size:14px}.checkout-layout{gap:4px}.checkout-page{padding-bottom:34px}}
+@media(max-width:520px){.checkout-fields{grid-template-columns:1fr;gap:18px}.checkout-panel{padding:21px 18px;border-radius:14px}.checkout-account{align-items:start;flex-direction:column}.checkout-line img{width:60px;height:68px}.checkout-line{gap:10px}.checkout-line b{font-size:14px}.checkout-layout{gap:4px}.checkout-page{padding-bottom:34px}}
 @media(max-width:520px){.checkout-actions{align-items:stretch;flex-direction:column-reverse}.checkout-actions .button{width:100%}.checkout-actions .checkout-back{text-align:center;padding:12px}.checkout-progress button{padding:0 4px;gap:6px;font-size:13px}}
 @media(prefers-reduced-motion:reduce){.checkout-payment-choice{transition:none}}
