@@ -327,3 +327,9 @@
   .product-grid:not(.is-list) .product-card .product-image { border-radius: 9px; }
   .new-arrivals .product-caption h3 { font-size: clamp(17px, 4.8vw, 20px); }
 }
+
+/* Empty inventory categories use a category icon rather than a product photo. */
+.category-grid .category-icon{display:block;flex-shrink:0;width:65px;height:65px;padding:11px;fill:none;stroke:#c9b477;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;background:#15120e}
+@media(min-width:951px){.category-grid.has-many-categories{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:701px) and (max-width:1150px){.category-grid .category-icon{width:50px;height:50px;padding:8px}}
+@media(max-width:700px){.category-grid .category-icon{flex:none;width:100%;height:auto;aspect-ratio:4/5;padding:34px;border-radius:0}}

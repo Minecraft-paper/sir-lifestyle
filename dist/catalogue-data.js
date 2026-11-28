@@ -19,6 +19,25 @@ export function loadCatalogue(){
   list.then(release,release);
   return list;
 }
+export const categoryKey=name=>typeof name==='string'?name.trim().toLowerCase():'';
+export function inventoryCategories(products,names=[]){
+  const categories=new Map();
+  for(const name of [...products.map(p=>p.category),...names]){
+    const key=categoryKey(name);
+    if(key&&!categories.has(key))categories.set(key,name.trim());
+  }
+  return [...categories.values()];
+}
+export async function loadCategoryNames(){
+  const configResponse=await fetch('/public-config.json');
+  if(!configResponse.ok)throw new Error('Catalogue configuration unavailable');
+  const config=await configResponse.json();
+  const response=await fetch(config.supabaseUrl+'/rest/v1/categories?select=name&order=name.asc',{cache:'no-store',headers:{apikey:config.supabaseAnonKey},signal:AbortSignal.timeout(5000)});
+  if(!response.ok)throw new Error('Inventory categories unavailable');
+  const rows=await response.json();
+  if(!Array.isArray(rows))throw new Error('Invalid inventory categories');
+  return rows.map(row=>row?.name).filter(name=>categoryKey(name)).map(name=>name.trim());
+}
 async function fetchCatalogue(){
   const stateRequest=fetch('/api/catalogue/state',{cache:'no-store',signal:AbortSignal.timeout(5000)}).then(async r=>{if(!r.ok)throw new Error('Catalogue state unavailable');return r.json();}).catch(()=>null);
   const configRequest=fetch('/public-config.json').then(async r=>{if(!r.ok)throw new Error('Could not load catalogue');return r.json();});

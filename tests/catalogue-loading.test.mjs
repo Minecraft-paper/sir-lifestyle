@@ -2,21 +2,22 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 
 let moduleId=0;
-async function loader(t,{managed=true,rows=[],failed=false,stateFailed=false}={}){
+async function loader(t,{managed=true,rows=[],failed=false,stateFailed=false,categories=[],categoryFailed=false}={}){
   const previous=globalThis.fetch,requests=[];
   const config={supabaseUrl:'https://inventory.example.test',supabaseAnonKey:'public-test-key'};
-  const state={rows,failed};
+  const state={rows,failed,categories,categoryFailed};
   globalThis.fetch=async url=>{
     requests.push(url);
     if(url==='/public-config.json')return Response.json(config);
     if(url==='/api/catalogue/state')return stateFailed?new Response('',{status:503}):Response.json({managed});
+    if(url.startsWith(config.supabaseUrl+'/rest/v1/categories?'))return state.categoryFailed?new Response('',{status:503}):Response.json(state.categories);
     if(url.startsWith(config.supabaseUrl))return state.failed?new Response('',{status:503}):Response.json(state.rows);
     if(url==='/data/instagram-products.json')return Response.json([{id:'ig-initial',name:'Initial watch',category:'Watches',features:['Original detail']},{id:'ig-deleted',name:'Deleted watch',category:'Other'}]);
     throw Error('Unexpected saved catalogue request: '+url);
   };
   t.after(()=>{globalThis.fetch=previous;});
-  const {loadCatalogue}=await import('../dist/catalogue-data.js?loading-test='+ ++moduleId);
-  return {loadCatalogue,requests,state};
+  const {loadCatalogue,loadCategoryNames,inventoryCategories}=await import('../dist/catalogue-data.js?loading-test='+ ++moduleId);
+  return {loadCatalogue,loadCategoryNames,inventoryCategories,requests,state};
 }
 
 test('managed inventory contains only live rows and their categories',async t=>{
@@ -59,4 +60,24 @@ test('imported product details are enriched without restoring deleted listings',
   assert.deepEqual(products.map(p=>p.id),['ig-initial']);
   assert.equal(products[0].name,'Edited watch');
   assert.deepEqual(products[0].features,['Original detail']);
+});
+
+test('saved categories remain available with no products and deduplicate product category names',async t=>{
+  const {loadCatalogue,loadCategoryNames,inventoryCategories}=await loader(t,{rows:[{id:1,title:'Current watch',category:'Watches'}],categories:[{name:'Bags'},{name:'watches'},{name:'Phones'}]});
+  const [products,names]=await Promise.all([loadCatalogue(),loadCategoryNames()]);
+  assert.deepEqual(inventoryCategories(products,names),['Watches','Bags','Phones']);
+  assert.equal(products.length,1);
+  assert.equal(products.filter(p=>p.category==='Bags').length,0);
+});
+
+test('category changes are reread and failed category requests never revive old names',async t=>{
+  const {loadCategoryNames,state}=await loader(t,{categories:[{name:'Bags'}]});
+  assert.deepEqual(await loadCategoryNames(),['Bags']);
+  state.categories=[];
+  assert.deepEqual(await loadCategoryNames(),[]);
+  state.categoryFailed=true;
+  await assert.rejects(loadCategoryNames(),/categories unavailable/);
+  state.categoryFailed=false;
+  state.categories=[{name:'Earbuds'}];
+  assert.deepEqual(await loadCategoryNames(),['Earbuds']);
 });

@@ -1,4 +1,5 @@
-import {loadCatalogue,escapeHtml,safeImage} from '/catalogue-data.js?v=live-inventory-1';
+import {loadCatalogue,loadCategoryNames,inventoryCategories,categoryKey,escapeHtml,safeImage} from '/catalogue-data.js?v=inventory-categories-1';
+import {categoryIcon} from '/category-icons.js';
 import {cartLimit,cartTotals} from '/cart-model.js';
 import {mountAccountUi,startAccount} from '/account.js';
 import {showCatalogueError} from '/catalogue-error.js';
@@ -7,7 +8,8 @@ mountAccountUi();
 startAccount();
 const pageSession=window.__page;
 async function startShop(){
-const products = await loadCatalogue();
+const [products,registeredCategories] = await Promise.all([loadCatalogue(),loadCategoryNames().catch(()=>[])]);
+const categories = inventoryCategories(products,registeredCategories);
 if(pageSession.signal.aborted)return;
 window.__hideIntro?.(); // the loading screen lifts once the products are in
 const productImage = product => escapeHtml(safeImage(product.image));
@@ -22,7 +24,7 @@ const bagDialog = document.querySelector('#bag-dialog');
 const cataloguePath = '/catalogue/';
 const initialParams = new URLSearchParams(location.search);
 const requestedCategory = initialParams.get('category');
-let activeFilter = grid && (products.some(product => product.category === requestedCategory) || (requestedCategory === '__best' && products.some(p => p.bestSeller))) ? requestedCategory : 'all';
+let activeFilter = grid && (categories.includes(requestedCategory) || (requestedCategory === '__best' && products.some(p => p.bestSeller))) ? requestedCategory : 'all';
 if(grid && ['newest','price-low','price-high'].includes(initialParams.get('sort'))) document.querySelector('#product-sort').value = initialParams.get('sort');
 if(grid) searchInput.value = initialParams.get('q') || '';
 let toastTimer;
@@ -102,7 +104,7 @@ function passesExtra(p) {
 }
 function matching() {
   const query = searchInput.value.trim().toLowerCase();
-  return products.filter(p => (activeFilter === 'all' || (activeFilter === '__best' ? p.bestSeller : p.category === activeFilter)) && `${escapeHtml(p.name)} ${escapeHtml(categoryLabel(p.category))} ${escapeHtml(p.finish)} ${escapeHtml(p.description)}`.toLowerCase().includes(query));
+  return products.filter(p => (activeFilter === 'all' || (activeFilter === '__best' ? p.bestSeller : categoryKey(p.category) === categoryKey(activeFilter))) && `${escapeHtml(p.name)} ${escapeHtml(categoryLabel(p.category))} ${escapeHtml(p.finish)} ${escapeHtml(p.description)}`.toLowerCase().includes(query));
 }
 
 function renderProducts(resetPage = true) {
@@ -121,6 +123,9 @@ function renderProducts(resetPage = true) {
   grid.removeAttribute('aria-busy');
   document.querySelector('#results-count').textContent = visible.length ? `Showing ${from + 1}–${from + shown.length} of ${plural(visible.length,'product')}` : 'No products';
   document.querySelector('#no-results').hidden = visible.length > 0;
+  const emptyCategory=activeFilter!=='all'&&activeFilter!=='__best'&&!products.some(p=>categoryKey(p.category)===categoryKey(activeFilter));
+  document.querySelector('#no-results h3').textContent=emptyCategory?'No listings in this category yet':'No products found';
+  document.querySelector('#no-results p').textContent=emptyCategory?'Explore another category or browse the full collection.':'Try another product name or browse the full collection.';
   renderTags();
   renderPager(pages);
   const filterCount = document.querySelector('#open-filters b');
@@ -280,7 +285,6 @@ bagDialog.addEventListener('submit',event=>{
 });
 
 
-const categories=[...new Set(products.map(p=>p.category).filter(Boolean))];
 const categoryLinks=categories.map(c=>`<a href="${escapeHtml(catalogueUrl(c))}">${escapeHtml(c)}</a>`).join('');
 document.querySelector('.filters')?.replaceChildren();
 const filterBox=document.querySelector('.filters');
@@ -288,8 +292,12 @@ if(filterBox)filterBox.innerHTML=[['all','All products'],...(products.some(p=>p.
 document.querySelectorAll('[aria-label="Footer categories"]').forEach(n=>n.innerHTML='<h2>Shop categories</h2>'+categoryLinks);
 document.querySelector('#mobile-nav').innerHTML='<a href="/catalogue/">All products</a>'+categoryLinks+'<a href="/orders/">My orders</a><a href="/merchant-portal/">Merchant portal</a><a href="/#shopping-help">Shopping help</a>';
 const catGrid=document.querySelector('.category-grid');
-if(catGrid)catGrid.innerHTML=categories.map(c=>{const p=products.find(p=>p.category===c),n=products.filter(p=>p.category===c).length;return `<a href="${escapeHtml(catalogueUrl(c))}"><img src="${productImage(p)}" alt=""><span>${escapeHtml(c)}<small>${n} ${n===1?'listing':'listings'}</small></span></a>`;}).join('');
-if(catGrid){catGrid.removeAttribute('aria-busy');if(!products.length)catGrid.innerHTML='<p>No products are listed yet.</p>';}
+if(catGrid){
+  catGrid.innerHTML=categories.map(c=>{const listings=products.filter(p=>categoryKey(p.category)===categoryKey(c)),p=listings[0],n=listings.length;return `<a href="${escapeHtml(catalogueUrl(c))}">${p?`<img src="${productImage(p)}" alt="">`:categoryIcon(c)}<span>${escapeHtml(c)}<small>${n?`${n} ${n===1?'listing':'listings'}`:'No listings yet'}</small></span></a>`;}).join('');
+  catGrid.classList.toggle('has-many-categories',categories.length>4);
+  catGrid.removeAttribute('aria-busy');
+  if(!categories.length)catGrid.innerHTML='<p>No categories are listed yet.</p>';
+}
 const hero=document.querySelector('.hero-feature');
 if(hero&&!products.length)hero.remove();
 if(hero&&products.length){
