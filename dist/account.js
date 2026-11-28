@@ -2,12 +2,15 @@
 // and the signed-in session that My orders uses. Same Supabase project and sign-in as the merchant portal,
 // so one sign-in works on both. Nothing here creates orders or payments.
 import {escapeHtml} from '/catalogue-data.js';
+import {loadAuthOptions,signInReturnUrl} from '/auth-options.js';
 
 let clientPromise;
+let configPromise;
+const getConfig=()=>configPromise??=fetch('/public-config.json').then(r=>{if(!r.ok)throw new Error('Could not load settings');return r.json();});
 export function getClient() {
   clientPromise ??= Promise.all([
     import('/vendor/supabase.js'),
-    fetch('/public-config.json').then(r => {if(!r.ok) throw new Error('Could not load settings');return r.json();}),
+    getConfig(),
   ]).then(([{createClient},config]) => createClient(config.supabaseUrl,config.supabaseAnonKey));
   return clientPromise;
 }
@@ -42,10 +45,12 @@ export async function startAccount() {
     const client = await getClient();
     const {data:{session}} = await client.auth.getSession();
     publish({ready:true,session,role:await loadRole(client,session)});
-    client.auth.onAuthStateChange(async (_event,next) => {
+    client.auth.onAuthStateChange((_event,next) => {
       if(next?.user?.id === state.session?.user?.id) {publish({session:next});return;}
-      publish({session:next,role:await loadRole(client,next)});
+      publish({session:next,role:null});
       if(next) closeSignIn();
+      // Supabase invokes this callback while holding its auth lock. Read the profile afterwards.
+      if(next) setTimeout(()=>loadRole(client,next).then(role=>{if(state.session?.user?.id===next.user.id)publish({role});}).catch(()=>{}),0);
     });
   } catch {
     publish({ready:true,session:null,role:null,offline:true});
@@ -54,6 +59,7 @@ export async function startAccount() {
 
 /* ---------------- sign-in dialog ---------------- */
 let dialog;
+let authOptions;
 function buildDialog() {
   dialog = document.createElement('dialog');
   dialog.className = 'auth-dialog';
@@ -69,21 +75,23 @@ function render(step,phone = '') {
   <div class="auth-body">
     <img class="auth-mark" src="/assets/sir-mark.webp" alt="" width="52" height="52">
     <h2 id="auth-title">${step === 'code' ? 'Enter your code' : 'Sign in to SIR Lifestyle'}</h2>
-    <p class="auth-lead">${step === 'code' ? `We sent a 6-digit code to <b>${escapeHtml(phone)}</b>.` : 'See your orders and keep your details in one place.'}</p>
-    ${step === 'code' ? `
+    <p class="auth-lead">${step === 'code' ? `We sent a 6-digit code to <b>${escapeHtml(phone)}</b>.` : step==='email-sent' ? `Check <b>${escapeHtml(phone)}</b> for your sign-in link.` : 'See your orders and keep your details in one place.'}</p>
+    ${step === 'loading' ? '<p role="status">Loading sign-in options…</p>' : step==='unavailable' ? '<p role="alert">Sign-in is temporarily unavailable. Please try again.</p>' : step==='email-sent' ? '<p>Open the link in your email to finish signing in.</p><button class="auth-link" type="button" data-change-number>Use a different email</button>' : step === 'code' ? `
       <form data-form="verify" class="auth-form">
         <label for="auth-code">Code</label>
         <input id="auth-code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required>
         <button class="button primary" type="submit">Sign in</button>
         <button class="auth-link" type="button" data-change-number>Use a different number</button>
       </form>` : `
-      <button class="auth-google" type="button" data-google><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2A12 12 0 0 1 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3a12 12 0 0 1-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>Continue with Google</button>
-      <p class="auth-or"><span>or use your phone</span></p>
+      ${authOptions?.google?`<button class="auth-google" type="button" data-google><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2A12 12 0 0 1 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3a12 12 0 0 1-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>Continue with Google</button>`:''}
+      ${authOptions?.email?`${authOptions.emailTeamOnly?'<p class="auth-lead">Email sign-in is currently available to shop team accounts.</p>':''}<form data-form="email" class="auth-form"><label for="auth-email">Email address</label><input id="auth-email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required><button class="button primary" type="submit">Email me a sign-in link</button></form>`:''}
+      ${authOptions?.phone?`${authOptions.google||authOptions.email?'<p class="auth-or"><span>or use your phone</span></p>':''}
       <form data-form="phone" class="auth-form">
         <label for="auth-phone">Mobile number</label>
         <input id="auth-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="01XXXXXXXXX" value="${escapeHtml(phone)}" required>
         <button class="button primary" type="submit">Send code</button>
-      </form>`}
+      </form>`:''}
+      ${!authOptions?.google&&!authOptions?.email&&!authOptions?.phone?'<p>Sign-in is being set up. Please check back soon.</p>':''}`}
     <p class="auth-error" role="alert" hidden></p>
   </div>`;
   dialog.querySelector('input')?.focus();
@@ -99,7 +107,12 @@ async function onSubmit(event) {
   const client = await getClient();
   busy(form,true);showError('');
   try {
-    if(form.dataset.form === 'phone') {
+    if(form.dataset.form === 'email') {
+      const email=form.email.value.trim();
+      const {error}=await client.auth.signInWithOtp({email,options:{emailRedirectTo:signInReturnUrl(location)}});
+      if(error) throw error;
+      render('email-sent',email);
+    } else if(form.dataset.form === 'phone') {
       pendingPhone = toE164(form.phone.value);
       const {error} = await client.auth.signInWithOtp({phone:pendingPhone});
       if(error) throw error;
@@ -118,15 +131,17 @@ async function onClick(event) {
   if(event.target.closest('[data-change-number]')) {render('phone',pendingPhone);return;}
   if(event.target.closest('[data-google]')) {
     const client = await getClient();
-    const {error} = await client.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin + location.pathname + location.search}});
+    const {error} = await client.auth.signInWithOAuth({provider:'google',options:{redirectTo:signInReturnUrl(location)}});
     if(error) showError(error.message);
   }
 }
 
-export function openSignIn() {
+export async function openSignIn() {
   if(!dialog) buildDialog();
-  render('phone',pendingPhone);
+  render('loading');
   dialog.showModal();
+  try {authOptions=await loadAuthOptions(await getConfig());if(dialog.open)render('phone',pendingPhone);}
+  catch {if(dialog.open)render('unavailable');}
 }
 export function closeSignIn() {if(dialog?.open) dialog.close();}
 

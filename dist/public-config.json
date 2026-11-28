@@ -1,1 +1,5 @@
-{"supabaseUrl": "https://mocomyjclvkwtalbatxl.supabase.co", "supabaseAnonKey": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1vY29teWpjbHZrd3RhbGJhdHhsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQzNzQyNjIsImV4cCI6MjEwOTk1MDI2Mn0.sRP9Te_M9HzGLRKaw8HbJdDuVuYqd8LH7ER2yHfM-j8"}
+{
+  "supabaseUrl": "https://jilzctpfqceuwvrwkpmc.supabase.co",
+  "supabaseAnonKey": "sb_publishable_Hl15DZr1eE_VOmAny8lDNA_YVIq3iL4",
+  "authEmailTeamOnly": true
+}

@@ -5,9 +5,10 @@ import { useEscape, useLockBody } from '../lib/ui';
 import { Mark, GoogleG } from './Brand';
 
 export default function AuthModal({
-  open, mode, setMode, onClose, googleLogin, sendOtp, verifyOtp, phone, setPhone, otp, setOtp, otpSent, setOtpSent,
+  open, mode, setMode, onClose, providers, emailLogin, googleLogin, sendOtp, verifyOtp, phone, setPhone, otp, setOtp, otpSent, setOtpSent,
 }) {
   const [sending, setSending] = useState(false);
+  const [email,setEmail]=useState(''),[emailSent,setEmailSent]=useState(false);
   const codeRef = useRef(null);
   const close = useCallback(() => onClose(), [onClose]);
   useLockBody(open);
@@ -35,16 +36,20 @@ export default function AuthModal({
             {staffMode ? 'Staff sign in' : `Sign in to ${STORE_NAME}`}
           </h2>
           <p className="mt-1.5 text-sm text-ivory/65">
-            {staffMode ? 'Use the Google account or phone the owner gave staff access to.' : 'Track your orders and check out faster.'}
+            {staffMode ? 'Use an account the owner has given staff access to.' : 'Track your orders and keep your details in one place.'}
           </p>
         </div>
 
         <div className="space-y-5 px-6 pb-safe pt-6 sm:pb-7">
-          <button onClick={googleLogin} className="btn-line w-full gap-3 border-line py-3 text-[15px]">
+          {!providers && <p role="status" className="text-sm text-muted">Loading sign-in options…</p>}
+          {providers?.unavailable && <p role="alert" className="text-sm text-muted">Sign-in is temporarily unavailable. Please try again.</p>}
+          {providers?.google && <button onClick={googleLogin} className="btn-line w-full gap-3 border-line py-3 text-[15px]">
             <GoogleG /> Continue with Google
-          </button>
+          </button>}
 
-          <div className="flex items-center gap-3 text-xs text-muted">
+          {providers?.email && (emailSent ? <div role="status" className="space-y-3 text-sm"><p>Check <strong>{email}</strong> for your sign-in link.</p><button type="button" className="link" onClick={()=>setEmailSent(false)}>Use a different email</button></div> : <form className="space-y-3" onSubmit={wrap(async event=>{event.preventDefault();if(await emailLogin(email.trim()))setEmailSent(true);})}><label htmlFor="staff-email" className="label">Email address</label><input id="staff-email" type="email" autoComplete="email" className="field" placeholder="you@example.com" required value={email} onChange={event=>setEmail(event.target.value)}/><button disabled={sending} className="btn-dark w-full">{sending?'Sending…':'Email me a sign-in link'}</button></form>)}
+
+          {providers?.phone && <><div className="flex items-center gap-3 text-xs text-muted">
             <span className="h-px flex-1 bg-line" /> or use your phone <span className="h-px flex-1 bg-line" />
           </div>
 
@@ -71,7 +76,7 @@ export default function AuthModal({
               </div>
               <button disabled={sending} className="btn-gold w-full">{sending ? 'Checking…' : 'Verify and sign in'}</button>
             </form>
-          )}
+          )}</>}
 
           <div className="border-t border-line pt-4 text-center text-[13px] text-muted">
             {staffMode ? (

@@ -7,6 +7,8 @@ import Toast from './components/Toast';
 import InstagramImport from './components/InstagramImport';
 import { merchantData } from './lib/merchantData';
 import { createTestMerchantData, testMerchant } from './lib/testMerchantData';
+import { loadAuthOptions, signInReturnUrl } from '../../dist/auth-options.js';
+import publicConfig from './public-config.json';
 
 const isLocal = ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);
 const sessionKey = 'sir-lifestyle-test-session';
@@ -83,6 +85,8 @@ function StaffPortal({ onTestSignIn }) {
   const [session,setSession]=useState(null),[profile,setProfile]=useState(null),[checking,setChecking]=useState(true),[error,setError]=useState('');
   const [products,setProducts]=useState([]),[notice,setNotice]=useState(null),[showAuth,setShowAuth]=useState(false),[mode,setMode]=useState('merchant');
   const [phone,setPhone]=useState(''),[otp,setOtp]=useState(''),[otpSent,setOtpSent]=useState(false);
+  const [authOptions,setAuthOptions]=useState(null);
+  useEffect(()=>{let active=true;loadAuthOptions(publicConfig).then(options=>{if(active)setAuthOptions(options);}).catch(()=>{if(active)setAuthOptions({unavailable:true});});return()=>{active=false;};},[]);
   const notify=useCallback((msg,type='ok')=>setNotice({msg,type}),[]);
   const closeAuth=useCallback(()=>setShowAuth(false),[]);
   const loadProducts=useCallback(async()=>{
@@ -103,6 +107,7 @@ function StaffPortal({ onTestSignIn }) {
   useEffect(()=>{if(isStaff(profile?.role))loadProducts();},[profile?.id,profile?.role,loadProducts]);
   useEffect(()=>{if(!notice)return;const t=setTimeout(()=>setNotice(null),6000);return()=>clearTimeout(t);},[notice]);
   async function googleLogin(){const {error}=await supabase.auth.signInWithOAuth({provider:'google',options:{redirectTo:window.location.origin+'/merchant-portal/'}});if(error)notify(error.message,'error');}
+  async function emailLogin(email){const {error}=await supabase.auth.signInWithOtp({email,options:{emailRedirectTo:signInReturnUrl(window.location)}});if(error){notify(error.message,'error');return false;}return true;}
   async function sendOtp(e){e.preventDefault();const {error}=await supabase.auth.signInWithOtp({phone:toE164(phone)});if(error)notify(error.message,'error');else setOtpSent(true);}
   async function verifyOtp(e){e.preventDefault();const {error}=await supabase.auth.verifyOtp({phone:toE164(phone),token:otp.trim(),type:'sms'});if(error)notify(error.message,'error');else{setOtpSent(false);setOtp('');}}
   async function signOut(){const {error}=await supabase.auth.signOut();if(error)notify(error.message,'error');else{setProfile(null);setProducts([]);}}
@@ -133,6 +138,6 @@ function StaffPortal({ onTestSignIn }) {
             </div>
             <a href="/" className="mt-6 block text-sm underline">Back to the shop</a>
           </main>}
-    <AuthModal open={showAuth} mode={mode} setMode={setMode} onClose={closeAuth} googleLogin={googleLogin} sendOtp={sendOtp} verifyOtp={verifyOtp} phone={phone} setPhone={setPhone} otp={otp} setOtp={setOtp} otpSent={otpSent} setOtpSent={setOtpSent}/>
+    <AuthModal open={showAuth} mode={mode} setMode={setMode} onClose={closeAuth} providers={authOptions} emailLogin={emailLogin} googleLogin={googleLogin} sendOtp={sendOtp} verifyOtp={verifyOtp} phone={phone} setPhone={setPhone} otp={otp} setOtp={setOtp} otpSent={otpSent} setOtpSent={setOtpSent}/>
   </div>;
 }

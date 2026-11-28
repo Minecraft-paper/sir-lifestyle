@@ -20,7 +20,7 @@ async function fetchCatalogue(){
   const stateRequest=fetch('/api/catalogue/state',{cache:'no-store',signal:AbortSignal.timeout(5000)}).then(async r=>{if(!r.ok)throw new Error('Catalogue state unavailable');return r.json();}).catch(()=>null);
   const [[instagram,snapshot,config],state]=await Promise.all([Promise.all(['/data/instagram-products.json','/data/sir-fashion-products.json','/public-config.json'].map(async url=>{const r=await fetch(url);if(!r.ok)throw new Error('Could not load catalogue');return r.json();})),stateRequest]);
   let live=snapshot;
-  try{const r=await fetch(config.supabaseUrl+'/rest/v1/products?select=*&order=created_at.desc',{headers:{apikey:config.supabaseAnonKey,Authorization:'Bearer '+config.supabaseAnonKey},signal:AbortSignal.timeout(5000)});if(!r.ok)throw new Error('Catalogue unavailable');const data=await r.json();if(!Array.isArray(data))throw new Error('Invalid catalogue');live=data;}catch{}
+  try{const r=await fetch(config.supabaseUrl+'/rest/v1/products?select=*&order=created_at.desc',{headers:{apikey:config.supabaseAnonKey},signal:AbortSignal.timeout(5000)});if(!r.ok)throw new Error('Catalogue unavailable');const data=await r.json();if(!Array.isArray(data))throw new Error('Invalid catalogue');live=data;}catch{}
   const local=['localhost','127.0.0.1','[::1]'].includes(globalThis.location?.hostname);
   const managed=state ? state.managed===true||live.some(sourceCode) : local ? live.some(sourceCode) : true;
   return mergeCatalogue(instagram,live,{managed});

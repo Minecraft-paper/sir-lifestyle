@@ -1,6 +1,6 @@
 # SIR Lifestyle
 
-SIR Lifestyle storefront with a copied Sir Fashion merchant portal, the existing Sir Fashion catalogue, and the Instagram product collection.
+SIR Lifestyle storefront and merchant portal backed by the dedicated **Sir Lifestyle** Supabase project (`jilzctpfqceuwvrwkpmc`), with the copied public catalogue and Instagram product collection.
 
 ## Local preview
 
@@ -27,11 +27,15 @@ The copy contains 19 Instagram listing posts, covering 14 watch listings, two fo
 
 Sir Fashion's configured public catalogue contained one listing at the time of copying: `test 1`, database ID `4`, price ৳5,012 less a ৳12 discount, stock 1,000, no category. The shop displays its effective price of ৳5,000 under Other. Its photo is also copied locally. The original record and product ID are preserved.
 
-Category filters, navigation and category tiles come from the actual products. New categories and product edits made in the portal are read from the same existing Supabase database when a visitor opens the website. The copied source listing is used as a fallback if the database cannot be reached. The original illustrative products have been replaced.
+Category filters, navigation and category tiles come from the actual products. Categories and product edits made in the portal are read from the new Supabase database when a visitor opens the website. The copied source listing is used as a fallback if the database cannot be reached. The original illustrative products have been replaced.
 
 ## Merchant portal
 
-The portal's product, category, photo, order and team management comes from the local Sir Fashion project. It uses the same Supabase public client configuration and existing staff roles. The original `Sir Fashion` folder is preserved separately and is ignored by this checkout.
+The portal's product, category, photo, order and team management comes from the local Sir Fashion project. Both storefront and portal now use the dedicated Sir Lifestyle backend. Its public catalogue contains the 19 Instagram listings and copied source product. Private users, orders, integration credentials and uploaded files from the inaccessible old project were not copied.
+
+The schema in `supabase/migrations/` enables row-level security on every shop table. Visitors can read products and categories; signed-in customers can read only their own profile and orders. Merchants manage inventory and order status, while owners manage the shop team. Browser clients cannot create checkout orders, read integration credentials or assign themselves a staff role.
+
+Initial staff assignments live only in the private database bootstrap table. A matching email must be verified before its assignment can be claimed, and each assignment is claimed once. User-editable metadata never controls roles. Supabase organization membership and website staff roles are separate. Product photos use the public `product-images` bucket; only shop staff can upload, replace or delete them.
 
 Staff can expand **Instagram collection** and select **Import 19 listings & categories**. This imports the listing records and four categories using the existing Supabase schema. Repeating the import skips records that already have their source reference. No Supabase schema or security policies need to change. Once imported, the database becomes authoritative for these listings, including staff edits and deletions. Do not remove the trailing Instagram source reference from imported descriptions; it identifies the original listing.
 
@@ -39,13 +43,17 @@ Cloudflare D1 stores a single persistent import-mode flag so deleting the last i
 
 Instagram records start with price 0 and stock 0 as internal placeholders. The storefront displays **Ask for price** and an enquiry link until staff enter a confirmed price. Shoppers can save these listings in the cart for an enquiry; prices and availability remain explicitly pending. They never appear as free products or contribute zero-priced items to a confirmed subtotal. Confirm stock before enabling purchases of a priced item.
 
-Authentication and authenticated write operations require the existing staff account. Supabase's allowed redirect URLs must include `http://localhost:4173/merchant-portal/` for local Google login and the corresponding merchant-portal URL for deployment. No staff login or database write was performed during the copy.
+Sign-in methods are read from the new project's public Auth settings. Email links return to the current shop page; Google appears once its OAuth client is configured, and SMS appears only once an SMS provider is enabled. Both storefront and staff portal use this behavior. Auth role lookups run outside Supabase's auth-state callback lock.
+
+The Site URL is `https://sir-lifestyle.pages.dev/`, with allowed redirects for `https://sir-lifestyle.pages.dev/**`, `http://localhost:4173/**` and `http://127.0.0.1:4173/**`. The new Google OAuth Web client must use `https://jilzctpfqceuwvrwkpmc.supabase.co/auth/v1/callback` as its authorized redirect URI. Google Cloud currently requires the account owner to enable two-step verification before client setup can continue.
+
+Email sign-in currently uses Supabase's default mail service, which is limited to organization team addresses. The public config's `authEmailTeamOnly` flag labels this restriction in the customer sign-in form. Configure custom SMTP and set that flag to false before offering email sign-in to all shoppers. No test emails or SMS messages were sent during setup.
 
 ## Server integrations
 
 The original Pages Functions are copied to root `functions/` for Google Drive photos and existing payment routes. A plain local static server does not execute these functions; local photo uploads use the existing Supabase Storage fallback. New deployment environments need their own server variables from `portal/.dev.vars.example`, including the Supabase service role configuration for server integrations. Configure these securely in the deployment environment. Private `.env` files were not copied.
 
-The public Supabase URL and anon client key are in `dist/public-config.json` and `portal/src/public-config.json`. These are browser-visible client configuration, not service credentials. Access still depends on the database's existing row-level security.
+The public Supabase URL and modern publishable key are in `dist/public-config.json` and `portal/src/public-config.json`. The historical `supabaseAnonKey` property name is retained for compatibility; its value is a publishable key. Anonymous REST calls use the `apikey` header without treating that key as a JWT. No service-role key is bundled into the site.
 
 Checkout remains disabled in this storefront. Existing payment code was copied without changing its behavior, and no payment was attempted. A floating basket button opens the saved cart from both storefront pages and displays its live quantity. Priced products respect stock limits. Unpriced listings are saved for enquiries and shown separately from the priced items subtotal. Cart contents are stored in the visitor's browser.
 
@@ -63,6 +71,8 @@ This migration only creates the Cloudflare metadata table; it does not change th
 
 The test merchant login is available through the localhost preview server.
 
+The Supabase migrations are separate from the Cloudflare D1 metadata migration above. `node supabase/seed-catalogue.mjs` produces an idempotent SQL seed from the checked-in public catalogue. `supabase/verify-access.sql` tests anonymous, customer, merchant and owner access inside a transaction, then rolls back all test accounts and orders. Initial staff email assignments are private operational data and are not committed to this public repository.
+
 ## Validation
 
-Validated the production portal build, catalogue merge and pricing tests, all original Instagram photo files, category filtering, product details, the copied source listing and its photo, cart pricing, and the signed-out portal/sign-in screen. Authenticated staff actions and server integrations were not exercised.
+Validated the production build, 19 automated checks, the new Data API catalogue, anonymous denial of customer data, and database-enforced access for customers, merchants and owners. The security advisor reports no findings. Test accounts and orders were rolled back. Real Google/SMS sign-in and payment integrations remain unverified until their external configuration is completed.

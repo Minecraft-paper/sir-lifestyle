@@ -5,7 +5,7 @@ const markManaged=db=>db.prepare('UPDATE catalogue_state SET managed = 1 WHERE i
 const importedDescription=/Instagram: https:\/\/www\.instagram\.com\/sirlifestyle\.bd\/p\/[A-Za-z0-9_-]+\//;
 
 export function catalogueStateHandlers(config,fetcher=fetch){
-  const headers=token=>({apikey:config.supabaseAnonKey,Authorization:'Bearer '+(token||config.supabaseAnonKey)});
+  const headers=token=>({apikey:config.supabaseAnonKey,...(token?{Authorization:'Bearer '+token}:{})});
   const databaseUrl=config.supabaseUrl.replace(/\/+$/,'');
   async function get({env}){
     if(!env.CATALOGUE_STATE)return json({error:'Catalogue state unavailable.'},503);
