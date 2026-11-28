@@ -347,7 +347,7 @@ export default function MerchantPortal({ profile, products, reloadProducts, noti
       </div>
 
       {/* tabs */}
-      <div className="sticky top-0 z-30 -mx-4 mt-7 border-b border-line bg-ivory px-2 sm:top-[76px] sm:mx-0 sm:px-0">
+      <div className="sticky top-0 z-30 -mx-4 mt-7 border-b border-line bg-ivory px-2 sm:mx-0 sm:px-0">
         <div className="portal-tabs scroll-x gap-1" role="tablist" aria-label="Portal sections">
           {TABS.map(([id, label, Icon, badge]) => (
             <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
