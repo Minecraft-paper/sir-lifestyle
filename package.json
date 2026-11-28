@@ -2,6 +2,7 @@
   "name": "sir-lifestyle",
   "version": "1.0.0",
   "private": true,
+  "license": "UNLICENSED",
   "type": "module",
   "scripts": {
     "start": "node scripts/serve.mjs",

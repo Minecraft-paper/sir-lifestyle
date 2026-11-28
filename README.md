@@ -83,3 +83,6 @@ The Supabase migrations are separate from the Cloudflare D1 metadata migration a
 
 Validated the production build, 23 automated checks, the new Data API catalogue, anonymous denial of customer data, and database-enforced access for customers, merchants and owners. Checkout checks cover pending prices, invalid cart quantities, Bangladesh phone formats and incomplete delivery details. The security advisor reports no findings. Database verification fixtures were rolled back. Live Google sign-in returned to the correct production domain; the owner could open inventory and order management, while a separate customer account was denied staff access. Customer order history loaded its empty state; no real order was placed. SMS sign-in and payment integrations remain unconfigured and unverified.
 
+## Licence
+
+Copyright (c) 2026 SIR Lifestyle and its developers. All rights reserved. The code, designs, photos and brand are not licensed for reuse; see [LICENSE](LICENSE). Third-party components keep their own licences.
