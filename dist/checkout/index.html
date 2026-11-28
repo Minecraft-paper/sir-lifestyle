@@ -5,8 +5,8 @@
   <meta name="theme-color" content="#0e0d0b">
   <meta name="description" content="Check out at SIR Lifestyle Bangladesh: delivery details, Cash on Delivery and your order summary.">
   <title>Checkout | SIR Lifestyle Bangladesh</title>
-  <link rel="stylesheet" href="/intro.css?v=1">
-  <script src="/intro.js?v=1"></script>
+  <link rel="stylesheet" href="/intro.css?v=2">
+  <script src="/intro.js?v=2"></script>
   <script type="module" src="/nav.js?v=4"></script>
   <link rel="preload" href="/assets/cormorant-garamond-medium.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="preload" href="/assets/instrument-sans-regular.ttf" as="font" type="font/ttf" crossorigin>
@@ -25,7 +25,20 @@
   <script type="module" src="/checkout.js?v=2"></script>
 </head>
 <body class="catalogue-page checkout-body">
-  <div id="intro" role="status" aria-label="Loading SIR Lifestyle"><div class="intro-in"><img src="/assets/sir-mark.webp" alt="" width="76" height="76"><div class="intro-word" aria-hidden="true">SIR Lifestyle</div><div class="intro-load" aria-hidden="true"><span class="intro-dots"><i></i><i></i><i></i></span>Loading collection</div></div></div>
+  <div id="intro" aria-label="SIR Lifestyle opening">
+    <div class="intro-stage">
+      <div class="intro-emblem" aria-hidden="true">
+        <div class="intro-ticks"></div>
+        <svg class="intro-ring" viewBox="0 0 200 200"><defs><linearGradient id="intro-gold"><stop stop-color="#8a6a2c"/><stop offset=".65" stop-color="#eddaaa"/><stop offset="1" stop-color="#eddaaa" stop-opacity="0"/></linearGradient></defs><circle class="intro-ring-track" cx="100" cy="100" r="83"/><circle class="intro-ring-sweep" cx="100" cy="100" r="83"/></svg>
+        <img src="/assets/sir-mark.webp" alt="" width="88" height="88">
+      </div>
+      <div class="intro-word">SIR Lifestyle</div>
+      <p class="intro-tagline">Beyond time. Above all.</p>
+      <div class="intro-progress" aria-hidden="true"><span></span></div>
+      <p class="intro-load" role="status">Opening the collection</p>
+    </div>
+    <div class="intro-footer"><span class="intro-location">Bangladesh · Prices in BDT</span><button class="intro-skip-button" type="button" data-skip-intro>Skip intro</button></div>
+  </div>
   <a class="skip-link" href="#main">Skip to content</a>
   <header id="top" class="header">
     <div class="container header-inner">
