@@ -77,7 +77,7 @@ This migration only creates the Cloudflare metadata table; it does not change th
 
 The test merchant login is available through the localhost preview server.
 
-The Supabase migrations are separate from the Cloudflare D1 metadata migration above. `node supabase/seed-catalogue.mjs` produces an idempotent SQL seed from the checked-in public catalogue. `supabase/verify-access.sql` tests anonymous, customer, merchant and owner access inside a transaction, then rolls back all test accounts and orders. Initial staff email assignments are private operational data and are not committed to this public repository.
+The Supabase migrations are separate from the Cloudflare D1 metadata migration above. `node supabase/seed-catalogue.mjs` produces an idempotent SQL seed from the checked-in public catalogue. `supabase/verify-access.sql` tests anonymous, customer, merchant and owner access inside a transaction, then rolls back all test accounts and orders. Initial staff email assignments are private operational data and are never committed to this repository.
 
 ## Validation
 
@@ -85,4 +85,4 @@ Validated the production build, 23 automated checks, the new Data API catalogue,
 
 ## Licence
 
-Copyright (c) 2026 SIR Lifestyle and its developers: Mujib, Mahbir, Nafasat . All rights reserved. The code, designs, photos and brand are not licensed for reuse; see [LICENSE](LICENSE). Third-party components keep their own licences.
+Copyright (c) 2026 SIR Lifestyle and its developers: Mujib, Mahbir and Nafasat. All rights reserved. This is a private repository: its contents are confidential and are not licensed for reuse; see [LICENSE](LICENSE). Third-party components keep their own licences.

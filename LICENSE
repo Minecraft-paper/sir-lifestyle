@@ -1,11 +1,16 @@
-Copyright (c) 2026 SIR Lifestyle and to its developers: Mujib, Nafasat and Mahbir. All rights reserved.
+Copyright (c) 2026 SIR Lifestyle and its developers: Mujib, Nafasat and Mahbir. All rights reserved.
 
 This repository and everything in it, including the source code, designs, text, product photos, logos
 and the SIR Lifestyle name and brand, is the property of SIR Lifestyle and its developers.
 
-The repository is public so that it can be viewed. No licence is granted to copy, modify, publish,
-distribute, sublicense, sell, host or otherwise use any part of it, in whole or in part, without
-prior written permission from SIR Lifestyle.
+This is a private repository. Access is limited to the people SIR Lifestyle has invited, and only
+for their work on the SIR Lifestyle shop. Access is confidential: its contents may not be shared with
+anyone who has not been given access.
+
+No licence is granted to copy, modify, publish, distribute, sublicense, sell, host or otherwise use
+any part of it, in whole or in part, outside that work or without prior written permission from
+SIR Lifestyle. Access may be withdrawn at any time, and anyone whose access ends must not keep or
+use copies of its contents.
 
 Third-party components included in this repository (for example the bundled Supabase client and
 the packages listed in package.json files) remain under their own licences.
