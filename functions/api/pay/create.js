@@ -1,6 +1,7 @@
 import { json, siteUrl, supabaseReady } from '../../_lib/config.js';
 import { providers } from '../../_lib/providers.js';
 import { userFromToken, getOrder, mergePaymentDetails } from '../../_lib/supabase.js';
+import {readJson,BodyError} from '../../_lib/body.js';
 
 // Browser calls this with { orderId, provider } to get the bKash/Nagad page to send the customer to.
 export async function onRequestPost({ request, env }) {
@@ -11,9 +12,9 @@ export async function onRequestPost({ request, env }) {
   if (!user) return json({ error: 'Please sign in again.' }, 401);
 
   let body;
-  try { body = await request.json(); } catch { return json({ error: 'Bad request.' }, 400); }
+  try { body = await readJson(request); } catch(error) { return json({ error: 'Bad request.' },error instanceof BodyError?error.status:400); }
 
-  const provider = providers[body.provider];
+  const provider = body&&Object.hasOwn(providers,body.provider)?providers[body.provider]:null;
   if (!provider || !provider.isConfigured(env)) return json({ error: 'This payment method is not available online yet.' }, 400);
 
   const order = await getOrder(env, String(body.orderId || ''));

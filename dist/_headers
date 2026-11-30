@@ -1,17 +1,10 @@
-# Cloudflare Pages response headers.
-# The font files never change, so browsers keep them and use them straight away on every page.
-# Without this, each page switch re-checks the fonts and the header briefly redraws in a stand-in font.
+# Immutable bundled fonts.
 /assets/*.ttf
   Cache-Control: public, max-age=31536000, immutable
 
-# Security headers for every page and file.
-# - nobody can show the shop or the merchant portal inside a frame on another site (clickjacking)
-# - browsers never guess a file's type, plugins are off, and forms only post back to this site
-# - other sites only see the shop's address, never full page addresses
-# - the site never asks for the camera, microphone, location or payment handler
 /*
+  Content-Security-Policy: default-src 'self'; script-src 'self'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://jilzctpfqceuwvrwkpmc.supabase.co https://lh3.googleusercontent.com; connect-src 'self' https://jilzctpfqceuwvrwkpmc.supabase.co wss://jilzctpfqceuwvrwkpmc.supabase.co; frame-src 'none'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'
   X-Frame-Options: DENY
-  Content-Security-Policy: frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()

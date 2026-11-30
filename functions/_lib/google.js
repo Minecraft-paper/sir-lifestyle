@@ -5,13 +5,12 @@
 // we swap it for a short access token and write the file into one Drive folder that the app created.
 // The scope is drive.file, so this app can only ever see files it created itself, never the rest of the Drive.
 import { STORE_NAME } from '../../portal/src/config.js';
-import { getSecret, saveSecret } from './supabase.js';
+import { getSecret, saveSecret,saveOAuthState,consumeOAuthState } from './supabase.js';
 
 const AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
 const TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const DRIVE = 'https://www.googleapis.com/drive/v3';
 const UPLOAD = 'https://www.googleapis.com/upload/drive/v3/files';
-const PUBLIC_IMG = 'https://lh3.googleusercontent.com/d';
 export const SCOPE = 'https://www.googleapis.com/auth/drive.file';
 export const MAX_BYTES = 5 * 1024 * 1024;
 export const PHOTO_ID = /^[A-Za-z0-9_-]{10,100}$/;
@@ -31,25 +30,24 @@ export const saveConnection = (env, value) => saveSecret(env, KEY, value);
 let cache = { token: null, exp: 0 };
 export const resetCache = () => { cache = { token: null, exp: 0 }; };
 
-// ---------- the "state" value that proves the callback belongs to a real owner click ----------
+// A distinct HttpOnly browser nonce binds the one-use state to its initiating browser.
 const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-const sign = async (secret, text) => {
-  const key = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-  return b64u(await crypto.subtle.sign('HMAC', key, enc.encode(text)));
-};
-const same = (a, b) => { if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; };
-
-export async function makeState(env, userId) {
-  const payload = `${userId}.${Date.now()}`;
-  return `${payload}.${await sign(env.GOOGLE_CLIENT_SECRET, payload)}`;
+const hash=async text=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(text)))].map(n=>n.toString(16).padStart(2,'0')).join('');
+export const OAUTH_COOKIE='__Host-sir-drive-oauth';
+export const oauthCookie=(value='',maxAge=0)=>`${OAUTH_COOKIE}=${value}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAge}`;
+export function browserNonce(request){
+  return (request.headers.get('Cookie')||'').split(';').map(p=>p.trim()).find(p=>p.startsWith(OAUTH_COOKIE+'='))?.slice(OAUTH_COOKIE.length+1)||'';
 }
-export async function checkState(env, state) {
-  const parts = String(state || '').split('.');
-  if (parts.length !== 3) return null;
-  const [uid, ts, sig] = parts;
-  if (!same(sig, await sign(env.GOOGLE_CLIENT_SECRET, `${uid}.${ts}`))) return null;
-  if (!(Date.now() - Number(ts) < 10 * 60 * 1000)) return null; // valid for 10 minutes
-  return uid;
+export async function makeState(env,userId){
+  const state=b64u(crypto.getRandomValues(new Uint8Array(32)));
+  const browser=b64u(crypto.getRandomValues(new Uint8Array(32)));
+  await saveOAuthState(env,await hash(state),{kind:'drive_oauth',uid:userId,browser_hash:await hash(browser),expires_at:new Date(Date.now()+600000).toISOString()});
+  return {state,browser};
+}
+export async function checkState(env,state,browser){
+  if(!/^[A-Za-z0-9_-]{43}$/.test(state||'')||!/^[A-Za-z0-9_-]{43}$/.test(browser||''))return null;
+  const row=await consumeOAuthState(env,await hash(state),await hash(browser));
+  return row&&typeof row.uid==='string'&&Date.parse(row.expires_at)>Date.now()?row.uid:null;
 }
 
 export function authUrl(env, site, state) {
@@ -93,10 +91,10 @@ const bearer = (token, extra = {}) => ({ Authorization: `Bearer ${token}`, ...ex
 // ---------- folder ----------
 export async function folderUsable(token, id) {
   if (!id) return false;
-  const r = await fetch(`${DRIVE}/files/${id}?fields=id,trashed`, { headers: bearer(token) });
+  const r = await fetch(`${DRIVE}/files/${id}?fields=id,trashed,mimeType`, { headers: bearer(token) });
   if (!r.ok) return false;
   const j = await r.json().catch(() => ({}));
-  return !!j.id && !j.trashed;
+  return j.id===id&&!j.trashed&&j.mimeType==='application/vnd.google-apps.folder';
 }
 export async function createFolder(token) {
   const r = await fetch(`${DRIVE}/files?fields=id`, {
@@ -111,7 +109,7 @@ export async function createFolder(token) {
 // ---------- photos ----------
 export const sniffImage = (b) => {
   if (b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'image/jpeg';
-  if (b.length > 8 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return 'image/png';
+  if (b.length >= 24 && [137,80,78,71,13,10,26,10].every((n,i)=>b[i]===n)&&String.fromCharCode(...b.slice(12,16))==='IHDR') return 'image/png';
   if (b.length > 12 && String.fromCharCode(...b.slice(0, 4)) === 'RIFF' && String.fromCharCode(...b.slice(8, 12)) === 'WEBP') return 'image/webp';
   return null;
 };
@@ -145,7 +143,7 @@ export async function uploadImage(env, bytes, mimeType, retried = false) {
     if (r.status === 404) throw new DriveError('reconnect', 'The photo folder is missing in Google Drive. The owner must reconnect it in the portal.');
     throw new DriveError('google_error', j.error?.message || `Google Drive error ${r.status}.`);
   }
-  // Also allow "anyone with the link" to view, so photos still show even if our connection ever breaks
+  // Public product photos may also be viewed directly through Google's image host.
   await fetch(`${DRIVE}/files/${j.id}/permissions`, {
     method: 'POST', headers: bearer(token, { 'Content-Type': 'application/json' }),
     body: JSON.stringify({ role: 'reader', type: 'anyone' }),
@@ -154,17 +152,34 @@ export async function uploadImage(env, bytes, mimeType, retried = false) {
 }
 
 export async function deleteFile(env, id) {
-  const token = await accessToken(env);
-  const r = await fetch(`${DRIVE}/files/${id}`, { method: 'DELETE', headers: bearer(token) });
+  const photo=await shopPhoto(env,id);
+  if(!photo)return false;
+  const r = await fetch(`${DRIVE}/files/${id}`, { method: 'DELETE', headers: bearer(photo.token),signal:AbortSignal.timeout(10000) });
   return r.ok || r.status === 404;
 }
 
-// Used by /img/<id>: our own authorised copy first, the public copy if our connection is broken
-export async function fetchPhoto(env, id) {
-  try {
-    const r = await fetch(`${DRIVE}/files/${id}?alt=media`, { headers: bearer(await accessToken(env)) });
-    if (r.ok) return r;
-  } catch { /* not connected or token problem: fall through to the public copy */ }
-  const r2 = await fetch(`${PUBLIC_IMG}/${id}=w1200`);
-  return r2.ok ? r2 : null;
+// Metadata is checked before either reading or deleting a file. Folders and files
+// outside the connected shop folder are never accessed through the photo routes.
+export async function shopPhoto(env,id){
+  if(!PHOTO_ID.test(id))return null;
+  const connection=await getConnection(env);
+  if(!connection?.folder_id||id===connection.folder_id)return null;
+  const token=await accessToken(env);
+  const response=await fetch(`${DRIVE}/files/${id}?fields=id,mimeType,parents,trashed,size`,{headers:bearer(token),signal:AbortSignal.timeout(10000)});
+  if(!response.ok)return null;
+  const photo=await response.json();
+  if(photo.id!==id||photo.trashed||!photo.parents?.includes(connection.folder_id)||!Object.hasOwn(EXT,photo.mimeType)||!(Number(photo.size)>0&&Number(photo.size)<=MAX_BYTES))return null;
+  return {token,mimeType:photo.mimeType};
+}
+
+// Draft product-photo previews also work, but all reads require verified shop
+// folder membership. Arbitrary public Google files are never proxied.
+export async function fetchPhoto(env, id, verifiedPhoto) {
+  if(!PHOTO_ID.test(id))return null;
+  const photo=verifiedPhoto||await shopPhoto(env,id);
+  if(!photo)return null;
+  const response=await fetch(`${DRIVE}/files/${id}?alt=media`,{headers:bearer(photo.token),signal:AbortSignal.timeout(10000)});
+  if(response.ok&&response.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase()===photo.mimeType)return response;
+  await response.body?.cancel();
+  return null;
 }

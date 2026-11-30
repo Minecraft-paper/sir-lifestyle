@@ -49,11 +49,12 @@ test('a Cash on Delivery order sends product ids, quantities and delivery detail
   const products = [{id:'db-4',databaseId:4,price:5000,stock:3},{id:'ig-x',databaseId:null,price:null,stock:0}];
   const cart = checkoutLines(products, {'db-4':2,'ig-x':1});
   const delivery = normalizeDelivery({name:'Ayesha Rahman',phone:'+880 1712-345678',region:'dhaka',city:'Dhaka',address:'House 12, Road 3, Dhanmondi',notes:'Call first'});
-  assert.deepEqual(cashOrderRequest(cart.ready, delivery), {
+  const key='12345678-1234-4123-8123-123456789abc';
+  assert.deepEqual(cashOrderRequest(cart.ready, delivery,key), {
     p_items:[{product_id:4,qty:2}],
     p_shipping:{name:'Ayesha Rahman',phone:'01712345678',address:'House 12, Road 3, Dhanmondi',city:'Dhaka',region:'Inside Dhaka city',notes:'Call first'},
     p_payment_method:'Cash on Delivery',
-    p_payment_details:{},
+    p_payment_details:{idempotency_key:key},
   });
 });
 
@@ -70,4 +71,24 @@ test('a missing ordering function means ordering has not opened yet', async () =
   assert.ok(!orderingClosed({code:'42501',message:'permission denied for function place_order'}));
   assert.ok(!orderingClosed({code:'22023',message:'Your cart is empty.'}));
   assert.ok(!orderingClosed(null));
+});
+
+test('checkout retries and refreshes reuse a key without storing delivery details',async()=>{
+  const {checkoutAttemptKey,clearCheckoutAttempt,cashOrderRequest}=await import('../dist/checkout-model.js');
+  const rows=new Map(),storage={getItem:key=>rows.get(key),setItem:(key,value)=>rows.set(key,value),removeItem:key=>rows.delete(key)};
+  const ready=[{product:{databaseId:4},qty:2}],delivery=normalizeDelivery({name:'Test Buyer',phone:'01712345678',region:'dhaka',city:'Dhaka',address:'House 1, Road 2'});
+  const first=await checkoutAttemptKey(ready,delivery,'buyer-1',storage);
+  assert.equal(await checkoutAttemptKey(ready,delivery,'buyer-1',storage),first);
+  const freshModule=await import('../dist/checkout-model.js?refresh-test');
+  assert.equal(await freshModule.checkoutAttemptKey(ready,delivery,'buyer-1',storage),first);
+  const stored=[...rows.values()][0];
+  for(const sensitive of [delivery.name,delivery.phone,delivery.address,'buyer-1'])assert.equal(stored.includes(sensitive),false);
+  assert.notEqual(await checkoutAttemptKey(ready,{...delivery,address:'House 2, Road 3'},'buyer-1',storage),first);
+  assert.notEqual(await checkoutAttemptKey(ready,delivery,'buyer-2',storage),first);
+  assert.throws(()=>cashOrderRequest(ready,delivery),/Refresh checkout/);
+  clearCheckoutAttempt(storage);assert.equal(rows.size,0);
+  const broken={getItem(){throw new Error('blocked');},setItem(){throw new Error('blocked');}};
+  const memory=await checkoutAttemptKey(ready,delivery,'buyer-1',broken);
+  assert.equal(await checkoutAttemptKey(ready,delivery,'buyer-1',broken),memory);
+  clearCheckoutAttempt(broken);
 });

@@ -39,7 +39,8 @@ export function deliveryError(s) {
 export const CASH = 'Cash on Delivery';
 export const REGIONS = {dhaka: 'Inside Dhaka city', outside: 'Outside Dhaka city'};
 
-export function cashOrderRequest(ready, delivery) {
+export function cashOrderRequest(ready, delivery, attemptKey) {
+  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(attemptKey||''))throw new Error('Refresh checkout and try again.');
   return {
     p_items: ready.map(line => ({product_id: Number(line.product.databaseId), qty: line.qty})),
     p_shipping: {
@@ -47,8 +48,29 @@ export function cashOrderRequest(ready, delivery) {
       region: REGIONS[delivery.region] || '', notes: delivery.notes || '',
     },
     p_payment_method: CASH,
-    p_payment_details: {},
+    p_payment_details: {idempotency_key:attemptKey},
   };
+}
+
+const ATTEMPT_KEY='sir-checkout-attempt';
+let lastAttempt;
+// Persist only a digest and random key, never the recipient's delivery details.
+export async function checkoutAttemptKey(ready,delivery,userId,storage){
+  const request=cashOrderRequest(ready,delivery,'00000000-0000-4000-8000-000000000000');
+  request.p_items.sort((a,b)=>a.product_id-b.product_id);
+  const bytes=new TextEncoder().encode(JSON.stringify([userId,request]));
+  const fingerprint=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),n=>n.toString(16).padStart(2,'0')).join('');
+  let saved;
+  try{saved=JSON.parse(storage?.getItem(ATTEMPT_KEY)||'null');}catch{}
+  const previous=[saved,lastAttempt].find(value=>value?.fingerprint===fingerprint&&/^[0-9a-f-]{36}$/i.test(value.key));
+  lastAttempt=previous||{fingerprint,key:crypto.randomUUID()};
+  try{storage?.setItem(ATTEMPT_KEY,JSON.stringify(lastAttempt));}catch{}
+  return lastAttempt.key;
+}
+
+export function clearCheckoutAttempt(storage){
+  lastAttempt=undefined;
+  try{storage?.removeItem(ATTEMPT_KEY);}catch{}
 }
 
 // After ordering, only the ordered items leave the cart; items waiting for a price stay.

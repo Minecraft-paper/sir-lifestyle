@@ -71,7 +71,7 @@ declare
   stock_before integer; unit numeric; placed text; o public.orders;
 begin
   select stock, price - discount_price into stock_before, unit from public.products where id = pid;
-  placed := public.place_order(jsonb_build_array(jsonb_build_object('product_id',pid,'qty',2,'price',1)), ship, 'Cash on Delivery', '{"trx_id":"FORGED"}');
+  placed := public.place_order(jsonb_build_array(jsonb_build_object('product_id',pid,'qty',2,'price',1)), ship, 'Cash on Delivery', jsonb_build_object('trx_id','FORGED','idempotency_key',gen_random_uuid()));
   select * into o from public.orders where id = placed;
   if o.user_id <> '10000000-0000-4000-8000-000000000004' or o.total <> unit * 2 or o.payment_status <> 'Unpaid'
     or o.payment_details <> '{}'::jsonb or (o.items->0->>'price')::numeric <> unit or o.shipping_address->>'phone' <> '01700000000'
@@ -80,19 +80,19 @@ begin
   end if;
   if (select stock from public.products where id = pid) <> stock_before - 2 then raise exception 'Checkout did not reserve stock'; end if;
   begin
-    perform public.place_order(jsonb_build_array(jsonb_build_object('product_id',pid,'qty',1)), ship, 'bKash', '{}');
+    perform public.place_order(jsonb_build_array(jsonb_build_object('product_id',pid,'qty',1)), ship, 'bKash', jsonb_build_object('idempotency_key',gen_random_uuid()));
     raise exception 'Unavailable payment method accepted';
   exception when invalid_parameter_value then null; end;
   begin
-    perform public.place_order(jsonb_build_array(jsonb_build_object('product_id',pid,'qty',2)), ship, 'Cash on Delivery', '{}');
+    perform public.place_order(jsonb_build_array(jsonb_build_object('product_id',pid,'qty',2)), ship, 'Cash on Delivery', jsonb_build_object('idempotency_key',gen_random_uuid()));
     raise exception 'Checkout oversold stock';
   exception when invalid_parameter_value then null; end;
   begin
-    perform public.place_order(jsonb_build_array(jsonb_build_object('product_id',pid,'qty',1)), '{"name":"","phone":"1","address":"","city":""}', 'Cash on Delivery', '{}');
+    perform public.place_order(jsonb_build_array(jsonb_build_object('product_id',pid,'qty',1)), '{"name":"","phone":"1","address":"","city":""}', 'Cash on Delivery', jsonb_build_object('idempotency_key',gen_random_uuid()));
     raise exception 'Checkout accepted missing delivery details';
   exception when invalid_parameter_value then null; end;
   begin
-    perform public.place_order(jsonb_build_array(jsonb_build_object('product_id',pid,'qty',1)), ship || '{"region":"Mars"}', 'Cash on Delivery', '{}');
+    perform public.place_order(jsonb_build_array(jsonb_build_object('product_id',pid,'qty',1)), ship || '{"region":"Mars"}', 'Cash on Delivery', jsonb_build_object('idempotency_key',gen_random_uuid()));
     raise exception 'Checkout accepted an unknown delivery area';
   exception when invalid_parameter_value then null; end;
   begin

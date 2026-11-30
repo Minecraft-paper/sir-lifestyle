@@ -1,6 +1,6 @@
 import {loadCatalogue, escapeHtml, safeImage} from '/catalogue-data.js?v=live-inventory-1';
 import {getClient, onAccount, openSignIn} from '/account.js';
-import {BAG_KEY, checkoutLines, money, normalizeDelivery, deliveryError, CASH, cashOrderRequest, bagWithout, orderingClosed} from '/checkout-model.js';
+import {BAG_KEY, checkoutLines, money, normalizeDelivery, deliveryError, CASH, cashOrderRequest, checkoutAttemptKey, clearCheckoutAttempt, bagWithout, orderingClosed} from '/checkout-model.js?v=security-1';
 import {showCatalogueError} from '/catalogue-error.js';
 
 const pageSession=window.__page;
@@ -166,8 +166,12 @@ async function placeOrder() {
   placing = true;rerender();
   try {
     const client = await getClient();
-    const {data, error} = await client.rpc('place_order', cashOrderRequest(cart.ready, delivery));
+    let storage;
+    try{storage=sessionStorage;}catch{}
+    const key=await checkoutAttemptKey(cart.ready,delivery,session.user.id,storage);
+    const {data, error} = await client.rpc('place_order', cashOrderRequest(cart.ready, delivery,key));
     if (error) throw error;
+    clearCheckoutAttempt(storage);
     try {localStorage.setItem(BAG_KEY, JSON.stringify(bagWithout(readBag(), cart.ready)));} catch {}
     const to = `/checkout/?placed=${encodeURIComponent(data)}`;
     if (window.__softNav) window.__softNav(to, {replace:true});else location.replace(to);

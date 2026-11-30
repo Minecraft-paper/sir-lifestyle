@@ -61,7 +61,19 @@ The cart links to checkout at `/checkout/`, with Delivery, Payment and Review st
 
 Cash on Delivery orders are created by the `public.place_order` database function in `supabase/migrations/20261128090000_place_order.sql`. The browser sends only product IDs, quantities and the delivery details (name, phone, address, city, delivery area and optional notes). The function requires a signed-in customer, reads prices, discounts and stock from the products table, reserves stock in the same transaction, accepts only Cash on Delivery, and always creates the order for that customer as unpaid with no payment details. It limits each customer to five orders an hour. Items waiting for a price or out of stock stay in the cart and are not ordered. Until the migration is applied, checkout detects the missing function (an empty-cart probe that never creates anything) and shows that ordering opens soon. `supabase/verify-access.sql` includes checkout checks; cancelling an order does not restore stock automatically.
 
-Existing payment code was copied without changing its behavior, and no payment was attempted. A floating basket button opens the saved cart from the storefront pages and displays its live quantity. Priced products respect stock limits. Unpriced listings are saved for enquiries and shown separately from the priced items subtotal. Cart contents are stored in the visitor's browser.
+Nagad's unverified payment implementation has been removed and cannot be enabled by adding environment variables. Its merchant protocol and sandbox must be verified before implementing real payments. No payment was attempted. A floating basket button opens the saved cart from the storefront pages and displays its live quantity. Priced products respect stock limits. Unpriced listings are saved for enquiries and shown separately from the priced items subtotal. Cart contents are stored in the visitor's browser.
+
+## Security hardening
+
+Static pages and Pages Functions share a CSP restricting scripts to this origin and connections to this shop's Supabase project. Inline scripts, frames and plugins are blocked. The local preview serves the same headers. Inline styles remain allowed for the current storefront and React portal.
+
+Drive reads and deletions verify the file's type, size, trash status and membership of the connected shop photo folder. Image responses accept JPEG, PNG and WebP bytes only, with `nosniff` and a sandbox policy. Draft product-photo previews remain supported. Uploads and remote imports enforce byte limits while streaming and cancel oversized or stalled bodies.
+
+Drive OAuth state uses independent random URL and HttpOnly browser nonces, expires after ten minutes, and is consumed atomically on callback. A failed or replayed callback cannot replace the shop connection.
+
+Apply `supabase/migrations/20261130081519_harden_checkout_requests.sql` after deploying the updated checkout. Requests require a customer-scoped UUID retry key; repeated requests return the existing order without reserving stock twice. A per-customer transaction lock serializes the hourly order cap, while product locks protect stock. Only the key is accepted from payment metadata; prices and payment status still come from the server. Checkout stores a digest and random retry key in session storage, without delivery details. Old checkout tabs must refresh after this migration.
+
+`npm run check` includes security regression tests. `supabase/verify-checkout-security.sql` verifies retries, pricing, stock, ownership, the hourly cap and rejected payment methods in a rolled-back transaction. Drive operations use mocks; no real file is deleted and no gateway payment is made by these tests.
 
 ## Deployment
 

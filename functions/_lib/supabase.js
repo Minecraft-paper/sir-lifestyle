@@ -70,3 +70,19 @@ export async function saveSecret(env, name, value) {
   });
   if (!r.ok) throw new Error('Could not save the Google connection.');
 }
+
+export async function saveOAuthState(env,hash,value){
+  const expired=new URLSearchParams({name:'like.oauth:drive:*','value->>kind':'eq.drive_oauth','value->>expires_at':'lt.'+new Date().toISOString()});
+  const cleanup=await rest(env,'integration_tokens?'+expired,{method:'DELETE'});
+  if(!cleanup.ok)throw new Error('Could not prepare Google connection.');
+  await saveSecret(env,'oauth:drive:'+hash,value);
+}
+
+// DELETE ... RETURNING makes consumption atomic across concurrent callbacks.
+export async function consumeOAuthState(env,hash,browserHash){
+  const query=new URLSearchParams({name:'eq.oauth:drive:'+hash,'value->>kind':'eq.drive_oauth','value->>browser_hash':'eq.'+browserHash,'value->>expires_at':'gt.'+new Date().toISOString(),select:'value'});
+  const response=await rest(env,'integration_tokens?'+query,{method:'DELETE',headers:{Prefer:'return=representation'}});
+  if(!response.ok)throw new Error('Could not verify Google connection.');
+  const rows=await response.json();
+  return Array.isArray(rows)?rows[0]?.value:null;
+}
