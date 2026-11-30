@@ -170,6 +170,7 @@ test('static and Function headers prohibit inline scripts and preserve the image
   for(const [key,value] of Object.entries(expected))assert.ok(rules.includes(`${key}: ${value}`),key);
   const response=await middleware({next:async()=>new Response('safe',{headers:{'Content-Security-Policy':"sandbox; default-src 'none'",'Set-Cookie':'test=value; HttpOnly; Secure'}})});
   const csp=response.headers.get('Content-Security-Policy');
+  assert.ok(csp.endsWith(expected['Content-Security-Policy']));
   for(const directive of ["default-src 'self'","script-src 'self'","script-src-attr 'none'","connect-src 'self'",'sandbox'])assert.ok(csp.includes(directive));
   assert.equal(response.headers.get('Set-Cookie'),'test=value; HttpOnly; Secure');
   assert.equal(response.headers.get('X-Frame-Options'),'DENY');

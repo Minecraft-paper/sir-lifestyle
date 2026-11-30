@@ -1,10 +1,9 @@
-import config from '../dist/public-config.json' with {type:'json'};
-import {securityHeaders} from '../dist/security-headers.js';
+import policy from '../dist/security-policy.js';
 
 export async function onRequest(context) {
   const response = await context.next();
   const headers = new Headers(response.headers);
-  for (const [name, value] of Object.entries(securityHeaders(config.supabaseUrl))) {
+  for (const [name, value] of Object.entries(policy)) {
     // Multiple CSP policies intersect, preserving the image route's sandbox.
     if (name === 'Content-Security-Policy' && headers.has(name)) headers.append(name, value);
     else headers.set(name, value);
