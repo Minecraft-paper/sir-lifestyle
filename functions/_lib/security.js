@@ -1,4 +1,4 @@
-import policy from '../dist/security-policy.js';
+import policy from '../../dist/security-policy.js';
 
 export async function onRequest(context) {
   const response = await context.next();

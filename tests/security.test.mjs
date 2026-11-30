@@ -4,7 +4,7 @@ import fs from 'node:fs/promises';
 import {readLimitedBody,readJson} from '../functions/_lib/body.js';
 import {makeState,checkState,browserNonce,oauthCookie,deleteFile,resetCache,MAX_BYTES} from '../functions/_lib/google.js';
 import {onRequestGet as image} from '../functions/img/[id].js';
-import {onRequest as middleware} from '../functions/_middleware.js';
+import {onRequest as middleware} from '../functions/_lib/security.js';
 import {securityHeaders} from '../dist/security-headers.js';
 
 const env={SUPABASE_URL:'https://db.example.test',SUPABASE_SERVICE_ROLE_KEY:'test-service',GOOGLE_CLIENT_ID:'test-client',GOOGLE_CLIENT_SECRET:'test-secret'};

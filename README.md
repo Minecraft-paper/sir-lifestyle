@@ -65,15 +65,17 @@ Nagad's unverified payment implementation has been removed and cannot be enabled
 
 ## Security hardening
 
-Static pages and Pages Functions share a CSP restricting scripts to this origin and connections to this shop's Supabase project. Inline scripts, frames and plugins are blocked. The local preview serves the same headers. Inline styles remain allowed for the current storefront and React portal.
+Static pages and Pages Functions share a CSP restricting scripts to this origin and connections to this shop's Supabase project. Inline scripts, frames and plugins are blocked. Static files use Pages headers; only API and photo routes invoke the security middleware. The local preview serves the same headers. Inline styles remain allowed for the current storefront and React portal.
 
 Drive reads and deletions verify the file's type, size, trash status and membership of the connected shop photo folder. Image responses accept JPEG, PNG and WebP bytes only, with `nosniff` and a sandbox policy. Draft product-photo previews remain supported. Uploads and remote imports enforce byte limits while streaming and cancel oversized or stalled bodies.
 
 Drive OAuth state uses independent random URL and HttpOnly browser nonces, expires after ten minutes, and is consumed atomically on callback. A failed or replayed callback cannot replace the shop connection.
 
-Apply `supabase/migrations/20261130081519_harden_checkout_requests.sql` after deploying the updated checkout. Requests require a customer-scoped UUID retry key; repeated requests return the existing order without reserving stock twice. A per-customer transaction lock serializes the hourly order cap, while product locks protect stock. Only the key is accepted from payment metadata; prices and payment status still come from the server. Checkout stores a digest and random retry key in session storage, without delivery details. Old checkout tabs must refresh after this migration.
+Apply `supabase/migrations/20261130082633_harden_checkout_requests.sql` after deploying the updated checkout. The file's version matches the hosted migration record. Requests require a customer-scoped UUID retry key; repeated requests return the existing order without reserving stock twice. A per-customer transaction lock serializes the hourly order cap, while product locks protect stock. Only the key is accepted from payment metadata; prices and payment status still come from the server. Checkout stores a digest and random retry key in session storage, without delivery details. Old checkout tabs must refresh after this migration.
 
 `npm run check` includes security regression tests. `supabase/verify-checkout-security.sql` verifies retries, pricing, stock, ownership, the hourly cap and rejected payment methods in a rolled-back transaction. Drive operations use mocks; no real file is deleted and no gateway payment is made by these tests.
+
+Supabase's [SECURITY DEFINER advisor](https://supabase.com/docs/guides/database/database-linter?lint=0029_authenticated_security_definer_function_executable) flags the customer checkout entry point deliberately: authenticated customers must call this guarded function because they cannot insert orders or change stock directly. The function verifies the customer and validates prices, stock, payment method and limits; anonymous execution stays revoked. The hosted [leaked-password protection](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection) warning remains because that feature requires Pro or above. This release does not change the Free plan or payment-gateway availability.
 
 ## Deployment
 
