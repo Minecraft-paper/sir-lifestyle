@@ -1,0 +1,187 @@
+/* A Bangladeshi shop, expressed through type, colour and a restrained woven border. */
+.home-page .hero {
+  position: relative;
+  isolation: isolate;
+  color: #f8f6f0;
+  background: #191916;
+  border-bottom: 0;
+  overflow: hidden;
+}
+.home-page .hero::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 auto;
+  height: 6px;
+  opacity: .55;
+  background: repeating-linear-gradient(90deg, #c6a359 0 2px, transparent 2px 8px, #c6a359 8px 9px, transparent 9px 18px);
+}
+.home-page .hero-inner {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0,1.1fr) minmax(0,.9fr);
+  align-items: center;
+  gap: clamp(40px,6vw,96px);
+  min-height: 660px;
+  padding-block: 54px;
+}
+.home-page .hero-copy { max-width: 580px; }
+.home-page .hero-origin {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  color: #e1cb94;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: .015em;
+}
+.home-page .hero-origin::before { content: ''; width: 28px; height: 1px; background: #c6a359; }
+.home-page .hero-copy h1 {
+  font-family: Cormorant,Georgia,serif;
+  font-size: clamp(58px,5.5vw,82px);
+  font-weight: 500;
+  line-height: 1.04;
+  letter-spacing: -.035em;
+  color: #f8f6f0;
+  margin: 20px 0 17px;
+  max-width: 100%;
+}
+.home-page .hero-copy .hero-intro {
+  font: 500 clamp(25px,2.25vw,34px)/1.13 Cormorant,Georgia,serif;
+  color: #e9e5d9;
+  max-width: 480px;
+  margin: 0 0 19px;
+}
+.home-page .hero-copy .hero-description {
+  max-width: 440px;
+  font-size: 16px;
+  line-height: 1.7;
+  color: #c5c3b7;
+  margin: 0;
+}
+.home-page .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+.home-page .hero-actions .button { min-height: 48px; border-radius: 7px; padding-inline: 22px; font-size: 15px; }
+.home-page .hero-actions .primary { background: #c6a359; color: #101411; border-color: #c6a359; }
+.home-page .hero-actions .hero-secondary { color: #f8f6f0; border-color: #807860; background: transparent; }
+.home-page .hero-location { display: flex; align-items: center; gap: 9px; margin: 24px 0 0; color: #c5c3b7; font-size: 14px; }
+.home-page .hero-location > span { margin: 0; }
+.home-page .hero-location-mark { width: 7px; height: 7px; border: 1px solid #c6a359; transform: rotate(45deg); }
+
+/* The image and caption are one product card; the dial never sits beneath text. */
+.home-page .hero .hero-feature {
+  justify-self: end;
+  width: 100%;
+  max-width: 450px;
+  height: 530px;
+  min-height: 0;
+  aspect-ratio: auto;
+  background: #292820;
+  border: 1px solid #70664e;
+  border-radius: 14px;
+  box-shadow: 0 16px 32px #0e231c20;
+  overflow: hidden;
+}
+.home-page .hero .hero-feature::before,
+.home-page .hero .hero-feature::after { display: none; }
+.home-page .hero .hero-feature .feature-art {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  inset: 28px 28px 160px;
+  padding: 0;
+  width: auto;
+  height: auto;
+  background: transparent;
+  overflow: visible;
+}
+.home-page .hero .hero-feature .feature-art img,
+.home-page .hero .hero-feature:hover .feature-art img,
+.home-page .hero .hero-feature:focus-visible .feature-art img {
+  position: static;
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-height: 342px;
+  min-height: 0;
+  object-fit: contain;
+  object-position: center;
+  transform: none;
+  filter: none;
+  transition: transform 240ms cubic-bezier(.16,1,.3,1);
+}
+.home-page .hero .hero-feature .feature-caption {
+  position: absolute;
+  inset: auto 26px 24px;
+  width: auto;
+  padding: 18px 0 0;
+  gap: 8px;
+  border-top: 1px solid #77917c70;
+  background: transparent;
+  text-shadow: none;
+}
+.home-page .hero .hero-feature .feature-caption .eyebrow { color: #dfc98f; font-size: 14px; letter-spacing: 0; text-transform: none; }
+.home-page .hero .hero-feature .feature-name { color: #f8f6f0; font: 500 27px/1.15 Cormorant,Georgia,serif; letter-spacing: 0; }
+.home-page .hero .hero-feature .feature-bottom { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 6px; }
+.home-page .hero .hero-feature .feature-price { color: #e7e6da; font-size: 15px; }
+.home-page .hero .hero-feature .feature-link { color: #e1cb94; font-size: 14px; white-space: nowrap; padding-bottom: 2px; border-bottom: 1px solid #c6a35980; }
+.home-page .hero .hero-feature .feature-tag { display: none; }
+
+.home-page .categories { --band: #eeefe7; padding-block: 58px; }
+.home-page .new-arrivals { --band: #f8f6f0; background-image: none; color: #1b2923; padding-block: 62px 56px; }
+.home-page .new-arrivals .compact-heading h2 { color: #1b2923; }
+.home-page .new-arrivals .eyebrow { color: #647069; }
+.home-page .new-arrivals .text-link { color: #191916; }
+.home-page .new-arrivals .new-more .button.dark { background: #191916; color: #fff; border-color: #191916; border-radius: 7px; }
+.home-page .new-arrivals .new-more { margin-top: 32px; }
+.home-page .product-carousel { padding-block: 54px 58px; margin-top: 0; border-top: 1px solid #d9ded4; }
+.home-page .spotlight-heading { margin-bottom: 28px; text-align: left; }
+.home-page .spotlight-heading h2 { color: #1b2923; }
+.home-page .spotlight-heading .eyebrow { color: #647069; }
+.home-page .spotlight-card { border-radius: 12px; }
+
+@media (hover:hover) and (pointer:fine) {
+  .home-page .hero .hero-feature:hover { border-color: #c6a359; box-shadow: 0 16px 32px #0e231c20; }
+  .home-page .hero .hero-feature:hover .feature-art img { transform: scale(1.025); }
+  .home-page .hero-actions .primary:hover { background: #d7b76e; border-color: #d7b76e; }
+  .home-page .hero-actions .hero-secondary:hover { background: #ffffff0a; border-color: #c6a359; }
+}
+@media (max-width:1000px) and (min-width:701px) {
+  .home-page .hero-inner { gap: 30px; min-height: 620px; }
+  .home-page .hero-copy h1 { font-size: 56px; }
+  .home-page .hero .hero-feature { height: 480px; }
+  .home-page .hero .hero-feature .feature-art { inset: 24px 20px 164px; }
+  .home-page .hero .hero-feature .feature-name { font-size: 24px; }
+  .home-page .hero .hero-feature .feature-bottom { gap: 8px; }
+}
+@media (max-width:700px) {
+  .home-page .hero-inner { display: grid; grid-template-columns: minmax(0,1fr); gap: 32px; min-height: 0; padding-block: 32px 36px; }
+  .home-page .hero-copy { width: 100%; max-width: none; }
+  .home-page .hero-copy h1 { margin-block: 18px 14px; font-size: clamp(39px,11vw,47px); line-height: 1.06; }
+  .home-page .hero-origin { font-size: 14px; }
+  .home-page .hero-copy .hero-intro { max-width: 330px; font-size: 27px; }
+  .home-page .hero-desktop-break { display: none; }
+  .home-page .hero-copy .hero-description { font-size: 16px; line-height: 1.6; }
+  .home-page .hero-actions { display: flex; flex-wrap: nowrap; gap: 10px; margin-top: 24px; }
+  .home-page .hero-actions .button { flex: 1; min-width: 0; padding-inline: 10px; font-size: 14px; }
+  .home-page .hero-actions .hero-secondary { display: inline-flex; }
+  .home-page .hero-location { display: flex; font-size: 14px; margin-top: 18px; }
+  .home-page .hero .hero-feature { justify-self: center; max-width: 450px; width: 100%; height: 440px; min-height: 0; margin: 0; border-radius: 12px; }
+  .home-page .hero .hero-feature .feature-art { inset: 24px 22px 153px; }
+  .home-page .hero .hero-feature .feature-art img { max-height: 263px; }
+  .home-page .hero .hero-feature .feature-caption { inset: auto 22px 22px; padding-top: 15px; gap: 7px; }
+  .home-page .hero .hero-feature .feature-name { font-size: 26px; }
+  .home-page .hero .hero-feature .feature-bottom { margin-top: 4px; }
+  .home-page .categories { padding-block: 34px; }
+  .home-page .new-arrivals { padding-block: 38px 36px; }
+  .home-page .product-carousel { padding-block: 34px 38px; }
+  .home-page .spotlight-heading { margin-bottom: 22px; }
+}
+@media (max-width:350px) {
+  .home-page .hero-actions { flex-direction: column; }
+  .home-page .hero-actions .button { width: 100%; }
+  .home-page .hero .hero-feature .feature-bottom { align-items: flex-start; flex-wrap: wrap; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .home-page .hero .hero-feature .feature-art img { transform: none !important; transition: none; }
+}

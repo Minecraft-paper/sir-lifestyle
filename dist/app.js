@@ -303,7 +303,7 @@ if(hero&&!products.length)hero.remove();
 if(hero&&products.length){
   const p=products.find(p=>p.category==='Watches')||products[0];
   const watchCutout=p.id==='ig-DZiXOqnT17l';
-  const image=watchCutout?'/assets/products/brown-dial-watch.png':productImage(p);
+  const image=watchCutout?'/assets/products/brown-dial-watch.webp':productImage(p);
   hero.classList.toggle('hero-watch-cutout',watchCutout);
   hero.dataset.product=p.id;
   hero.setAttribute('aria-label','View '+p.name);
@@ -388,13 +388,25 @@ if(productCarousel && products.length) {
   let inView = false;
   let rotationTimer;
   let touchStart;
+  let suppressSlideClick = false;
+  let rotationPaused = false;
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const rotationControl = document.createElement('button');
+  rotationControl.type = 'button';
+  rotationControl.className = 'rotation-control';
+  rotationControl.textContent = 'Pause';
+  rotationControl.setAttribute('aria-label','Pause product rotation');
+  rotationControl.setAttribute('aria-pressed','false');
+  indicators.after(rotationControl);
+  rotationControl.addEventListener('click',()=>{rotationPaused=!rotationPaused;rotationControl.textContent=rotationPaused?'Resume':'Pause';rotationControl.setAttribute('aria-label',rotationPaused?'Resume product rotation':'Pause product rotation');rotationControl.setAttribute('aria-pressed',String(rotationPaused));scheduleRotation();});
+  reduceMotion.addEventListener('change',scheduleRotation,{signal:pageSession.signal});
 
   indicators.innerHTML = groups.map((group,index) => `<button class="slideshow-indicator" type="button" data-slide="${index}" aria-label="Show product group ${index + 1} of ${groups.length}: ${group.map(p => escapeHtml(p.name)).join(', ')}" aria-controls="spotlight-stage"><span aria-hidden="true"></span></button>`).join('');
   const dots = [...indicators.children];
 
   function scheduleRotation() {
     clearInterval(rotationTimer);
-    if(keyboardFocus || !inView || document.hidden || groups.length < 2) return;
+    if(rotationPaused || reduceMotion.matches || keyboardFocus || !inView || document.hidden || groups.length < 2) return;
     rotationTimer = setInterval(() => {
       if(!detailDialog.open && !bagDialog.open) showGroup(groupIndex + 1);
     },4000);
@@ -407,10 +419,11 @@ if(productCarousel && products.length) {
     if(outgoing) {
       outgoing.classList.add('is-leaving');
       outgoing.setAttribute('aria-hidden','true');
+      outgoing.inert = true;
       setTimeout(() => outgoing.remove(),900);
     }
     const group = groups[groupIndex];
-    stage.insertAdjacentHTML('beforeend',`<div class="spotlight-set" role="group" aria-roledescription="slide" aria-label="Product group ${groupIndex + 1} of ${groups.length}" aria-hidden="false">${group.map((p,slot) => `<div class="spotlight-card${p.image ? ' has-photo' : ''}" style="--card-color:${p.bg};--card-delay:${slot * 70}ms"><img src="${productImage(p)}" alt="${escapeHtml(p.name)}" width="480" height="480" draggable="false"><span class="spotlight-name" aria-hidden="true">${escapeHtml(p.name)}</span></div>`).join('')}</div>`);
+    stage.insertAdjacentHTML('beforeend',`<div class="spotlight-set" role="group" aria-roledescription="slide" aria-label="Product group ${groupIndex + 1} of ${groups.length}" aria-hidden="false">${group.map((p,slot) => `<button type="button" data-product="${escapeHtml(p.id)}" aria-label="View ${escapeHtml(p.name)}" class="spotlight-card${p.image ? ' has-photo' : ''}" style="--card-color:${p.bg};--card-delay:${slot * 70}ms"><img src="${productImage(p)}" alt="${escapeHtml(p.name)}" width="480" height="480" draggable="false"><span class="spotlight-name" aria-hidden="true">${escapeHtml(p.name)}</span></button>`).join('')}</div>`);
     dots.forEach((dot,i) => dot.setAttribute('aria-current',String(i === groupIndex)));
     if(manual) status.textContent = `${group.map(p => p.name).join(', ')}. Product group ${groupIndex + 1} of ${groups.length}.`;
     groups[(groupIndex + 1) % groups.length].forEach(p => {const image = new Image();image.src = productImage(p);});
@@ -442,9 +455,11 @@ if(productCarousel && products.length) {
     const dx = event.clientX - touchStart.x;
     const dy = event.clientY - touchStart.y;
     touchStart = null;
-    if(Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) showGroup(groupIndex + (dx < 0 ? 1 : -1),true);
+    if(Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {suppressSlideClick = true;showGroup(groupIndex + (dx < 0 ? 1 : -1),true);}
   });
-  stage.addEventListener('pointercancel',() => {touchStart = null;});
+  stage.addEventListener('click',event=>{if(suppressSlideClick){suppressSlideClick=false;return;}const button=event.target.closest('[data-product]');if(button)openProduct(button.dataset.product);});
+  stage.addEventListener('pointerdown',()=>{suppressSlideClick=false;});
+  stage.addEventListener('pointercancel',() => {touchStart = null;suppressSlideClick=false;});
   document.addEventListener('visibilitychange',scheduleRotation,{signal:window.__page.signal});
   window.__page.signal.addEventListener('abort',() => clearInterval(rotationTimer));
   if('IntersectionObserver' in window) {

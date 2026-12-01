@@ -10,7 +10,7 @@ export function mergeCatalogue(instagram,live,{managed=live.some(sourceCode)}={}
   for(const row of live){const p=normalizeProduct(row),base=originals.get(p.id);map.set(p.id,{...base,...p,features:base?.features||[]});}
   return [...map.values()];
 }
-export function safeImage(src){if(src==='/img/1daAWKC9o3YQEuNsHAl9KktTeM8e_yKSu')return '/assets/products/sir-fashion-4.jpg';if(typeof src!=='string')return '/assets/sir-mark.webp';if(src.startsWith('/')&&!src.startsWith('//'))return src;try{const url=new URL(src);if(url.protocol==='https:')return url.href;}catch{}return '/assets/sir-mark.webp';}
+export function safeImage(src){if(src==='/assets/products/brown-dial-watch.png')return '/assets/products/brown-dial-watch.webp';if(src==='/img/1daAWKC9o3YQEuNsHAl9KktTeM8e_yKSu')return '/assets/products/sir-fashion-4.jpg';if(typeof src!=='string')return '/assets/sir-mark.webp';if(src.startsWith('/')&&!src.startsWith('//'))return src;try{const url=new URL(src);if(url.protocol==='https:')return url.href;}catch{}return '/assets/sir-mark.webp';}
 let recent;
 export function loadCatalogue(){
   if(recent)return recent;

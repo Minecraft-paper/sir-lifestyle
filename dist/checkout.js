@@ -47,7 +47,7 @@ function deliveryStep() {
     ${field('city','District / city','autocomplete="shipping address-level2" required minlength="2" maxlength="80" placeholder="e.g. Dhaka"')}
     <label class="checkout-field wide">Full delivery address<textarea name="address" autocomplete="shipping street-address" required minlength="10" maxlength="500" placeholder="House / flat, road, area and nearest landmark">${escapeHtml(delivery.address)}</textarea></label>
     <label class="checkout-field wide">Delivery notes <span class="checkout-optional">Optional</span><textarea name="notes" maxlength="500" placeholder="Anything helpful for the delivery team">${escapeHtml(delivery.notes)}</textarea></label>
-    </div><p class="checkout-alert checkout-error" id="delivery-error" tabindex="-1" role="alert" hidden></p><div class="checkout-actions"><a class="checkout-back" href="/catalogue/">Back to shopping</a><button class="button primary" type="submit">Continue to payment</button></div><p class="checkout-note">Preview only. These details stay on this page and are not submitted.</p></form>`;
+    </div><p class="checkout-alert checkout-error" id="delivery-error" tabindex="-1" role="alert" hidden></p><div class="checkout-actions"><a class="checkout-back" href="/catalogue/">Back to shopping</a><button class="button primary" type="submit">Continue to payment</button></div><p class="checkout-note">Your delivery details stay on this page until you place your order.</p></form>`;
 }
 
 function paymentNote() {
