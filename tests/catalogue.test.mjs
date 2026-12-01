@@ -27,6 +27,24 @@ test('portal edits replace imported rows and deletion does not resurrect them',(
   const result=mergeCatalogue(listings,[...existing,row]);assert.equal(result.length,2);assert.equal(result.find(p=>p.id===listings[0].id).price,5500);assert.equal(result.find(p=>p.id===listings[0].id).name,'Updated watch');assert.ok(!result.some(p=>p.id===listings[1].id));
 });
 test('unpriced imports stay on request until a real price is entered',()=>{const p=normalizeProduct({id:88,title:'Watch',price:0,stock:0,description:'Instagram: '+listings[0].sourceUrl});assert.equal(p.price,null);assert.equal(p.priceOnRequest,true);});
+
+test('polished originals resolve to deployable WebP photos without changing prices or stock',async()=>{
+  const edited=listings.filter(p=>p.category!=='Perfumes'&&!p.image.endsWith('.png'));
+  assert.equal(edited.length,16);
+  for(const p of edited){
+    const resolved=safeImage(p.image);
+    assert.match(resolved,/^\/assets\/products\/polished\/[A-Za-z0-9_-]+\.webp$/);
+    const bytes=await fs.readFile(new URL('../dist'+resolved,import.meta.url));
+    assert.equal(bytes.toString('ascii',0,4),'RIFF');
+    assert.equal(bytes.toString('ascii',8,12),'WEBP');
+    assert.equal(p.price,null);assert.equal(p.stock,null);
+  }
+});
+
+test('deferred perfumes and staff replacement photos keep their own images',()=>{
+  for(const p of listings.filter(p=>p.category==='Perfumes'))assert.equal(safeImage(p.image),p.image);
+  for(const src of ['/img/new-shop-photo','/assets/products/replacement.jpg','https://shop.example/new-watch.webp'])assert.equal(safeImage(src),src);
+});
 test('deleting the last imported product keeps fallback listings removed',()=>{const result=mergeCatalogue(listings,existing,{managed:true});assert.equal(result.length,1);assert.equal(result[0].databaseId,4);assert.deepEqual(mergeCatalogue(listings,[],{managed:true}),[]);});
 test('crafted source references cannot become HTML-bearing product IDs',()=>{for(const payload of ['x" onmouseover="alert(1)','x\'><img src=x onerror=alert(1)>','x y']){const row={id:77,title:'Watch',description:'Instagram: https://www.instagram.com/sirlifestyle.bd/p/'+payload+'/'};assert.equal(sourceCode(row),undefined);assert.equal(normalizeProduct(row).id,'db-77');}});
 test('database strings cannot inject HTML or unsafe image URLs',()=>{assert.equal(escapeHtml('<img src=x onerror="alert(1)">'),'&lt;img src=x onerror=&quot;alert(1)&quot;&gt;');assert.equal(safeImage('javascript:alert(1)'),'/assets/sir-mark.webp');assert.equal(safeImage('//evil.test/image'),'/assets/sir-mark.webp');});

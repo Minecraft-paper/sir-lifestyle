@@ -1,0 +1,123 @@
+{
+  "tool": "Built-in imagegen",
+  "operation": "Edit existing catalogue product artwork",
+  "deferred": [
+    "DZRdeCnz4zp",
+    "DZRdIRAzFHn"
+  ],
+  "images": [
+    {
+      "key": "DZiWzMVT1o-",
+      "source": "dist/assets/products/DZiWzMVT1o-.jpg",
+      "output": "dist/assets/products/polished/DZiWzMVT1o-.webp",
+      "transparent_background": true,
+      "prompt": "Use case: precise-object-edit and background extraction. Edit the product photograph supplied: silver three-link bracelet watch; silver crosshatched bezel and brown three-subdial chronograph face. Remove the poster background, SIR advertising logos/copy, pedestal and all surrounding scene. IMPORTANT USER CORRECTION: visible watch straps look too long. Present this SAME watch in a COMPACT premium product pose, strap or bracelet naturally fastened and folded into a short loop BEHIND THE CASE. Only short upper and lower sections of the band should project beyond the lugs, roughly one quarter of the case diameter at either end. The dial/case must dominate, approximately 65–70% of the square canvas width. Do not use a long straight extended strap. Do not physically shorten the strap, change its material or links, or change the watch design: hide the excess length naturally behind the case. Slight natural three-quarter perspective is fine but keep the whole dial fully readable and preserve its exact artwork, hands, subdials, numerals, markers, case and physical markings from the source. Keep blurred manufacturer text blurred, no new logos or claims. Crisp studio cutout, square 1024x1024, actual transparent alpha background, centered with about 10% clear margin, no floor/pedestal, no advertising text. Only this exact watch; no invented accessories."
+    },
+    {
+      "key": "DZT5gVJTtD-",
+      "source": "dist/assets/products/DZT5gVJTtD-.jpg",
+      "output": "dist/assets/products/polished/DZT5gVJTtD-.webp",
+      "transparent_background": true,
+      "prompt": "Use case: precise-object-edit and background extraction. Edit the product photograph supplied: slim antique-silver case, cream dial with 12/3/6/9 numerals and simple gold hands, brown crocodile-textured leather strap. Remove the poster background, SIR advertising logos/copy, pedestal and all surrounding scene. IMPORTANT USER CORRECTION: visible watch straps look too long. Present this SAME watch in a COMPACT premium product pose, strap or bracelet naturally fastened and folded into a short loop BEHIND THE CASE. Only short upper and lower sections of the band should project beyond the lugs, roughly one quarter of the case diameter at either end. The dial/case must dominate, approximately 65–70% of the square canvas width. Do not use a long straight extended strap. Do not physically shorten the strap, change its material or links, or change the watch design: hide the excess length naturally behind the case. Slight natural three-quarter perspective is fine but keep the whole dial fully readable and preserve its exact artwork, hands, subdials, numerals, markers, case and physical markings from the source. Keep blurred manufacturer text blurred, no new logos or claims. Crisp studio cutout, square 1024x1024, actual transparent alpha background, centered with about 10% clear margin, no floor/pedestal, no advertising text. Only this exact watch; no invented accessories."
+    },
+    {
+      "key": "DZT4Y-LE0Ka",
+      "source": "dist/assets/products/DZT4Y-LE0Ka.jpg",
+      "output": "dist/assets/products/polished/DZT4Y-LE0Ka.webp",
+      "transparent_background": true,
+      "prompt": "Use case: precise-object-edit and background extraction. Edit the product photograph supplied: black round case and crocodile leather strap, black and gold world-map face with vertically stacked small time-zone dials. Remove the poster background, SIR advertising logos/copy, pedestal and all surrounding scene. IMPORTANT USER CORRECTION: visible watch straps look too long. Present this SAME watch in a COMPACT premium product pose, strap or bracelet naturally fastened and folded into a short loop BEHIND THE CASE. Only short upper and lower sections of the band should project beyond the lugs, roughly one quarter of the case diameter at either end. The dial/case must dominate, approximately 65–70% of the square canvas width. Do not use a long straight extended strap. Do not physically shorten the strap, change its material or links, or change the watch design: hide the excess length naturally behind the case. Slight natural three-quarter perspective is fine but keep the whole dial fully readable and preserve its exact artwork, hands, subdials, numerals, markers, case and physical markings from the source. Keep blurred manufacturer text blurred, no new logos or claims. Crisp studio cutout, square 1024x1024, actual transparent alpha background, centered with about 10% clear margin, no floor/pedestal, no advertising text. Only this exact watch; no invented accessories."
+    },
+    {
+      "key": "DZT3rYtE-wS",
+      "source": "dist/assets/products/DZT3rYtE-wS.jpg",
+      "output": "dist/assets/products/polished/DZT3rYtE-wS.webp",
+      "transparent_background": true,
+      "prompt": "Use case: precise-object-edit and background extraction. Edit the product photograph supplied: rose-gold round case, gold skull and two lower exposed balance wheels, black textured rubber strap. Remove the poster background, SIR advertising logos/copy, pedestal and all surrounding scene. IMPORTANT USER CORRECTION: visible watch straps look too long. Present this SAME watch in a COMPACT premium product pose, strap or bracelet naturally fastened and folded into a short loop BEHIND THE CASE. Only short upper and lower sections of the band should project beyond the lugs, roughly one quarter of the case diameter at either end. The dial/case must dominate, approximately 65–70% of the square canvas width. Do not use a long straight extended strap. Do not physically shorten the strap, change its material or links, or change the watch design: hide the excess length naturally behind the case. Slight natural three-quarter perspective is fine but keep the whole dial fully readable and preserve its exact artwork, hands, subdials, numerals, markers, case and physical markings from the source. Keep blurred manufacturer text blurred, no new logos or claims. Crisp studio cutout, square 1024x1024, actual transparent alpha background, centered with about 10% clear margin, no floor/pedestal, no advertising text. Only this exact watch; no invented accessories."
+    },
+    {
+      "key": "DZT0bt0E-6P",
+      "source": "dist/assets/products/DZT0bt0E-6P.jpg",
+      "output": "dist/assets/products/polished/DZT0bt0E-6P.webp",
+      "transparent_background": true,
+      "prompt": "Use case: precise-object-edit and background extraction. Edit the product photograph supplied: angular jeweled silver bezel, black geometric-heart lattice face, black rubber strap. Remove the poster background, SIR advertising logos/copy, pedestal and all surrounding scene. IMPORTANT USER CORRECTION: visible watch straps look too long. Present this SAME watch in a COMPACT premium product pose, strap or bracelet naturally fastened and folded into a short loop BEHIND THE CASE. Only short upper and lower sections of the band should project beyond the lugs, roughly one quarter of the case diameter at either end. The dial/case must dominate, approximately 65–70% of the square canvas width. Do not use a long straight extended strap. Do not physically shorten the strap, change its material or links, or change the watch design: hide the excess length naturally behind the case. Slight natural three-quarter perspective is fine but keep the whole dial fully readable and preserve its exact artwork, hands, subdials, numerals, markers, case and physical markings from the source. Keep blurred manufacturer text blurred, no new logos or claims. Crisp studio cutout, square 1024x1024, actual transparent alpha background, centered with about 10% clear margin, no floor/pedestal, no advertising text. Only this exact watch; no invented accessories."
+    },
+    {
+      "key": "DZTzdd9E9up",
+      "source": "dist/assets/products/DZTzdd9E9up.jpg",
+      "output": "dist/assets/products/polished/DZTzdd9E9up.webp",
+      "transparent_background": true,
+      "prompt": "Use case: precise-object-edit and background extraction. Edit the product photograph supplied: rose-gold case, roulette-style red/green/black numbered dial ring and ornate central dial, black crocodile leather strap. Remove the poster background, SIR advertising logos/copy, pedestal and all surrounding scene. IMPORTANT USER CORRECTION: visible watch straps look too long. Present this SAME watch in a COMPACT premium product pose, strap or bracelet naturally fastened and folded into a short loop BEHIND THE CASE. Only short upper and lower sections of the band should project beyond the lugs, roughly one quarter of the case diameter at either end. The dial/case must dominate, approximately 65–70% of the square canvas width. Do not use a long straight extended strap. Do not physically shorten the strap, change its material or links, or change the watch design: hide the excess length naturally behind the case. Slight natural three-quarter perspective is fine but keep the whole dial fully readable and preserve its exact artwork, hands, subdials, numerals, markers, case and physical markings from the source. Keep blurred manufacturer text blurred, no new logos or claims. Crisp studio cutout, square 1024x1024, actual transparent alpha background, centered with about 10% clear margin, no floor/pedestal, no advertising text. Only this exact watch; no invented accessories."
+    },
+    {
+      "key": "DZRc14xzwI5",
+      "source": "dist/assets/products/DZRc14xzwI5.jpg",
+      "output": "dist/assets/products/polished/DZRc14xzwI5.webp",
+      "transparent_background": true,
+      "prompt": "Use case: precise-object-edit and background extraction. Edit the product photograph supplied: the featured watch held in the palm ONLY: pale day/date face, fluted silver bezel, protective blue/red stickers, silver jubilee-style narrow links; not the other wristwatch the person is wearing. Remove the poster background, SIR advertising logos/copy, pedestal and all surrounding scene. IMPORTANT USER CORRECTION: visible watch straps look too long. Present this SAME watch in a COMPACT premium product pose, strap or bracelet naturally fastened and folded into a short loop BEHIND THE CASE. Only short upper and lower sections of the band should project beyond the lugs, roughly one quarter of the case diameter at either end. The dial/case must dominate, approximately 65–70% of the square canvas width. Do not use a long straight extended strap. Do not physically shorten the strap, change its material or links, or change the watch design: hide the excess length naturally behind the case. Slight natural three-quarter perspective is fine but keep the whole dial fully readable and preserve its exact artwork, hands, subdials, numerals, markers, case and physical markings from the source. Keep blurred manufacturer text blurred, no new logos or claims. Crisp studio cutout, square 1024x1024, actual transparent alpha background, centered with about 10% clear margin, no floor/pedestal, no advertising text. Only this exact watch; no invented accessories."
+    },
+    {
+      "key": "DZRbT-GzUm1",
+      "source": "dist/assets/products/DZRbT-GzUm1.jpg",
+      "output": "dist/assets/products/polished/DZRbT-GzUm1.webp",
+      "transparent_background": true,
+      "prompt": "Use case: background-extraction. Image 1 is the edit target. Image 2 is only an isolated-product framing reference. Extract both existing red presentation boxes, with their cream linings and the two watches inside, one champagne face and one silver face with black bezels and dark straps. Keep this pair of real products and their boxes together, same viewpoints, but arrange the two whole boxes centered side by side to fill a square frame. No extra watches. Preserve visible dial details, strap colors and box structure. Deliver a square 1024x1024 catalog cutout on genuine alpha transparency. Remove SIR advertising logo, external slogans, curtain/backdrop, furniture, pedestal and floor. The physical product(s) alone should be centered with comfortable 8-10% outer margins and around 80% height, photographed with clean realistic edges and faithful original materials. Preserve the source product identity, original visible features, printing, colors, shape and camera viewpoint. Do not redesign, beautify away details, change brand/model, add text, invent hidden features or substitute the brown watch from image 2."
+    },
+    {
+      "key": "DZO1zxJTYB1",
+      "source": "dist/assets/products/DZO1zxJTYB1.jpg",
+      "output": "dist/assets/products/polished/DZO1zxJTYB1.webp",
+      "transparent_background": true,
+      "prompt": "Use case: precise-object-edit and background extraction. Edit the product photograph supplied: silver plain round bezel, pale silver sunburst dial with baton markers and date at 3 reading 8, three-link stainless-steel bracelet, blurred original brand wordmark. Remove the poster background, SIR advertising logos/copy, pedestal and all surrounding scene. IMPORTANT USER CORRECTION: visible watch straps look too long. Present this SAME watch in a COMPACT premium product pose, strap or bracelet naturally fastened and folded into a short loop BEHIND THE CASE. Only short upper and lower sections of the band should project beyond the lugs, roughly one quarter of the case diameter at either end. The dial/case must dominate, approximately 65–70% of the square canvas width. Do not use a long straight extended strap. Do not physically shorten the strap, change its material or links, or change the watch design: hide the excess length naturally behind the case. Slight natural three-quarter perspective is fine but keep the whole dial fully readable and preserve its exact artwork, hands, subdials, numerals, markers, case and physical markings from the source. Keep blurred manufacturer text blurred, no new logos or claims. Crisp studio cutout, square 1024x1024, actual transparent alpha background, centered with about 10% clear margin, no floor/pedestal, no advertising text. Only this exact watch; no invented accessories."
+    },
+    {
+      "key": "DZO0fQszMeU",
+      "source": "dist/assets/products/DZO0fQszMeU.jpg",
+      "output": "dist/assets/products/polished/DZO0fQszMeU.webp",
+      "transparent_background": true,
+      "prompt": "Use case: precise-object-edit and background extraction. Edit the product photograph supplied: the exact blue PRX-style sunburst dial, integrated stainless-steel bracelet, silver angular case, baton markers, date at 3 reading 8, blurred original upper wordmark. Remove the poster background, SIR advertising logos/copy, pedestal and all surrounding scene. IMPORTANT USER CORRECTION: visible watch straps look too long. Present this SAME watch in a COMPACT premium product pose, strap or bracelet naturally fastened and folded into a short loop BEHIND THE CASE. Only short upper and lower sections of the band should project beyond the lugs, roughly one quarter of the case diameter at either end. The dial/case must dominate, approximately 65–70% of the square canvas width. Do not use a long straight extended strap. Do not physically shorten the strap, change its material or links, or change the watch design: hide the excess length naturally behind the case. Slight natural three-quarter perspective is fine but keep the whole dial fully readable and preserve its exact artwork, hands, subdials, numerals, markers, case and physical markings from the source. Keep blurred manufacturer text blurred, no new logos or claims. Crisp studio cutout, square 1024x1024, actual transparent alpha background, centered with about 10% clear margin, no floor/pedestal, no advertising text. Only this exact watch; no invented accessories."
+    },
+    {
+      "key": "DZN_wUPTx2C",
+      "source": "dist/assets/products/DZN_wUPTx2C.jpg",
+      "output": "dist/assets/products/polished/DZN_wUPTx2C.webp",
+      "transparent_background": true,
+      "prompt": "Use case: precise-object-edit and background extraction. Edit the product photograph supplied: the exact cream-beige fabric-strap chronograph on the wrist; black tachymeter bezel, beige face, red hands and blue accents, two contrasting subdials; remove person's arm and sweater. Remove the poster background, SIR advertising logos/copy, pedestal and all surrounding scene. IMPORTANT USER CORRECTION: visible watch straps look too long. Present this SAME watch in a COMPACT premium product pose, strap or bracelet naturally fastened and folded into a short loop BEHIND THE CASE. Only short upper and lower sections of the band should project beyond the lugs, roughly one quarter of the case diameter at either end. The dial/case must dominate, approximately 65–70% of the square canvas width. Do not use a long straight extended strap. Do not physically shorten the strap, change its material or links, or change the watch design: hide the excess length naturally behind the case. Slight natural three-quarter perspective is fine but keep the whole dial fully readable and preserve its exact artwork, hands, subdials, numerals, markers, case and physical markings from the source. Keep blurred manufacturer text blurred, no new logos or claims. Crisp studio cutout, square 1024x1024, actual transparent alpha background, centered with about 10% clear margin, no floor/pedestal, no advertising text. Only this exact watch; no invented accessories."
+    },
+    {
+      "key": "DZN_UYtTsVs",
+      "source": "dist/assets/products/DZN_UYtTsVs.jpg",
+      "output": "dist/assets/products/polished/DZN_UYtTsVs.webp",
+      "transparent_background": true,
+      "prompt": "Use case: precise-object-edit and background extraction. Edit the product photograph supplied: the exact rose-gold Godfather watch inside the box, ornate black/rose-gold skeleton dial with its original portrait and printed artwork, dark brown crocodile leather strap; remove the box, holding hand, silica packet, cushioning and restraining band. Remove the poster background, SIR advertising logos/copy, pedestal and all surrounding scene. IMPORTANT USER CORRECTION: visible watch straps look too long. Present this SAME watch in a COMPACT premium product pose, strap or bracelet naturally fastened and folded into a short loop BEHIND THE CASE. Only short upper and lower sections of the band should project beyond the lugs, roughly one quarter of the case diameter at either end. The dial/case must dominate, approximately 65–70% of the square canvas width. Do not use a long straight extended strap. Do not physically shorten the strap, change its material or links, or change the watch design: hide the excess length naturally behind the case. Slight natural three-quarter perspective is fine but keep the whole dial fully readable and preserve its exact artwork, hands, subdials, numerals, markers, case and physical markings from the source. Keep blurred manufacturer text blurred, no new logos or claims. Crisp studio cutout, square 1024x1024, actual transparent alpha background, centered with about 10% clear margin, no floor/pedestal, no advertising text. Only this exact watch; no invented accessories."
+    },
+    {
+      "key": "DZN-xsFTWea",
+      "source": "dist/assets/products/DZN-xsFTWea.jpg",
+      "output": "dist/assets/products/polished/DZN-xsFTWea.webp",
+      "transparent_background": true,
+      "prompt": "Use case: precise-object-edit and background extraction. Edit the product photograph supplied: silver fluted bezel and jubilee-style bracelet, pale sunburst face with Roman numeral indices, date at 3 reading 8, original blurred upper wordmark and small original lower dial lettering. Remove the poster background, SIR advertising logos/copy, pedestal and all surrounding scene. IMPORTANT USER CORRECTION: visible watch straps look too long. Present this SAME watch in a COMPACT premium product pose, strap or bracelet naturally fastened and folded into a short loop BEHIND THE CASE. Only short upper and lower sections of the band should project beyond the lugs, roughly one quarter of the case diameter at either end. The dial/case must dominate, approximately 65–70% of the square canvas width. Do not use a long straight extended strap. Do not physically shorten the strap, change its material or links, or change the watch design: hide the excess length naturally behind the case. Slight natural three-quarter perspective is fine but keep the whole dial fully readable and preserve its exact artwork, hands, subdials, numerals, markers, case and physical markings from the source. Keep blurred manufacturer text blurred, no new logos or claims. Crisp studio cutout, square 1024x1024, actual transparent alpha background, centered with about 10% clear margin, no floor/pedestal, no advertising text. Only this exact watch; no invented accessories."
+    },
+    {
+      "key": "DZT-bTDT6Sx",
+      "source": "dist/assets/products/DZT-bTDT6Sx.jpg",
+      "output": "dist/assets/products/polished/DZT-bTDT6Sx.webp",
+      "transparent_background": false,
+      "prompt": "Use case: precise-object-edit. Edit target: image 1, the orange-and-white XDLong sneaker from the SIR product poster. Image 2 is BACKDROP AND SHADOW REFERENCE ONLY; do not copy its Nike shoe or its colors. Produce a square 1024x1024 clean ecommerce photograph of the exact orange/white shoe from image 1, whole shoe visible and centered with comfortable margins, on a seamless very light neutral gray (#f1f1ef) studio ground, soft realistic contact shadow, clear even lighting. Keep the exact source shoe model, orange panels, white star/X side emblem, white laces, outsole, tongue markings and materials. Keep its existing three-quarter view as much as possible, position naturally on the floor. Remove all poster background, SIR advertising logo, captions, decorative scene, pedestal and other graphics. No added text or branding. The uploaded black/green sneaker is only inspiration for the quiet pale background and contact shadow. Do not substitute the product."
+    },
+    {
+      "key": "DZT-RCUT1B0",
+      "source": "dist/assets/products/DZT-RCUT1B0.jpg",
+      "output": "dist/assets/products/polished/DZT-RCUT1B0.webp",
+      "transparent_background": false,
+      "prompt": "Use case: precise-object-edit. Image 1 is the actual beige slip-on shoe product; image 2 is ONLY a pale studio-background and contact-shadow reference. Keep the exact beige slip-on design in image 1: plain cream/beige textured upper, elastic side gores, heel pull loop, tan gum sole and its shown tread. Create a quiet square ecommerce product image with the primary shoe in its existing three-quarter view and the companion sole-facing shoe subtly behind it as in the original. Both whole, centered, clean cutout-quality edges. Replace the entire promotional setting with a seamless very light neutral gray (#f1f1ef) ground, soft contact shadow and even studio lighting, like image 2. Remove SIR logo, descriptions, icons, architectural plinth and all poster graphics. Do not copy the black/green Nike product from image 2, do not add a logo or change this product's style or material. Comfortable margins, no cropped toes or heels, no text outside the real product."
+    },
+    {
+      "key": "DZOAUH5TCEC",
+      "source": "dist/assets/products/DZOAUH5TCEC.jpg",
+      "output": "dist/assets/products/polished/DZOAUH5TCEC.webp",
+      "transparent_background": true,
+      "prompt": "Isolate the original black and silver neckband earphones from the promotional artwork, keeping the original angled product view and realistic materials on a genuine transparent background. Remove the surrounding poster text and branding; retain the product design and even margins.",
+      "promptRecord": "Reconstructed brief for the retained earlier output; the exact original tool prompt was not retained."
+    }
+  ]
+}

@@ -8,14 +8,14 @@ Motion is reserved for the hero, navigation, dialogs and cart feedback. Native s
 
 Relevant installed guidance was applied from frontend-design, design-loop, Emil's design engineering and motion skills, mobile-native, and break-ui. The implementation retains its existing vanilla JavaScript and native dialogs instead of replacing the working commerce application with a framework or a decorative product-demo UI.
 
-The original shop photographs remain the visual source. The first watch image is additionally encoded as WebP (133,592 bytes versus the original 1,344,751-byte PNG); the original remains available. The font files continue to be hosted locally. No new third-party runtime script origins were introduced.
+The original shop photographs remain the visual source. Sixteen listings now use background-polished WebP derivatives, with compact watch straps, pale studio shoe backgrounds and an isolated angled neckband image. The existing Brown Dial Watch image and both perfume images are retained. Details and generation briefs are recorded in [PRODUCT-PHOTOS.md](PRODUCT-PHOTOS.md). The font files continue to be hosted locally. No new third-party runtime script origins were introduced.
 
 ## Validation
 
-- Production build and 57 existing regression checks covering inventory, carts, checkout, authentication redirects and security.
+- Production build and 59 regression checks covering inventory, carts, checkout, authentication redirects, security and image substitution.
 - Chromium layouts at 320, 390, 768 and 1440 pixels: homepage, catalogue, product details, cart and delivery checkout.
 - Current public-inventory snapshots used for deterministic browser checks; live inventory connectivity checked separately. No production order or payment was submitted.
 - Long product names, empty search and cart additions. The image-only slideshow was subsequently verified for repeated three-second cycling, no visible controls, reduced-motion rendering, keyboard pause and resumption.
 - Fresh-context brief, system and craft reviews. Round one identified small shopping labels and narrow cart targets; round two confirmed the 14px labels and 44px quantity/removal controls. All three areas passed all three critics.
 
-Original seller posters vary in composition and embedded text; this update preserves their product information rather than fabricating replacement product photography.
+The polished images are presentation edits derived from the seller's artwork. They do not add product specifications or authenticity claims; staff replacement photos remain authoritative.
