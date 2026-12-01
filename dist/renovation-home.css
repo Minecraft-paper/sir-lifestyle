@@ -47,6 +47,10 @@
   margin: 20px 0 17px;
   max-width: 100%;
 }
+.home-page .hero-copy h1 em {
+  color: #d8bd85;
+  font-style: italic;
+}
 .home-page .hero-copy .hero-intro {
   font: 500 clamp(25px,2.25vw,34px)/1.13 Cormorant,Georgia,serif;
   color: #e9e5d9;
