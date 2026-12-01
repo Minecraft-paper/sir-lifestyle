@@ -68,6 +68,9 @@ button:disabled{cursor:not-allowed}
 .product-dialog::backdrop,.bag-dialog::backdrop{background:#071b1570;backdrop-filter:blur(3px)}
 .detail-art{background:#f0eee7!important;border-radius:10px}
 .detail-art img{object-fit:contain}
+/* Give the retained neckband cutout the same white studio surface as the shoes. */
+img[src="/assets/products/polished/DZOAUH5TCEC.webp"],
+.detail-art:has(>img[src="/assets/products/polished/DZOAUH5TCEC.webp"]){background:#f0f0f0!important}
 .detail-copy h2{overflow-wrap:anywhere}
 .close-button{min-width:44px;min-height:44px;font-size:28px;border-radius:50%}
 .bag-dialog{background:#fff;border:0;border-radius:16px 0 0 16px;max-width:min(460px,100%);width:460px;height:100dvh;max-height:100dvh;overflow:hidden;box-shadow:-15px 0 60px #081a151c}
