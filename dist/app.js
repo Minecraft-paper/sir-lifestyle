@@ -380,38 +380,27 @@ const productCarousel = document.querySelector('.product-carousel');
 if(productCarousel) productCarousel.hidden = products.length === 0;
 if(productCarousel && products.length) {
   const stage = document.querySelector('#spotlight-stage');
-  const indicators = document.querySelector('#slideshow-indicators');
   const status = document.querySelector('#slideshow-status');
   const groups = Array.from({length:Math.ceil(products.length / 3)},(_,page) => Array.from({length:3},(_,slot) => products[(page * 3 + slot) % products.length]));
   let groupIndex = 0;
-  let keyboardFocus = false;
   let inView = false;
+  let focused = false;
+  let touching = false;
   let rotationTimer;
   let touchStart;
-  let suppressSlideClick = false;
-  let rotationPaused = false;
-  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
-  const rotationControl = document.createElement('button');
-  rotationControl.type = 'button';
-  rotationControl.className = 'rotation-control';
-  rotationControl.textContent = 'Pause';
-  rotationControl.setAttribute('aria-label','Pause product rotation');
-  rotationControl.setAttribute('aria-pressed','false');
-  indicators.after(rotationControl);
-  rotationControl.addEventListener('click',()=>{rotationPaused=!rotationPaused;rotationControl.textContent=rotationPaused?'Resume':'Pause';rotationControl.setAttribute('aria-label',rotationPaused?'Resume product rotation':'Pause product rotation');rotationControl.setAttribute('aria-pressed',String(rotationPaused));scheduleRotation();});
-  reduceMotion.addEventListener('change',scheduleRotation,{signal:pageSession.signal});
-
-  indicators.innerHTML = groups.map((group,index) => `<button class="slideshow-indicator" type="button" data-slide="${index}" aria-label="Show product group ${index + 1} of ${groups.length}: ${group.map(p => escapeHtml(p.name)).join(', ')}" aria-controls="spotlight-stage"><span aria-hidden="true"></span></button>`).join('');
-  const dots = [...indicators.children];
-
+  productCarousel.tabIndex = 0;
+  productCarousel.setAttribute('aria-describedby','slideshow-status');
+  status.textContent = 'Products change every three seconds. Focus this slideshow to pause. Use the left and right arrow keys or swipe to change products.';
+  // Reduced motion removes the visual transition in CSS; it does not disable
+  // the requested automatic rotation or leave a non-working control behind.
   function scheduleRotation() {
-    clearInterval(rotationTimer);
-    if(rotationPaused || reduceMotion.matches || keyboardFocus || !inView || document.hidden || groups.length < 2) return;
-    rotationTimer = setInterval(() => {
+    clearTimeout(rotationTimer);
+    if(focused || touching || !inView || document.hidden || groups.length < 2 || pageSession.signal.aborted) return;
+    rotationTimer = setTimeout(() => {
       if(!detailDialog.open && !bagDialog.open) showGroup(groupIndex + 1);
-    },4000);
+      else scheduleRotation();
+    },3000);
   }
-
   function showGroup(index,manual = false) {
     groupIndex = (index + groups.length) % groups.length;
     stage.querySelectorAll('.is-leaving').forEach(layer => layer.remove());
@@ -420,57 +409,45 @@ if(productCarousel && products.length) {
       outgoing.classList.add('is-leaving');
       outgoing.setAttribute('aria-hidden','true');
       outgoing.inert = true;
-      setTimeout(() => outgoing.remove(),900);
+      setTimeout(() => outgoing.remove(),650);
     }
     const group = groups[groupIndex];
-    stage.insertAdjacentHTML('beforeend',`<div class="spotlight-set" role="group" aria-roledescription="slide" aria-label="Product group ${groupIndex + 1} of ${groups.length}" aria-hidden="false">${group.map((p,slot) => `<button type="button" data-product="${escapeHtml(p.id)}" aria-label="View ${escapeHtml(p.name)}" class="spotlight-card${p.image ? ' has-photo' : ''}" style="--card-color:${p.bg};--card-delay:${slot * 70}ms"><img src="${productImage(p)}" alt="${escapeHtml(p.name)}" width="480" height="480" draggable="false"><span class="spotlight-name" aria-hidden="true">${escapeHtml(p.name)}</span></button>`).join('')}</div>`);
-    dots.forEach((dot,i) => dot.setAttribute('aria-current',String(i === groupIndex)));
-    if(manual) status.textContent = `${group.map(p => p.name).join(', ')}. Product group ${groupIndex + 1} of ${groups.length}.`;
+    stage.insertAdjacentHTML('beforeend',`<div class="spotlight-set" role="group" aria-roledescription="slide" aria-label="Product group ${groupIndex + 1} of ${groups.length}" aria-hidden="false">${group.map((p,slot) => `<div class="spotlight-card${p.image ? ' has-photo' : ''}" style="--card-color:${p.bg};--card-delay:${slot * 70}ms"><img src="${productImage(p)}" alt="${escapeHtml(p.name)}" width="480" height="480" draggable="false"><span class="spotlight-name" aria-hidden="true">${escapeHtml(p.name)}</span></div>`).join('')}</div>`);
+    if(manual) status.textContent = group.map(p=>p.name).join(', ')+'. Focus this slideshow to pause.';
     groups[(groupIndex + 1) % groups.length].forEach(p => {const image = new Image();image.src = productImage(p);});
     scheduleRotation();
   }
-
-  productCarousel.querySelectorAll('.spotlight-arrow').forEach(arrow => {
-    arrow.hidden = groups.length < 2;
-    arrow.addEventListener('click',() => showGroup(groupIndex + Number(arrow.dataset.step),true));
-  });
-  indicators.addEventListener('click',event => {
-    const dot = event.target.closest('[data-slide]');
-    if(dot) showGroup(Number(dot.dataset.slide),true);
-  });
-  productCarousel.addEventListener('focusin',event => {keyboardFocus = event.target.matches(':focus-visible');scheduleRotation();});
-  productCarousel.addEventListener('focusout',() => requestAnimationFrame(() => {keyboardFocus = productCarousel.contains(document.activeElement) && document.activeElement.matches(':focus-visible');scheduleRotation();}));
+  productCarousel.addEventListener('focusin',event => {focused=event.target.matches(':focus-visible');scheduleRotation();});
+  productCarousel.addEventListener('focusout',() => requestAnimationFrame(() => {focused=productCarousel.contains(document.activeElement) && document.activeElement.matches(':focus-visible');scheduleRotation();}));
   productCarousel.addEventListener('keydown',event => {
     if(event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
     event.preventDefault();
-    keyboardFocus = true;
     showGroup(groupIndex + (event.key === 'ArrowLeft' ? -1 : 1),true);
-    dots[groupIndex].focus();
   });
   stage.addEventListener('pointerdown',event => {
-    if(event.pointerType === 'touch') touchStart = {x:event.clientX,y:event.clientY};
+    if(event.pointerType === 'touch') {touching=true;touchStart={x:event.clientX,y:event.clientY};scheduleRotation();}
   });
   stage.addEventListener('pointerup',event => {
     if(!touchStart) return;
-    const dx = event.clientX - touchStart.x;
-    const dy = event.clientY - touchStart.y;
-    touchStart = null;
-    if(Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {suppressSlideClick = true;showGroup(groupIndex + (dx < 0 ? 1 : -1),true);}
+    const dx=event.clientX-touchStart.x,dy=event.clientY-touchStart.y;
+    touchStart=null;touching=false;
+    if(Math.abs(dx)>40 && Math.abs(dx)>Math.abs(dy)) showGroup(groupIndex+(dx<0?1:-1),true);
+    else scheduleRotation();
   });
-  stage.addEventListener('click',event=>{if(suppressSlideClick){suppressSlideClick=false;return;}const button=event.target.closest('[data-product]');if(button)openProduct(button.dataset.product);});
-  stage.addEventListener('pointerdown',()=>{suppressSlideClick=false;});
-  stage.addEventListener('pointercancel',() => {touchStart = null;suppressSlideClick=false;});
-  document.addEventListener('visibilitychange',scheduleRotation,{signal:window.__page.signal});
-  window.__page.signal.addEventListener('abort',() => clearInterval(rotationTimer));
+  stage.addEventListener('pointercancel',() => {touchStart=null;touching=false;scheduleRotation();});
+  document.addEventListener('visibilitychange',scheduleRotation,{signal:pageSession.signal});
+  pageSession.signal.addEventListener('abort',() => clearTimeout(rotationTimer),{once:true});
   if('IntersectionObserver' in window) {
     const observer = new IntersectionObserver(entries => {
-      inView = entries[0].isIntersecting && entries[0].intersectionRatio >= .2;
+      inView=entries[0].isIntersecting && entries[0].intersectionRatio >= .1;
       scheduleRotation();
-    },{threshold:[0,.2]});
-    observer.observe(productCarousel);
-  } else inView = true;
+    },{threshold:[0,.1]});
+    observer.observe(stage);
+    pageSession.signal.addEventListener('abort',()=>observer.disconnect(),{once:true});
+  } else inView=true;
   showGroup(0);
 }
+
 
 if(location.hash === '#cart') openBag();
 }
