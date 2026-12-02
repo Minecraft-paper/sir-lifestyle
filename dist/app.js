@@ -1,7 +1,7 @@
-import {loadCatalogue,loadCategoryNames,inventoryCategories,categoryKey,escapeHtml,safeImage} from '/catalogue-data.js?v=polished-photos-1';
+import {loadCatalogue,loadCategoryNames,inventoryCategories,categoryKey,escapeHtml,safeImage} from '/catalogue-data.js?v=security-reliability-1';
 import {categoryIcon} from '/category-icons.js';
 import {cartLimit,cartTotals} from '/cart-model.js';
-import {mountAccountUi,startAccount} from '/account.js';
+import {mountAccountUi,startAccount} from '/account.js?v=security-reliability-1';
 import {showCatalogueError} from '/catalogue-error.js';
 window.__page ??= new AbortController();
 mountAccountUi();

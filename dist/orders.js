@@ -1,7 +1,7 @@
 // My orders: the signed-in customer's own orders, read from the same database as the original shop.
 // Read only. Nothing here places, pays for or changes an order.
-import {loadCatalogue,escapeHtml,safeImage} from '/catalogue-data.js?v=live-inventory-1';
-import {getClient,onAccount,openSignIn} from '/account.js';
+import {loadCatalogue,escapeHtml,safeImage} from '/catalogue-data.js?v=security-reliability-1';
+import {getClient,onAccount,openSignIn} from '/account.js?v=security-reliability-1';
 
 const root = document.querySelector('#orders-root');
 const STEPS = ['Order Placed','Confirmed','Shipped','Delivered'];
@@ -60,7 +60,9 @@ function card(o) {
 
 const message = (title,text,button = '') => {root.innerHTML = `<div class="orders-empty"><img src="/assets/sir-mark.webp" alt="" width="56" height="56"><h2>${title}</h2><p>${text}</p>${button}</div>`;};
 
+let historyVersion=0;
 async function show({ready,session,offline}) {
+  const version=++historyVersion;
   if(!ready) {root.innerHTML = '<p class="orders-loading" role="status">Loading your orders…</p>';return;}
   if(offline) {message('Orders are not available right now','Please check your connection and try again.');return;}
   if(!session) {
@@ -69,15 +71,34 @@ async function show({ready,session,offline}) {
     return;
   }
   root.innerHTML = '<p class="orders-loading" role="status">Loading your orders…</p>';
-  const client = await getClient();
-  const {data,error} = await client.from('orders').select('*').eq('user_id',session.user.id).order('created_at',{ascending:false});
-  if(error) {message('Could not load your orders',escapeHtml(error.message));return;}
-  if(!data.length) {message('No orders yet','When you order from SIR Lifestyle, you can follow it here.','<a class="button primary" href="/catalogue/">Browse the collection</a>');return;}
-  const open = data.filter(o => !CLOSED.includes(o.status)), past = data.filter(o => CLOSED.includes(o.status));
-  const group = (title,list) => list.length ? `<section class="orders-group"><h2>${title} <span>${list.length}</span></h2><ul>${list.map(card).join('')}</ul></section>` : '';
-  root.innerHTML = group('In progress',open) + group('Past orders',past);
+  let client;
+  try{client=await getClient();}catch{if(version===historyVersion)message('Could not load your orders','Please check your connection and try again.');return;}
+  let rows=[];
+  async function nextPage(){
+    const button=root.querySelector('[data-more-orders]');if(button)button.disabled=true;
+    try{
+      const {data,error}=await client.from('orders').select('*').eq('user_id',session.user.id).order('created_at',{ascending:false}).order('id',{ascending:false}).range(rows.length,rows.length+19);
+      if(version!==historyVersion||window.__page.signal.aborted)return;
+      if(error)throw error;
+      rows.push(...data);
+      if(!rows.length){message('No orders yet','When you order from SIR Lifestyle, you can follow it here.','<a class="button primary" href="/catalogue/">Browse the collection</a>');return;}
+      const open=rows.filter(o=>!CLOSED.includes(o.status)),past=rows.filter(o=>CLOSED.includes(o.status));
+      const group=(title,list)=>list.length?`<section class="orders-group"><h2>${title} <span>${list.length}</span></h2><ul>${list.map(card).join('')}</ul></section>`:'';
+      root.innerHTML=group('In progress',open)+group('Past orders',past)+(data.length===20?'<button class="button secondary" data-more-orders>Load older orders</button>':'');
+      root.querySelector('[data-more-orders]')?.addEventListener('click',nextPage);
+    }catch{
+      if(version!==historyVersion||window.__page.signal.aborted)return;
+      if(button){button.disabled=false;button.textContent='Try loading older orders again';}
+      else{message('Could not load your orders','Please check your connection and try again.','<button class="button secondary" data-retry-orders>Try again</button>');root.querySelector('[data-retry-orders]').addEventListener('click',nextPage);}
+    }
+  }
+  await nextPage();
 }
 
 window.__page ??= new AbortController();
-const off = onAccount(show);
+let accountKey;
+const off = onAccount(state=>{
+  const key=JSON.stringify([state.ready,!!state.offline,state.session?.user?.id||null]);
+  if(key!==accountKey){accountKey=key;void show(state);}
+});
 window.__page.signal.addEventListener('abort',off);

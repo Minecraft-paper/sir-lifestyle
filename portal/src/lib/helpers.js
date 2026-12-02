@@ -76,7 +76,8 @@ export const driveStatus = async () => {
 
 // Saves the photo (Google Drive first, backup storage if Drive is not connected) and returns its address
 export const uploadProductImage = async (file) => {
-  if (!file || !file.type.startsWith('image/')) throw new Error('Please choose an image file.');
+  if (!file || !['image/jpeg','image/png','image/webp'].includes(file.type)) throw new Error('Please choose a JPG, PNG or WebP image.');
+  if(file.size>5*1024*1024)throw new Error('Please choose an image smaller than 5 MB.');
   const blob = await compressImage(file);
   const drive = await saveInDrive(blob);
   if (drive) return drive;

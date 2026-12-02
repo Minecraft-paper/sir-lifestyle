@@ -31,7 +31,7 @@ export async function onRequestPost({ request, env }) {
     });
     await mergePaymentDetails(env, order, { method: provider.label, online: true, gateway_payment_id: ref, last_attempt: 'started' });
     return json({ url });
-  } catch (err) {
-    return json({ error: err.message || 'Could not start the payment.' }, 502);
+  } catch {
+    return json({ error: 'Could not start the payment. Please try again or contact the shop.' }, 502);
   }
 }

@@ -1,3 +1,4 @@
+import {fetchWithTimeout,readPages} from './requests.js';
 // Background-polished originals only: staff replacement photos remain authoritative.
 const polishedImages=Object.freeze({"/assets/products/DZiWzMVT1o-.jpg":"/assets/products/polished/DZiWzMVT1o-.webp","/assets/products/DZT5gVJTtD-.jpg":"/assets/products/polished/DZT5gVJTtD-.webp","/assets/products/DZT4Y-LE0Ka.jpg":"/assets/products/polished/DZT4Y-LE0Ka.webp","/assets/products/DZT3rYtE-wS.jpg":"/assets/products/polished/DZT3rYtE-wS.webp","/assets/products/DZT0bt0E-6P.jpg":"/assets/products/polished/DZT0bt0E-6P.webp","/assets/products/DZTzdd9E9up.jpg":"/assets/products/polished/DZTzdd9E9up.webp","/assets/products/DZRc14xzwI5.jpg":"/assets/products/polished/DZRc14xzwI5.webp","/assets/products/DZRbT-GzUm1.jpg":"/assets/products/polished/DZRbT-GzUm1.webp","/assets/products/DZO1zxJTYB1.jpg":"/assets/products/polished/DZO1zxJTYB1.webp","/assets/products/DZO0fQszMeU.jpg":"/assets/products/polished/DZO0fQszMeU.webp","/assets/products/DZN_wUPTx2C.jpg":"/assets/products/polished/DZN_wUPTx2C.webp","/assets/products/DZN_UYtTsVs.jpg":"/assets/products/polished/DZN_UYtTsVs.webp","/assets/products/DZN-xsFTWea.jpg":"/assets/products/polished/DZN-xsFTWea.webp","/assets/products/DZT-bTDT6Sx.jpg":"/assets/products/polished/DZT-bTDT6Sx.webp","/assets/products/DZT-RCUT1B0.jpg":"/assets/products/polished/DZT-RCUT1B0.webp","/assets/products/DZOAUH5TCEC.jpg":"/assets/products/polished/DZOAUH5TCEC.webp"});
 export const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -31,7 +32,7 @@ export function inventoryCategories(products,names=[]){
   return [...categories.values()];
 }
 export async function loadCategoryNames(){
-  const configResponse=await fetch('/public-config.json');
+  const configResponse=await fetchWithTimeout('/public-config.json');
   if(!configResponse.ok)throw new Error('Catalogue configuration unavailable');
   const config=await configResponse.json();
   const response=await fetch(config.supabaseUrl+'/rest/v1/categories?select=name&order=name.asc',{cache:'no-store',headers:{apikey:config.supabaseAnonKey},signal:AbortSignal.timeout(5000)});
@@ -42,12 +43,14 @@ export async function loadCategoryNames(){
 }
 async function fetchCatalogue(){
   const stateRequest=fetch('/api/catalogue/state',{cache:'no-store',signal:AbortSignal.timeout(5000)}).then(async r=>{if(!r.ok)throw new Error('Catalogue state unavailable');return r.json();}).catch(()=>null);
-  const configRequest=fetch('/public-config.json').then(async r=>{if(!r.ok)throw new Error('Could not load catalogue');return r.json();});
+  const configRequest=fetchWithTimeout('/public-config.json').then(async r=>{if(!r.ok)throw new Error('Could not load catalogue');return r.json();});
   const [config,state]=await Promise.all([configRequest,stateRequest]);
-  const response=await fetch(config.supabaseUrl+'/rest/v1/products?select=*&order=created_at.desc',{cache:'no-store',headers:{apikey:config.supabaseAnonKey},signal:AbortSignal.timeout(5000)});
-  if(!response.ok)throw new Error('Current inventory unavailable');
-  const live=await response.json();
-  if(!Array.isArray(live))throw new Error('Invalid inventory');
+  const live=await readPages(async(offset,limit)=>{
+    const params=new URLSearchParams({select:'*',order:'created_at.desc,id.desc',limit:String(limit),offset:String(offset)});
+    const response=await fetchWithTimeout(config.supabaseUrl+'/rest/v1/products?'+params,{cache:'no-store',headers:{apikey:config.supabaseAnonKey}},5000);
+    if(!response.ok)throw new Error('Current inventory unavailable');
+    return response.json();
+  });
   // Saved exports cannot tell us what staff have deleted. Only an explicitly
   // unimported shop may use the initial collection; managed shops use live rows.
   const imported=live.some(sourceCode);
@@ -55,7 +58,7 @@ async function fetchCatalogue(){
   let instagram=[];
   if(!managed||imported){
     try{
-      const response=await fetch('/data/instagram-products.json');
+      const response=await fetchWithTimeout('/data/instagram-products.json');
       if(!response.ok)throw new Error('Could not load initial collection');
       instagram=await response.json();
     }catch(error){if(!managed)throw error;}

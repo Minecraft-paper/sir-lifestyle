@@ -18,6 +18,8 @@ function testSessionStorage() {
 }
 
 export default function App() {
+  // Production builds never mount the browser-only demonstration account.
+  if(import.meta.env.PROD)return <StaffPortal />;
   const [testAvailable, setTestAvailable] = useState(isLocal ? null : false);
   const [testSignedIn, setTestSignedIn] = useState(false);
 

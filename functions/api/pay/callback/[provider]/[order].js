@@ -7,14 +7,15 @@ import { sendPaymentEmail } from '../../../../_lib/notify.js';
 // Address: /api/pay/callback/<bkash|nagad>/<orderId>
 export async function onRequest(context) {
   const { request, env, params } = context;
+  const orderId=typeof params.order==='string'&&/^[A-Za-z0-9_-]{1,100}$/.test(params.order)?params.order:null;
   const site = siteUrl(env, request);
   const back = (state) =>
-    Response.redirect(`${site}/orders?pay=${state}&order=${encodeURIComponent(params.order)}`, 302);
+    Response.redirect(`${site}/orders?pay=${state}&order=${encodeURIComponent(orderId||'')}`, 302);
 
-  const provider = providers[params.provider];
-  if (!provider || !provider.isConfigured(env) || !supabaseReady(env)) return back('failed');
+  const provider = Object.hasOwn(providers,params.provider)?providers[params.provider]:null;
+  if (!orderId || !provider || !provider.isConfigured(env) || !supabaseReady(env)) return back('failed');
 
-  const order = await getOrder(env, params.order);
+  const order = await getOrder(env, orderId);
   if (!order) return back('failed');
   // Only an order whose online payment was started through /api/pay/create, with this same provider,
   // can be updated here. Anyone can open this address, so other orders are never touched or emailed.

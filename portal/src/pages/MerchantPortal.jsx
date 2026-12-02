@@ -25,6 +25,9 @@ const TEAM_GROUPS = [
 
 export default function MerchantPortal({ profile, products, reloadProducts, notify, identity, go, merchantData, testMode = false }) {
   const [orders, setOrders] = useState([]);
+  const [ordersReady,setOrdersReady]=useState(false);
+  const [ordersError,setOrdersError]=useState(false);
+  const [orderPage,setOrderPage]=useState(0);
   const [team, setTeam] = useState([]);
   const [staffEmail, setStaffEmail] = useState('');
   const [adding, setAdding] = useState(false);
@@ -80,9 +83,15 @@ export default function MerchantPortal({ profile, products, reloadProducts, noti
   }, [file]);
 
   async function loadOrders() {
-    const { data } = await merchantData.orders();
-    if (data) setOrders(data);
+    try{
+      const {data,error}=await merchantData.orders();
+      if(error)throw error;
+      if(data)setOrders(data);
+      setOrdersError(false);
+    }catch{setOrdersError(true);}
+    finally{setOrdersReady(true);}
   }
+  useEffect(()=>setOrderPage(0),[orderFilter,orderSearch]);
   async function loadTeam() {
     const { data } = await merchantData.team();
     if (data) setTeam(data);
@@ -314,6 +323,8 @@ export default function MerchantPortal({ profile, products, reloadProducts, noti
   const attention = orders.filter((o) => o.payment_details?.needs_attention);
   const toVerify = orders.filter((o) => o.payment_status !== 'Paid' && o.status !== 'Cancelled' && o.payment_details?.trx_id);
   const lowStock = products.filter((p) => p.stock <= 5);
+  const orderPages=Math.max(1,Math.ceil(listedOrders.length/50));
+  const visibleOrderPage=Math.min(orderPage,orderPages-1);
   const priceNow = Math.max(0, Number(np.price || 0) - Number(np.discount_price || 0));
 
   const refresh = async () => { setRefreshing(true); await loadOrders(); setRefreshing(false); };
@@ -350,6 +361,8 @@ export default function MerchantPortal({ profile, products, reloadProducts, noti
       </div>
 
       {/* tabs */}
+      {!ordersReady&&<p role="status" className="mt-5 text-sm text-muted">Loading current orders…</p>}
+      {ordersError&&<p role="alert" className="mt-5 text-sm text-muted">Orders could not be refreshed. {orders.length?'The last loaded list is shown. ':''}<button className="link" onClick={loadOrders}>Try again</button></p>}
       <div className="sticky top-0 z-30 -mx-4 mt-7 border-b border-line bg-ivory px-2 sm:mx-0 sm:px-0">
         <div className="portal-tabs scroll-x gap-1" role="tablist" aria-label="Portal sections">
           {TABS.map(([id, label, Icon, badge]) => (
@@ -436,7 +449,7 @@ export default function MerchantPortal({ profile, products, reloadProducts, noti
                 </button>
               </div>
             </div>
-            <p className="text-xs text-muted">{plural(listedOrders.length, 'order')} shown. The list updates by itself every 30 seconds.</p>
+            <p className="text-xs text-muted">{plural(listedOrders.length, 'order')}. The list updates by itself every 30 seconds.</p>
 
             {listedOrders.length === 0 ? (
               <div className="panel px-6 py-14 text-center text-sm text-muted">No orders here.</div>
@@ -446,7 +459,7 @@ export default function MerchantPortal({ profile, products, reloadProducts, noti
                   <span>Order</span><span>Customer</span><span>Items</span><span>Total</span><span>Payment</span><span>Status</span>
                 </div>
                 <ul className="divide-y divide-line">
-                  {listedOrders.map((o) => {
+                  {listedOrders.slice(visibleOrderPage*50,(visibleOrderPage+1)*50).map((o) => {
                     const trx = o.payment_details?.gateway_ref || o.payment_details?.trx_id;
                     const s = o.shipping_address || {};
                     return (
@@ -502,6 +515,7 @@ export default function MerchantPortal({ profile, products, reloadProducts, noti
         )}
 
         {/* ====================== PRODUCTS ====================== */}
+        {tab==='orders'&&orderPages>1&&<nav aria-label="Order pages" className="mt-5 flex items-center justify-between gap-3"><button className="btn-line btn-sm" disabled={visibleOrderPage===0} onClick={()=>setOrderPage(visibleOrderPage-1)}>Previous</button><span className="text-sm text-muted">Page {visibleOrderPage+1} of {orderPages}</span><button className="btn-line btn-sm" disabled={visibleOrderPage===orderPages-1} onClick={()=>setOrderPage(visibleOrderPage+1)}>Next</button></nav>}
         {tab === 'products' && (
           <div className="space-y-6">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center">

@@ -1,0 +1,30 @@
+name: Store availability
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: store-availability
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check shop and database health
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --proto '=https' --fail --silent --show-error --max-time 15 --retry 2 --retry-delay 10 https://sir-lifestyle.pages.dev/ --output /dev/null
+          for attempt in $(seq 1 12); do
+            if health=$(curl --proto '=https' --fail --silent --show-error --max-time 10 https://sir-lifestyle.pages.dev/api/health) && printf '%s' "$health" | node -e 'let s="";process.stdin.on("data",x=>s+=x);process.stdin.on("end",()=>{try{if(JSON.parse(s).status!=="ok")process.exit(1)}catch{process.exit(1)}})'; then
+              echo 'Shop and database health passed.'
+              exit 0
+            fi
+            sleep 10
+          done
+          echo 'Shop health did not recover within the check window.'
+          exit 1

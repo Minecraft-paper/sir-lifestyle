@@ -11,6 +11,7 @@ const base = (env) => env.BKASH_BASE_URL.replace(/\/+$/, '');
 
 async function grantToken(env) {
   const res = await fetch(`${base(env)}/tokenized/checkout/token/grant`, {
+    signal: AbortSignal.timeout(8000),
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -27,6 +28,7 @@ async function grantToken(env) {
 
 const call = async (env, token, path, body) => {
   const res = await fetch(`${base(env)}/tokenized/checkout/${path}`, {
+    signal: AbortSignal.timeout(8000),
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',

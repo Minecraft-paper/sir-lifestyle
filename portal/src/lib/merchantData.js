@@ -1,15 +1,27 @@
 import { supabase } from '../supabaseClient';
 import { authHeaders, driveStatus, removeStoredImage, uploadProductImage } from './helpers';
+import {readPages,fetchWithTimeout} from '../../../dist/requests.js';
+
+async function collection(table){
+  try{
+    const data=await readPages(async(offset,size)=>{
+      const result=await supabase.from(table).select('*').order('created_at',{ascending:false}).order('id',{ascending:false}).range(offset,offset+size-1);
+      if(result.error)throw result.error;
+      return result.data;
+    });
+    return {data,error:null};
+  }catch{return {data:null,error:{message:'Could not load the current '+table+'. Please try again.'}};}
+}
 
 export const merchantData = {
-  products: () => supabase.from('products').select('*').order('created_at', { ascending: false }),
-  orders: () => supabase.from('orders').select('*').order('created_at', { ascending: false }),
+  products: () => collection('products'),
+  orders: () => collection('orders'),
   categories: () => supabase.from('categories').select('name').order('name'),
   insertCategories: (rows) => supabase.from('categories').insert(rows),
   deleteCategory: (name) => supabase.rpc('delete_category', { p_name: name }),
   insertProducts: (rows) => supabase.from('products').insert(rows),
   async markCatalogueManaged(){
-    const response=await fetch('/api/catalogue/state',{method:'POST',headers:await authHeaders()});
+    const response=await fetchWithTimeout('/api/catalogue/state',{method:'POST',headers:await authHeaders()});
     if(!response.ok)throw new Error('Products were imported, but catalogue settings could not be saved. Retry the import before deleting listings.');
   },
   updateProduct: (id, changes) => supabase.from('products').update(changes).eq('id', id),

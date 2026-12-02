@@ -1,1 +1,1 @@
-export {onRequest} from '../_lib/security.js';
+export {apiSecurity as onRequest} from '../_lib/api-security.js';

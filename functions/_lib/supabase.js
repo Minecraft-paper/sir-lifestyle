@@ -4,6 +4,7 @@ const base = (env) => env.SUPABASE_URL.replace(/\/+$/, '');
 
 const rest = (env, path, init = {}) =>
   fetch(`${base(env)}/rest/v1/${path}`, {
+    signal: AbortSignal.timeout(8000),
     ...init,
     headers: {
       apikey: env.SUPABASE_SERVICE_ROLE_KEY,
@@ -16,6 +17,7 @@ const rest = (env, path, init = {}) =>
 // Returns the signed-in user for a browser access token, or null
 export async function userFromToken(env, token) {
   const r = await fetch(`${base(env)}/auth/v1/user`, {
+    signal: AbortSignal.timeout(8000),
     headers: { apikey: env.SUPABASE_SERVICE_ROLE_KEY, Authorization: `Bearer ${token}` },
   });
   return r.ok ? r.json() : null;

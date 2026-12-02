@@ -1,3 +1,4 @@
 import { createClient } from '@supabase/supabase-js';
 import config from './public-config.json';
-export const supabase = createClient(config.supabaseUrl, config.supabaseAnonKey);
+import {fetchWithTimeout} from '../../dist/requests.js';
+export const supabase = createClient(config.supabaseUrl, config.supabaseAnonKey, {global:{fetch:fetchWithTimeout}});

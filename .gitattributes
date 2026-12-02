@@ -4,3 +4,6 @@
 *.webp binary
 *.ttf binary
 *.woff2 binary
+# Vendor bundles may contain intentional whitespace inside template literals.
+dist/vendor/supabase.js -whitespace
+dist/merchant-portal/assets/*.js -whitespace

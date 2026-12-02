@@ -1,17 +1,18 @@
 // Customer accounts for the static shop pages: sign in (Google or phone code), the account menu,
 // and the signed-in session that My orders uses. Same Supabase project and sign-in as the merchant portal,
 // so one sign-in works on both. Nothing here creates orders or payments.
-import {escapeHtml} from '/catalogue-data.js';
+import {escapeHtml} from '/catalogue-data.js?v=security-reliability-1';
 import {loadAuthOptions,signInReturnUrl} from '/auth-options.js';
+import {fetchWithTimeout} from '/requests.js';
 
 let clientPromise;
 let configPromise;
-const getConfig=()=>configPromise??=fetch('/public-config.json').then(r=>{if(!r.ok)throw new Error('Could not load settings');return r.json();});
+const getConfig=()=>configPromise??=fetchWithTimeout('/public-config.json').then(r=>{if(!r.ok)throw new Error('Could not load settings');return r.json();}).catch(error=>{configPromise=undefined;throw error;});
 export function getClient() {
   clientPromise ??= Promise.all([
     import('/vendor/supabase.js'),
     getConfig(),
-  ]).then(([{createClient},config]) => createClient(config.supabaseUrl,config.supabaseAnonKey));
+  ]).then(([{createClient},config]) => createClient(config.supabaseUrl,config.supabaseAnonKey,{global:{fetch:fetchWithTimeout}})).catch(error=>{clientPromise=undefined;throw error;});
   return clientPromise;
 }
 
@@ -44,7 +45,7 @@ export async function startAccount() {
   try {
     const client = await getClient();
     const {data:{session}} = await client.auth.getSession();
-    publish({ready:true,session,role:await loadRole(client,session)});
+    publish({ready:true,session,role:await loadRole(client,session),offline:false});
     client.auth.onAuthStateChange((_event,next) => {
       if(next?.user?.id === state.session?.user?.id) {publish({session:next});return;}
       publish({session:next,role:null});
@@ -53,6 +54,7 @@ export async function startAccount() {
       if(next) setTimeout(()=>loadRole(client,next).then(role=>{if(state.session?.user?.id===next.user.id)publish({role});}).catch(()=>{}),0);
     });
   } catch {
+    started=false;
     publish({ready:true,session:null,role:null,offline:true});
   }
 }
@@ -146,6 +148,7 @@ export async function openSignIn() {
   else if(!dialog.isConnected) document.body.append(dialog);
   render('loading');
   dialog.showModal();
+  if(!started)void startAccount();
   try {authOptions=await loadAuthOptions(await getConfig());if(dialog.open)render('phone',pendingPhone);}
   catch {if(dialog.open)render('unavailable');}
 }
