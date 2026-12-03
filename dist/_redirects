@@ -1,1 +1,3 @@
 /merchant-portal /merchant-portal/ 301
+# Keep Google's verification filename without the automatic HTML redirect.
+/googlefaa93d48e788e6ff.html /googlefaa93d48e788e6ff 200
