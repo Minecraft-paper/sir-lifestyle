@@ -3,7 +3,7 @@
   position: relative;
   isolation: isolate;
   color: #f8f6f0;
-  background: #191916;
+  background: #191916 url('/assets/hero-charcoal-fabric.webp') center / cover no-repeat;
   border-bottom: 0;
   overflow: hidden;
 }
