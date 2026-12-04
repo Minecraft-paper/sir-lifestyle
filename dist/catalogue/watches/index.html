@@ -36,9 +36,9 @@
   <link rel="stylesheet" href="/header.css?v=3">
   <link rel="stylesheet" href="/sections.css?v=inventory-categories-1">
   <script type="module" src="/motion.js?v=bangladesh-1"></script>
-  <script type="module" src="/app.js?v=catalogue-sections-1"></script>
+  <script type="module" src="/app.js?v=compact-categories-1"></script>
   <link rel="stylesheet" href="/renovation.css?v=steady-nav-1">
-  <link rel="stylesheet" href="/catalogue-browse.css">
+  <link rel="stylesheet" href="/catalogue-browse.css?v=2">
 </head>
 <body class="catalogue-page">
   <div id="intro" aria-label="SIR Lifestyle opening">
@@ -66,7 +66,7 @@
   </header>
   <main id="main" class="catalogue-main" tabindex="-1"><nav class="container breadcrumb" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><a href="/catalogue/">Catalogue</a><span aria-hidden="true">/</span><span aria-current="page">Watches</span></nav><section class="container shop" id="shop" aria-labelledby="shop-title">
       <div class="section-heading"><div><h1 id="shop-title" class="collection-title">Watches</h1></div></div>
-      <div class="collection-toolbar"><div class="filters" aria-label="Filter products by category"><button class="filter active" data-filter="all" aria-pressed="true">All products</button></div><p id="results-count" aria-live="polite">Loading products…</p></div>
+      <div class="collection-toolbar"><div class="filters" role="group" aria-label="Catalogue categories"><button class="filter active" data-filter="all" aria-pressed="true">All products</button></div><p id="results-count" aria-live="polite">Loading products…</p></div>
       <div class="catalogue-tools"><button class="tools-filter" type="button" id="open-filters" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filters<b></b></button><label class="sort-label">Sort by<select id="product-sort"><option value="featured">Featured</option><option value="price-low">Price: low to high</option><option value="newest">Newest</option><option value="price-high">Price: high to low</option></select></label><div class="filter-tags" id="filter-tags"></div><label class="per-page">Show<select id="per-page" aria-label="Products per page"><option value="12">12</option><option value="24">24</option><option value="48">48</option></select></label><div class="view-toggle" role="group" aria-label="Layout"><button type="button" data-view="grid" aria-label="Grid view" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></svg></button><button type="button" data-view="list" aria-label="List view" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg></button></div></div>
       <div class="product-grid" id="product-grid" aria-busy="true"><div class="product-skeleton" aria-hidden="true"><span></span><i></i><i></i><i></i></div><div class="product-skeleton" aria-hidden="true"><span></span><i></i><i></i><i></i></div><div class="product-skeleton" aria-hidden="true"><span></span><i></i><i></i><i></i></div><div class="product-skeleton" aria-hidden="true"><span></span><i></i><i></i><i></i></div><div class="product-skeleton" aria-hidden="true"><span></span><i></i><i></i><i></i></div><div class="product-skeleton" aria-hidden="true"><span></span><i></i><i></i><i></i></div><div class="product-skeleton" aria-hidden="true"><span></span><i></i><i></i><i></i></div><div class="product-skeleton" aria-hidden="true"><span></span><i></i><i></i><i></i></div></div>
       <nav class="pager" id="pager" aria-label="Pages"></nav>

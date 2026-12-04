@@ -1,7 +1,7 @@
 import {loadCatalogue,loadCategoryDetails,inventoryCategories,homepageCategoryNames,categoryKey,escapeHtml,safeImage} from '/catalogue-data.js?v=category-covers-1';
 import {cartLimit,cartTotals} from '/cart-model.js';
 import {mountAccountUi,startAccount} from '/account.js?v=category-covers-1';
-import {showCatalogueError} from '/catalogue-error.js';
+import {showCatalogueError} from '/catalogue-error.js?v=compact-categories-1';
 import {cataloguePath,cataloguePageForPath,categoryMatchesPage,catalogueUrl,categoryHref,technologyPage,dronesPage} from '/catalogue-routes.js';
 window.__page ??= new AbortController();
 export const prepareShop=()=>Promise.all([loadCatalogue(),loadCategoryDetails().catch(()=>[])]);
@@ -227,7 +227,14 @@ function setFilter(category) {
     button.classList.toggle('active',selected);
     button.setAttribute('aria-pressed',String(selected));
   });
-  const selectedFilter = filterBox?.querySelector('[aria-pressed="true"]');
+  const selectedHref = categoryHref(category);
+  for(const link of filterBox?.querySelectorAll('a.filter') || []) {
+    const selected = link.getAttribute('href') === selectedHref;
+    link.classList.toggle('active', selected);
+    if(selected) link.setAttribute('aria-current', 'true');
+    else link.removeAttribute('aria-current');
+  }
+  const selectedFilter = filterBox?.querySelector('[aria-pressed="true"], [aria-current="true"]');
   if (selectedFilter && filterBox.scrollWidth > filterBox.clientWidth) {
     const strip = filterBox.getBoundingClientRect();
     const button = selectedFilter.getBoundingClientRect();
@@ -311,12 +318,18 @@ const navigationCategories = categories.some(c => categoryKey(c) === 'technology
 const categoryLinks=navigationCategories.map(c=>`<a href="${escapeHtml(categoryHref(c))}">${escapeHtml(c)}</a>`).join('');
 const filterBox=document.querySelector('.filters');
 if(filterBox) {
+  const shortcuts = [...filterBox.querySelectorAll('a.filter')];
   const filters = [['all',cataloguePage ? 'All listings' : 'All products']];
   if(hasBestSellers) filters.push(['__best','Best sellers']);
-  const inlineCategories = cataloguePage ? filterCategories : filterCategories.filter(c => c === activeFilter || categoryHref(c).startsWith(cataloguePath + '?'));
+  const inlineCategories = cataloguePage ? filterCategories : filterCategories.filter(c => {
+    const href = categoryHref(c);
+    return (c === activeFilter || href.startsWith(cataloguePath + '?'))
+      && !shortcuts.some(link => link.getAttribute('href') === href);
+  });
   filters.push(...inlineCategories.map(c => [c,c]));
   filterBox.hidden = Boolean(cataloguePage) && filters.length === 1;
   filterBox.innerHTML = filters.map(([key,label])=>`<button class="filter" data-filter="${escapeHtml(key)}" aria-pressed="false">${escapeHtml(label)}</button>`).join('');
+  filterBox.firstElementChild.after(...shortcuts);
 }
 document.querySelectorAll('[aria-label="Footer categories"]').forEach(n=>n.innerHTML='<h2>Shop categories</h2>'+categoryLinks);
 document.querySelector('#mobile-nav').innerHTML='<a href="/catalogue/">All products</a>'+categoryLinks+'<a href="/orders/">My orders</a><a href="/merchant-portal/">Merchant portal</a>';

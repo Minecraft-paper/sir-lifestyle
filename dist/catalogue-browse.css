@@ -1,53 +1,37 @@
 .catalogue-departments {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  max-width: 720px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
   margin-bottom: 16px;
 }
 
 .catalogue-departments a {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  min-height: 68px;
-  padding: 12px 18px;
+  min-height: 44px;
+  padding: 8px 14px;
   border: 1px solid var(--line);
   border-radius: 8px;
   background: #eeefe7;
   color: var(--ink);
-  font: 500 clamp(23px, 2.6vw, 32px)/1.2 Cormorant, Georgia, serif;
-}
-
-.catalogue-departments a span {
-  font: 600 16px/1 Instrument, sans-serif;
-  color: #745a2c;
+  font: 600 14px/1.3 Instrument, sans-serif;
 }
 
 .catalogue-departments a:hover,
 .catalogue-departments a:focus-visible { border-color: #9a7328; }
 
-.catalogue-departments--sub { display: flex; flex-wrap: wrap; gap: 8px; }
-.catalogue-departments--sub a {
-  min-height: 44px;
-  padding: 8px 14px;
-  font: 600 14px/1.3 Instrument, sans-serif;
-}
 .catalogue-departments a[aria-current="page"] {
   background: var(--green);
   border-color: var(--green);
   color: #fff;
 }
 
+.catalogue-page .filters a.filter {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+}
+
 .catalogue-page .filters[hidden],
 .catalogue-page .collection-toolbar[hidden],
 .catalogue-page .catalogue-tools[hidden] { display: none; }
-
-@media (max-width: 700px) {
-  .catalogue-departments { gap: 8px; }
-  .catalogue-departments:not(.catalogue-departments--sub) a {
-    min-height: 56px;
-    padding-inline: 12px;
-  }
-}

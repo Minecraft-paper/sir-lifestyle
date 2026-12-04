@@ -11,11 +11,14 @@ await fs.writeFile(new URL('_headers',root),`# Immutable bundled fonts.\n/assets
 // Category photos, counts and navigation come from current inventory at runtime.
 // A saved product export is never authoritative for the initial page shell.
 const links='';
+const allProducts = '<button class="filter active" data-filter="all" aria-pressed="true">All products</button>';
+const catalogueShortcuts = cataloguePages.filter(page => !page.parent)
+  .map(page => `<a class="filter" href="${page.path}">${escapeHtml(page.title)}</a>`).join('');
 for(const name of ['index.html','catalogue/index.html','checkout/index.html','orders/index.html']){
   const file=new URL(name,root);let html=await fs.readFile(file,'utf8');
   html=html.replace(/(<nav id="mobile-nav"[^>]*>)[\s\S]*?<\/nav>/,'$1<a href="/catalogue/">All products</a>'+links+'<a href="/orders/">My orders</a><a href="/merchant-portal/">Merchant portal</a></nav>');
   html=html.replace(/<nav aria-label="Footer categories">[\s\S]*?<\/nav>/,'<nav aria-label="Footer categories"><h2>Shop categories</h2>'+links+'</nav>');
-  html=html.replace(/<div class="filters"[^>]*>[\s\S]*?<\/div>/,'<div class="filters" aria-label="Filter products by category"><button class="filter active" data-filter="all" aria-pressed="true">All products</button></div>');
+  html=html.replace(/(<div class="filters"[^>]*>)[\s\S]*?<\/div>/,'$1'+allProducts+(name==='catalogue/index.html'?catalogueShortcuts:'')+'</div>');
   html=html.replace(/(<p id="results-count"[^>]*>)[^<]*<\/p>/,'$1Loading products…</p>');
   html=html.replace(/<div class="category-grid"[^>]*>[\s\S]*?<\/div>/,'<div class="category-grid" aria-busy="true"><p role="status">Loading categories…</p></div>');
   html=html.replace(/<button class="hero-feature(?: [^"]*)?"[\s\S]*?<\/button>/,'<button class="hero-feature" type="button" aria-busy="true" disabled aria-label="Loading featured product"></button>');
@@ -30,9 +33,9 @@ for (const page of cataloguePages) {
   const parent = page.parent ? `<a href="${page.parent.path}">${escapeHtml(page.parent.title)}</a>${separator}` : '';
   const trail = `<a href="/">Home</a>${separator}<a href="/catalogue/">Catalogue</a>${separator}${parent}<span aria-current="page">${title}</span>`;
   const departments = technologyPages.includes(page)
-    ? '<nav class="catalogue-departments catalogue-departments--sub" aria-label="Technology categories">'
+    ? '      <nav class="catalogue-departments" aria-label="Technology categories">'
       + technologyPages.map(link => `<a href="${link.path}"${link === page ? ' aria-current="page"' : ''}>${link.parent ? 'Drones' : 'All technology'}</a>`).join('')
-      + '</nav>'
+      + '</nav>\n'
     : '';
   const html = catalogue
     .replaceAll('Catalogue | SIR Lifestyle Bangladesh', `${title} | SIR Lifestyle Bangladesh`)
@@ -41,7 +44,8 @@ for (const page of cataloguePages) {
     .replace(/(<nav class="container breadcrumb"[^>]*>)[\s\S]*?<\/nav>/, `$1${trail}</nav>`)
     .replace(/(<h1 id="shop-title"[^>]*>)[^<]*<\/h1>/, `$1${title}</h1>`)
     .replace(/<p class="catalogue-intro">[^<]*<\/p>/, '')
-    .replace(/^[ \t]*<nav class="catalogue-departments"[^>]*>[\s\S]*?<\/nav>\r?\n/m, departments ? '      ' + departments + '\n' : '');
+    .replace(catalogueShortcuts, '')
+    .replace('      <div class="collection-toolbar">', departments + '      <div class="collection-toolbar">');
   const directory = new URL(page.path.slice(1),root);
   await fs.mkdir(directory,{recursive:true});
   await fs.writeFile(new URL('index.html',directory),html);

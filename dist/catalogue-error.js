@@ -3,7 +3,7 @@ export function showCatalogueError(){
   document.querySelector('.hero-feature')?.remove();
   document.querySelector('.product-carousel')?.remove();
   document.querySelector('#no-results')?.setAttribute('hidden','');
-  document.querySelector('.filters')?.replaceChildren();
+  document.querySelectorAll('.filters button').forEach(button=>button.remove());
   const count=document.querySelector('#results-count');
   if(count)count.textContent='Inventory temporarily unavailable';
   for(const target of document.querySelectorAll('.category-grid, #new-grid, #product-grid, #checkout-root')){
