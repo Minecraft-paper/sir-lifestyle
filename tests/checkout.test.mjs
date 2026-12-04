@@ -25,6 +25,9 @@ test('invalid cart quantities and missing products cannot inflate a checkout tot
   }
   assert.equal(checkoutLines(products, {missing:1}).subtotal, 0);
   assert.equal(money(5000.5), '৳ 5,000.50');
+  assert.equal(money(0.49), '৳ 0.49');
+  assert.equal(money(0.01), '৳ 0.01');
+  assert.equal(money(9999999999.99), '৳ 9,999,999,999.99');
 });
 
 test('Bangladesh delivery details accept local and international phone formats', () => {

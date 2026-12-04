@@ -27,6 +27,14 @@ test('portal edits replace imported rows and deletion does not resurrect them',(
   const result=mergeCatalogue(listings,[...existing,row]);assert.equal(result.length,2);assert.equal(result.find(p=>p.id===listings[0].id).price,5500);assert.equal(result.find(p=>p.id===listings[0].id).name,'Updated watch');assert.ok(!result.some(p=>p.id===listings[1].id));
 });
 test('unpriced imports stay on request until a real price is entered',()=>{const p=normalizeProduct({id:88,title:'Watch',price:0,stock:0,description:'Instagram: '+listings[0].sourceUrl});assert.equal(p.price,null);assert.equal(p.priceOnRequest,true);});
+test('all nonpositive selling prices need confirmation regardless of listing source',()=>{
+  for(const row of [{price:0,discount_price:0},{price:5000,discount_price:5000}]){
+    const p=normalizeProduct({id:89,title:'Watch',stock:1,...row});
+    assert.equal(p.price,null);assert.equal(p.priceOnRequest,true);assert.equal(p.discount,0);assert.equal(p.originalPrice,null);
+  }
+  assert.equal(normalizeProduct({id:90,title:'Watch',price:0.49,stock:1}).price,0.49);
+  assert.equal(normalizeProduct({id:91,title:'Watch',price:4750.25,discount_price:0.01,stock:1}).price,4750.24);
+});
 
 test('polished originals resolve to deployable WebP photos without changing prices or stock',async()=>{
   const edited=listings.filter(p=>p.category!=='Perfumes'&&!p.image.endsWith('.png'));

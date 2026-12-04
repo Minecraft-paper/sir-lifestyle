@@ -1,12 +1,12 @@
 // My orders: the signed-in customer's own orders, read from the same database as the original shop.
 // Read only. Nothing here places, pays for or changes an order.
-import {loadCatalogue,escapeHtml,safeImage} from '/catalogue-data.js?v=category-covers-1';
+import {loadCatalogue,escapeHtml,safeImage} from '/catalogue-data.js?v=watch-fixes-1';
 import {getClient,onAccount,openSignIn} from '/account.js?v=category-covers-1';
+import {money} from '/checkout-model.js?v=security-1';
 
 const root = document.querySelector('#orders-root');
 const STEPS = ['Order Placed','Confirmed','Shipped','Delivered'];
 const CLOSED = ['Delivered','Cancelled'];
-const money = n => '৳ ' + new Intl.NumberFormat('en-BD',{maximumFractionDigits:0}).format(Number(n || 0));
 const when = d => {try {return new Date(d).toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'});} catch {return '';}};
 const plural = (n,one,many = one + 's') => `${n} ${n === 1 ? one : many}`;
 let products = [];

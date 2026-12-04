@@ -1,5 +1,6 @@
-import {loadCatalogue,loadCategoryDetails,inventoryCategories,homepageCategoryNames,categoryKey,escapeHtml,safeImage} from '/catalogue-data.js?v=category-covers-1';
+import {loadCatalogue,loadCategoryDetails,inventoryCategories,homepageCategoryNames,categoryKey,escapeHtml,safeImage} from '/catalogue-data.js?v=watch-fixes-1';
 import {cartLimit,cartTotals} from '/cart-model.js';
+import {money as formatMoney} from '/checkout-model.js?v=security-1';
 import {mountAccountUi,startAccount} from '/account.js?v=category-covers-1';
 import {showCatalogueError} from '/catalogue-error.js?v=compact-categories-1';
 import {cataloguePath,cataloguePageForPath,categoryMatchesPage,catalogueUrl,categoryHref,technologyPage,dronesPage} from '/catalogue-routes.js';
@@ -18,10 +19,16 @@ const categories = inventoryCategories(products,categoryRows.map(row=>row.name))
 const categoryCovers=new Map(categoryRows.map(row=>[categoryKey(row.name),row.coverImage]));
 if(pageSession.signal.aborted)return;
 window.__hideIntro?.(); // the loading screen lifts once the products are in
-const productImage = product => escapeHtml(safeImage(product.image));
+const photoFallback='/assets/product-photo-unavailable.svg';
+const productImage = product => {const src=safeImage(product.image);return escapeHtml(src==='/assets/sir-mark.webp'?photoFallback:src);};
+document.addEventListener('error',event=>{
+  const image=event.target;
+  if(!(image instanceof HTMLImageElement)||!image.matches('.catalog-photo,.hero-feature img,.spotlight-card img')||image.getAttribute('src')===photoFallback)return;
+  image.alt='Photo unavailable';image.src=photoFallback;
+},{capture:true,signal:pageSession.signal});
 const productImageClass = product => product.image ? `catalog-photo${product.imageFit === 'contain' ? ' catalog-artwork' : ''}` : '';
 const categoryLabel = category => category === 'Computer peripherals' ? 'Computer accessories' : category;
-const money = value => value == null ? 'Ask for price' : '৳ ' + new Intl.NumberFormat('en-BD',{maximumFractionDigits:0}).format(value);
+const money = value => value == null ? 'Ask for price' : formatMoney(value);
 const byId = id => products.find(p => p.id === id);
 const grid = document.querySelector('#product-grid');
 const searchInput = document.querySelector('#product-search');
@@ -248,6 +255,8 @@ function openProduct(id) {
   const p = byId(id);
   if(!p) return;
   const description = p.description.split('\n').filter(line => !p.features.includes(line.trim())).join('\n').trim();
+  const preview=Array.from(description).slice(0,160).join('').replace(/\s+\S*$/,'');
+  const descriptionHtml=description.length>240?`<details class="detail-description detail-description-more"><summary><span class="detail-preview">${escapeHtml(preview)}…</span><span class="detail-read-more">Read full description</span><span class="detail-read-less">Show less</span></summary><p>${escapeHtml(description)}</p></details>`:`<p class="detail-description">${escapeHtml(description)}</p>`;
   const priced = p.price != null;
   const saving = priced && p.originalPrice > p.price ? p.originalPrice - p.price : 0;
   const availability = !priced ? 'Price & availability on request' : p.stock > 0 ? 'In stock' : 'Sold out';
@@ -265,10 +274,11 @@ function openProduct(id) {
   detailDialog.dataset.watchScene=String(watchScene);
   detailDialog.dataset.photograph=String(!cutout);
   detailDialog.dataset.priced=String(priced);
+  detailDialog.dataset.longTitle=String(Array.from(p.name).length>80);
   document.querySelector('#product-detail').innerHTML = `
     ${watchScene?'<div class="detail-scene"><a class="detail-brand" href="/" aria-label="SIR Lifestyle home">SIR Lifestyle</a><div class="detail-scene-type" aria-hidden="true"><span>Time.</span><span>Defined.</span></div>':''}
     <div class="detail-layout"><div class="detail-art" style="--product-bg:${p.bg}"><img src="${productImage(p)}" class="${productImageClass(p)}" alt="${escapeHtml(p.name)} in ${escapeHtml(p.finish)}"></div>
-    <div class="detail-copy"><span class="eyebrow">${escapeHtml(categoryLabel(p.category))}</span><h2 id="detail-title" tabindex="-1">${escapeHtml(p.name)}</h2><div class="detail-price-row"><p class="detail-price">${money(p.price)}</p>${saving ? `<s class="detail-original">${money(p.originalPrice)}</s><span class="detail-saving">Save ${money(saving)}</span>` : ''}</div><p class="detail-stock${!priced?' is-unconfirmed':p.stock>0?'':' is-sold-out'}">${availability}</p><p class="detail-description">${escapeHtml(description)}</p><div class="product-finish"><span class="swatch" style="--swatch:${p.swatch}"></span>${escapeHtml(p.finish)}</div><ul class="detail-features">${p.features.map(feature => `<li>${escapeHtml(feature)}</li>`).join('')}</ul><div class="detail-fulfilment"><p><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h11v11H3zM14 10h4l3 4v3h-7M6 17a2 2 0 1 0 4 0M16 17a2 2 0 1 0 4 0"/></svg><span>Cash on Delivery for confirmed orders</span></p><a href="${instagram}" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/></svg><span>${priced?'Ask about this product':'Confirm price on Instagram'}</span></a></div></div></div>
+    <div class="detail-copy"><span class="eyebrow">${escapeHtml(categoryLabel(p.category))}</span><h2 id="detail-title" tabindex="-1">${escapeHtml(p.name)}</h2><div class="detail-price-row"><p class="detail-price">${money(p.price)}</p>${saving ? `<s class="detail-original">${money(p.originalPrice)}</s><span class="detail-saving">Save ${money(saving)}</span>` : ''}</div><p class="detail-stock${!priced?' is-unconfirmed':p.stock>0?'':' is-sold-out'}">${availability}</p>${descriptionHtml}<div class="product-finish"><span class="swatch" style="--swatch:${p.swatch}"></span>${escapeHtml(p.finish)}</div><ul class="detail-features">${p.features.map(feature => `<li>${escapeHtml(feature)}</li>`).join('')}</ul><div class="detail-fulfilment"><p><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h11v11H3zM14 10h4l3 4v3h-7M6 17a2 2 0 1 0 4 0M16 17a2 2 0 1 0 4 0"/></svg><span>Cash on Delivery for confirmed orders</span></p><a href="${instagram}" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/></svg><span>${priced?'Ask about this product':'Confirm price on Instagram'}</span></a></div></div></div>
     <div class="detail-actions">${watchScene?`<a class="detail-enquire" href="${instagram}" target="_blank" rel="noopener noreferrer" aria-label="Ask about ${escapeHtml(p.name)} on Instagram (opens in a new tab)">${priced?'Ask a question':'Ask for price'}<span aria-hidden="true">↗</span></a>`:''}<button class="button primary" data-add="${escapeHtml(p.id)}" ${cartLimit(p)===0?'disabled':''}>${cartLimit(p)===0?'Sold out':`Add to cart${priced?`<span class="detail-add-price"> · ${money(p.price)}</span>`:''}`}</button>${watchScene?`<p class="detail-purchase-note" data-availability="${availability}" role="status">${availability}</p>`:''}</div>
     ${watchScene?`</div>${related.length?`<section class="detail-more" aria-labelledby="detail-more-title"><div class="detail-more-heading"><h2 id="detail-more-title">More watches.</h2><a href="/catalogue/watches/">View all watches <span aria-hidden="true">↗</span></a></div><div class="product-grid detail-product-grid">${related.map(cardHtml).join('')}</div><p class="detail-more-note" role="status"></p></section>`:''}`:''}`;
   if(watchScene){

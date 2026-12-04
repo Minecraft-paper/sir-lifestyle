@@ -1,4 +1,4 @@
-import {loadCatalogue, escapeHtml, safeImage} from '/catalogue-data.js?v=category-covers-1';
+import {loadCatalogue, escapeHtml, safeImage} from '/catalogue-data.js?v=watch-fixes-1';
 import {getClient, onAccount, openSignIn} from '/account.js?v=category-covers-1';
 import {BAG_KEY, checkoutLines, money, normalizeDelivery, deliveryError, CASH, cashOrderRequest, checkoutAttemptKey, clearCheckoutAttempt, bagWithout, orderingClosed} from '/checkout-model.js?v=security-1';
 import {showCatalogueError} from '/catalogue-error.js';
