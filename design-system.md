@@ -23,6 +23,15 @@ The supplied SIR Fashion phone screenshot sets the product-sheet direction: a la
 
 Phone navigation uses a compact crest/wordmark row with Search, Account and Cart icons, then equal Home and Catalogue tabs. Search expands on demand. The bottom dock is removed. Header controls and sheet actions stay at least 44px, with safe-area padding and dynamic viewport sizing. Online payment availability is unchanged.
 
+### Desktop product reference — December 2026
+
+- User and task: desktop shoppers inspect a clicked watch at a primary viewport of 1440×900; retain the existing phone bottom sheet and all non-watch detail views.
+- Main subject and action: one oversized live watch photograph, with price enquiry and Add to cart grouped beneath the product information. Up to three distinct watches from live inventory form a secondary stepped group.
+- Baseline and change: keep the native accessible dialog, close/Escape behavior, live stock and cart model; the supplied HTML replaces the desktop two-column card with a full-screen product scene.
+- Direction: a warm brown showroom with a curved paper floor, large quiet display words and clear product information that never overlaps the main image.
+- Type, colour and assets: existing Cormorant and Instrument Sans; brown, cream and ink from the supplied reference. Reuse actual inventory cutouts and photographs; add no product claims, mock cart, embedded prototype scripts or invented prices.
+- Motion and states: CSS transform/opacity feedback only, reduced-motion support, true sold-out/price-on-request states, saved cart feedback and related-product switches in the same dialog. Opaque photos keep a contained photo treatment.
+
 ## Historical notes (retained for context)
 
 Reference: https://sir-fashion.pages.dev/

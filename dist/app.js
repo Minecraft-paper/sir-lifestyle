@@ -252,8 +252,23 @@ function openProduct(id) {
   const saving = priced && p.originalPrice > p.price ? p.originalPrice - p.price : 0;
   const availability = !priced ? 'Price & availability on request' : p.stock > 0 ? 'In stock' : 'Sold out';
   const instagram = escapeHtml(p.sourceUrl || 'https://www.instagram.com/sirlifestyle.bd/');
-  document.querySelector('#product-detail').innerHTML = `<div class="detail-layout"><div class="detail-art" style="--product-bg:${p.bg}"><img src="${productImage(p)}" class="${productImageClass(p)}" alt="${escapeHtml(p.name)} in ${escapeHtml(p.finish)}"></div><div class="detail-copy"><span class="eyebrow">${escapeHtml(categoryLabel(p.category))}</span><h2 id="detail-title">${escapeHtml(p.name)}</h2><div class="detail-price-row"><p class="detail-price">${money(p.price)}</p>${saving ? `<s class="detail-original">${money(p.originalPrice)}</s><span class="detail-saving">Save ${money(saving)}</span>` : ''}</div><p class="detail-stock${!priced?' is-unconfirmed':p.stock>0?'':' is-sold-out'}">${availability}</p><p class="detail-description">${escapeHtml(description)}</p><div class="product-finish"><span class="swatch" style="--swatch:${p.swatch}"></span>${escapeHtml(p.finish)}</div><ul class="detail-features">${p.features.map(feature => `<li>${escapeHtml(feature)}</li>`).join('')}</ul><div class="detail-fulfilment"><p><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h11v11H3zM14 10h4l3 4v3h-7M6 17a2 2 0 1 0 4 0M16 17a2 2 0 1 0 4 0"/></svg><span>Cash on Delivery for confirmed orders</span></p><a href="${instagram}" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/></svg><span>${priced?'Ask about this product':'Confirm price on Instagram'}</span></a></div></div></div><div class="detail-actions"><button class="button primary" data-add="${escapeHtml(p.id)}" ${cartLimit(p)===0?'disabled':''}>${cartLimit(p)===0?'Sold out':`Add to cart${priced?' · '+money(p.price):''}`}</button></div>`;
-  detailDialog.showModal();
+  const watchPage=cataloguePageForPath('/catalogue/watches/');
+  const watchScene=Boolean(watchPage&&categoryMatchesPage(p.category,watchPage));
+  const photo=safeImage(p.image);
+  const cutout=photo==='/assets/products/brown-dial-watch.webp'||(photo.startsWith('/assets/products/polished/')&&categoryKey(p.category)!=='footwear');
+  const related=watchScene?products.filter(other=>other.id!==p.id&&categoryMatchesPage(other.category,watchPage)).slice(0,3):[];
+  detailDialog.dataset.watchScene=String(watchScene);
+  detailDialog.dataset.photograph=String(!cutout);
+  detailDialog.dataset.priced=String(priced);
+  document.querySelector('#product-detail').innerHTML = `
+    ${watchScene?'<span class="detail-brand" aria-hidden="true">SIR Lifestyle</span><div class="detail-scene-type" aria-hidden="true"><span>Time.</span><span>Defined.</span></div>':''}
+    <div class="detail-layout"><div class="detail-art" style="--product-bg:${p.bg}"><img src="${productImage(p)}" class="${productImageClass(p)}" alt="${escapeHtml(p.name)} in ${escapeHtml(p.finish)}"></div>
+    <div class="detail-copy"><span class="eyebrow">${escapeHtml(categoryLabel(p.category))}</span><h2 id="detail-title" tabindex="-1">${escapeHtml(p.name)}</h2><div class="detail-price-row"><p class="detail-price">${money(p.price)}</p>${saving ? `<s class="detail-original">${money(p.originalPrice)}</s><span class="detail-saving">Save ${money(saving)}</span>` : ''}</div><p class="detail-stock${!priced?' is-unconfirmed':p.stock>0?'':' is-sold-out'}">${availability}</p><p class="detail-description">${escapeHtml(description)}</p><div class="product-finish"><span class="swatch" style="--swatch:${p.swatch}"></span>${escapeHtml(p.finish)}</div><ul class="detail-features">${p.features.map(feature => `<li>${escapeHtml(feature)}</li>`).join('')}</ul><div class="detail-fulfilment"><p><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h11v11H3zM14 10h4l3 4v3h-7M6 17a2 2 0 1 0 4 0M16 17a2 2 0 1 0 4 0"/></svg><span>Cash on Delivery for confirmed orders</span></p><a href="${instagram}" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/></svg><span>${priced?'Ask about this product':'Confirm price on Instagram'}</span></a></div></div></div>
+    <div class="detail-actions">${watchScene?`<a class="detail-enquire" href="${instagram}" target="_blank" rel="noopener noreferrer" aria-label="Ask about ${escapeHtml(p.name)} on Instagram (opens in a new tab)">${priced?'Ask a question':'Ask for price'}<span aria-hidden="true">↗</span></a>`:''}<button class="button primary" data-add="${escapeHtml(p.id)}" ${cartLimit(p)===0?'disabled':''}>${cartLimit(p)===0?'Sold out':`Add to cart${priced?`<span class="detail-add-price"> · ${money(p.price)}</span>`:''}`}</button>${watchScene?`<p class="detail-purchase-note" data-availability="${availability}" role="status">${availability}</p>`:''}</div>
+    ${related.length?`<aside class="detail-recommendations" aria-labelledby="detail-explore-title"><h3 id="detail-explore-title">Explore SIR watches</h3><div class="detail-steps">${related.map(other=>`<button type="button" class="detail-step" data-product="${escapeHtml(other.id)}" aria-label="View ${escapeHtml(other.name)}"><img src="${productImage(other)}" alt="" loading="lazy" width="240" height="280"></button>`).join('')}</div></aside>`:''}`;
+  detailDialog.scrollTop=0;
+  if(detailDialog.open)document.querySelector('#detail-title').focus({preventScroll:true});
+  else detailDialog.showModal();
 }
 
 function saveBag() {
@@ -277,6 +292,8 @@ function addToBag(id) {
   bag[id] = (bag[id] || 0)+1;
   const saved = saveBag();
   notify(`${byId(id).name} added to your cart${saved ? '' : ' — available this session'}`);
+  const purchaseNote=detailDialog.open&&detailDialog.querySelector('.detail-purchase-note');
+  if(purchaseNote)purchaseNote.textContent=saved?`${purchaseNote.dataset.availability} · Added to cart.`:'Added for this visit only. Your browser could not save the cart.';
   const addButton = detailDialog.open ? detailDialog.querySelector(`[data-add="${CSS.escape(id)}"]`) : grid?.querySelector(`[data-add="${CSS.escape(id)}"]`);
   if(addButton) {
     const previous=addFeedback.get(addButton);
@@ -285,7 +302,7 @@ function addToBag(id) {
     if(addButton.classList.contains('card-add')) {
       addButton.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>';
       addButton.classList.add('is-added');
-    } else addButton.textContent='Added';
+    } else {addButton.textContent='Added';addButton.classList.add('is-added');}
     const timer=setTimeout(() => {if(addButton.isConnected) {addButton.innerHTML=content;addButton.classList.remove('is-added');}addFeedback.delete(addButton);},1400);
     addFeedback.set(addButton,{content,timer});
   }
@@ -428,7 +445,7 @@ document.querySelectorAll('[data-open-bag]').forEach(button => button.addEventLi
 document.querySelectorAll('.hero-feature').forEach(button => button.addEventListener('click',() => openProduct(button.dataset.product)));
 document.querySelector('[data-close-product]').addEventListener('click',() => detailDialog.close());
 document.querySelector('[data-close-bag]').addEventListener('click',() => bagDialog.close());
-detailDialog.addEventListener('click',event => {const button=event.target.closest('[data-add]');if(button) addToBag(button.dataset.add);});
+detailDialog.addEventListener('click',event => {const product=event.target.closest('[data-product]');if(product){openProduct(product.dataset.product);return;}const button=event.target.closest('[data-add]');if(button) addToBag(button.dataset.add);});
 bagDialog.addEventListener('click',event => {
   const button = event.target.closest('button');
   if(!button) return;
