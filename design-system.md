@@ -31,6 +31,7 @@ Phone navigation uses a compact crest/wordmark row with Search, Account and Cart
 - Direction: a warm brown showroom with a curved paper floor, large quiet display words and clear product information that never overlaps the main image.
 - Type, colour and assets: existing Cormorant and Instrument Sans; brown, cream and ink from the supplied reference. Reuse actual inventory cutouts and photographs; add no product claims, mock cart, embedded prototype scripts or invented prices.
 - Motion and states: CSS transform/opacity feedback only, reduced-motion support, true sold-out/price-on-request states, saved cart feedback and related-product switches in the same dialog. Opaque photos keep a contained photo treatment.
+- The desktop watch scene continues with native vertical scrolling into one row of up to seven other live watches, then the shared site footer. Keep product images, names, prices and cart controls consistent with the catalogue. The gold SIR Lifestyle name links home; footer navigation, cart and Back to top work within this view. The phone sheet stays compact.
 
 ## Historical notes (retained for context)
 
