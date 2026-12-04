@@ -2,6 +2,7 @@ import {loadCatalogue,loadCategoryDetails,inventoryCategories,homepageCategoryNa
 import {cartLimit,cartTotals} from '/cart-model.js';
 import {mountAccountUi,startAccount} from '/account.js?v=category-covers-1';
 import {showCatalogueError} from '/catalogue-error.js';
+import {cataloguePath,cataloguePageForPath,categoryMatchesPage,catalogueUrl,categoryHref,technologyPage,dronesPage} from '/catalogue-routes.js';
 window.__page ??= new AbortController();
 export const prepareShop=()=>Promise.all([loadCatalogue(),loadCategoryDetails().catch(()=>[])]);
 export function mountShop(prepared){
@@ -26,10 +27,18 @@ const grid = document.querySelector('#product-grid');
 const searchInput = document.querySelector('#product-search');
 const detailDialog = document.querySelector('#product-dialog');
 const bagDialog = document.querySelector('#bag-dialog');
-const cataloguePath = '/catalogue/';
+const cataloguePage = grid ? cataloguePageForPath(location.pathname) : null;
+const pageProducts = products.filter(p => categoryMatchesPage(p.category,cataloguePage));
+const filterCategories = !cataloguePage ? categories : cataloguePage === technologyPage
+  ? categories.filter(category => categoryMatchesPage(category,technologyPage)
+    && categoryKey(category) !== 'technology' && !categoryMatchesPage(category,dronesPage))
+  : [];
+const hasBestSellers = pageProducts.some(p => p.bestSeller);
 const initialParams = new URLSearchParams(location.search);
 const requestedCategory = initialParams.get('category');
-let activeFilter = grid && (categories.includes(requestedCategory) || (requestedCategory === '__best' && products.some(p => p.bestSeller))) ? requestedCategory : 'all';
+let activeFilter = requestedCategory === '__best' && hasBestSellers
+  ? '__best'
+  : filterCategories.find(category => categoryKey(category) === categoryKey(requestedCategory)) || 'all';
 if(grid && ['newest','price-low','price-high'].includes(initialParams.get('sort'))) document.querySelector('#product-sort').value = initialParams.get('sort');
 if(grid) searchInput.value = initialParams.get('q') || '';
 let toastTimer;
@@ -47,13 +56,6 @@ try {
 } catch { bag = {}; }
 }
 readBag();
-
-function catalogueUrl(category = 'all',query = '') {
-  const params = new URLSearchParams();
-  if(category !== 'all') params.set('category',category);
-  if(query) params.set('q',query);
-  return cataloguePath + (params.size ? `?${params}` : '');
-}
 
 function continueShopping() {
   bagDialog.close();
@@ -87,7 +89,7 @@ function cardHtml(p) {
 }
 
 /* ---- catalogue filters beyond category and search (display only) ---- */
-const priced = products.filter(p => p.price != null);
+const priced = pageProducts.filter(p => p.price != null);
 const bounds = priced.length ? [Math.floor(Math.min(...priced.map(p => p.price)) / 100) * 100,Math.ceil(Math.max(...priced.map(p => p.price)) / 100) * 100] : [0,0];
 const extra = {lo:null,hi:null,inStock:false,soldOut:false,onSale:false};
 let page = 1, perPage = 12;
@@ -108,7 +110,7 @@ function passesExtra(p) {
 }
 function matching() {
   const query = searchInput.value.trim().toLowerCase();
-  return products.filter(p => (activeFilter === 'all' || (activeFilter === '__best' ? p.bestSeller : categoryKey(p.category) === categoryKey(activeFilter))) && `${escapeHtml(p.name)} ${escapeHtml(categoryLabel(p.category))} ${escapeHtml(p.finish)} ${escapeHtml(p.description)}`.toLowerCase().includes(query));
+  return pageProducts.filter(p => (activeFilter === 'all' || (activeFilter === '__best' ? p.bestSeller : categoryKey(p.category) === categoryKey(activeFilter))) && `${escapeHtml(p.name)} ${escapeHtml(categoryLabel(p.category))} ${escapeHtml(p.finish)} ${escapeHtml(p.description)}`.toLowerCase().includes(query));
 }
 
 function renderProducts(resetPage = true) {
@@ -127,7 +129,8 @@ function renderProducts(resetPage = true) {
   grid.removeAttribute('aria-busy');
   document.querySelector('#results-count').textContent = visible.length ? `Showing ${from + 1}–${from + shown.length} of ${plural(visible.length,'product')}` : 'No products';
   document.querySelector('#no-results').hidden = visible.length > 0;
-  const emptyCategory=activeFilter!=='all'&&activeFilter!=='__best'&&!products.some(p=>categoryKey(p.category)===categoryKey(activeFilter));
+  const emptyCategory=(!pageProducts.length && Boolean(cataloguePage))
+    || (activeFilter!=='all' && activeFilter!=='__best' && !pageProducts.some(p=>categoryKey(p.category)===categoryKey(activeFilter)));
   document.querySelector('#no-results h3').textContent=emptyCategory?'No listings in this category yet':'No products found';
   document.querySelector('#no-results p').textContent=emptyCategory?'Explore another category or browse the full collection.':'Try another product name or browse the full collection.';
   renderTags();
@@ -135,7 +138,7 @@ function renderProducts(resetPage = true) {
   const filterCount = document.querySelector('#open-filters b');
   if(filterCount) filterCount.textContent = extraCount() || '';
   document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed',String(b.dataset.view === view)));
-  const currentUrl = catalogueUrl(activeFilter,searchInput.value.trim());
+  const currentUrl = catalogueUrl(activeFilter,searchInput.value.trim(),cataloguePage?.path,sorting);
   if(location.pathname + location.search !== currentUrl) history.replaceState(null,'',currentUrl);
 }
 
@@ -304,10 +307,17 @@ bagDialog.addEventListener('submit',event=>{
 });
 
 
-const categoryLinks=categories.map(c=>`<a href="${escapeHtml(catalogueUrl(c))}">${escapeHtml(c)}</a>`).join('');
-document.querySelector('.filters')?.replaceChildren();
+const navigationCategories = categories.some(c => categoryKey(c) === 'technology') ? categories : [...categories,'Technology'];
+const categoryLinks=navigationCategories.map(c=>`<a href="${escapeHtml(categoryHref(c))}">${escapeHtml(c)}</a>`).join('');
 const filterBox=document.querySelector('.filters');
-if(filterBox)filterBox.innerHTML=[['all','All products'],...(products.some(p=>p.bestSeller)?[['__best','Best sellers']]:[]),...categories.map(c=>[c,c])].map(([key,label])=>`<button class="filter" data-filter="${escapeHtml(key)}" aria-pressed="false">${escapeHtml(label)}</button>`).join('');
+if(filterBox) {
+  const filters = [['all',cataloguePage ? 'All listings' : 'All products']];
+  if(hasBestSellers) filters.push(['__best','Best sellers']);
+  const inlineCategories = cataloguePage ? filterCategories : filterCategories.filter(c => c === activeFilter || categoryHref(c).startsWith(cataloguePath + '?'));
+  filters.push(...inlineCategories.map(c => [c,c]));
+  filterBox.hidden = Boolean(cataloguePage) && filters.length === 1;
+  filterBox.innerHTML = filters.map(([key,label])=>`<button class="filter" data-filter="${escapeHtml(key)}" aria-pressed="false">${escapeHtml(label)}</button>`).join('');
+}
 document.querySelectorAll('[aria-label="Footer categories"]').forEach(n=>n.innerHTML='<h2>Shop categories</h2>'+categoryLinks);
 document.querySelector('#mobile-nav').innerHTML='<a href="/catalogue/">All products</a>'+categoryLinks+'<a href="/orders/">My orders</a><a href="/merchant-portal/">Merchant portal</a>';
 const catGrid=document.querySelector('.category-grid');
@@ -325,7 +335,7 @@ if(catGrid){
     const group=groups.get(categoryKey(name));
     const image=categoryCovers.get(categoryKey(name))||safeImage(group?.product.image);
     const count=new Intl.NumberFormat('en-BD').format(group?.count||0);
-    return `<a class="category-tile" href="${escapeHtml(catalogueUrl(name))}"${index>=4?' data-category-extra hidden':''}>${image!=='/assets/sir-mark.webp'?`<img class="category-photo" src="${escapeHtml(image)}" alt="" width="720" height="540" loading="lazy">`:''}<span class="category-caption"><span class="category-name">${escapeHtml(name)}</span><small>${count} ${group?.count===1?'listing':'listings'}</small></span><span class="category-arrow" aria-hidden="true"></span></a>`;
+    return `<a class="category-tile" href="${escapeHtml(categoryHref(name))}"${index>=4?' data-category-extra hidden':''}>${image!=='/assets/sir-mark.webp'?`<img class="category-photo" src="${escapeHtml(image)}" alt="" width="720" height="540" loading="lazy">`:''}<span class="category-caption"><span class="category-name">${escapeHtml(name)}</span><small>${count} ${group?.count===1?'listing':'listings'}</small></span><span class="category-arrow" aria-hidden="true"></span></a>`;
   }).join('');
   if(homeNames.length>4){
     const reveal=document.createElement('button');
@@ -381,7 +391,25 @@ if(newGrid) {
 }
 
 searchInput.addEventListener('input',renderProducts);
-document.querySelector('#reset-search')?.addEventListener('click',() => {searchInput.value='';setFilter('all');searchInput.focus();});
+const resetSearch = document.querySelector('#reset-search');
+if(cataloguePage && !pageProducts.length) {
+  document.querySelector('.collection-toolbar').hidden = true;
+  document.querySelector('.catalogue-tools').hidden = true;
+  document.querySelector('.catalog-note').hidden = true;
+  document.querySelector('#no-results p').hidden = true;
+  resetSearch.textContent = cataloguePage.parent ? 'Browse technology' : 'View all products';
+}
+resetSearch?.addEventListener('click',() => {
+  if(cataloguePage && !pageProducts.length) {
+    const href = cataloguePage.parent?.path || cataloguePath;
+    window.__softNav ? window.__softNav(href) : location.assign(href);
+    return;
+  }
+  searchInput.value='';
+  Object.assign(extra,{lo:null,hi:null,inStock:false,soldOut:false,onSale:false});
+  setFilter('all');
+  searchInput.focus();
+});
 grid?.addEventListener('click',event => {const add=event.target.closest('[data-add]');if(add) {addToBag(add.dataset.add);return;} const button=event.target.closest('[data-product]');if(button) openProduct(button.dataset.product);});
 document.querySelectorAll('[data-open-bag]').forEach(button => button.addEventListener('click',openBag));
 document.querySelectorAll('.hero-feature').forEach(button => button.addEventListener('click',() => openProduct(button.dataset.product)));

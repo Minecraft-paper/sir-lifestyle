@@ -2,6 +2,8 @@
 // it is and only the page underneath changes, with a soft cross-fade. Direct visits and refreshes
 // still load normally, and anything unusual falls back to a normal page load.
 
+import { cataloguePageForPath } from '/catalogue-routes.js';
+
 const SOFT_PATH = /^\/(?:|catalogue\/|orders\/|checkout\/)$/;
 window.__page ??= new AbortController();
 let navCount = 0, loading = null;
@@ -21,7 +23,7 @@ function fetchPage(url) {
 function softUrl(href) {
   let url;
   try {url = new URL(href,location.href);} catch {return null;}
-  if(url.origin !== location.origin || !SOFT_PATH.test(url.pathname)) return null;
+  if(url.origin !== location.origin || (!SOFT_PATH.test(url.pathname) && !cataloguePageForPath(url.pathname))) return null;
   return url;
 }
 

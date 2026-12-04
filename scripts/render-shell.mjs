@@ -1,5 +1,7 @@
 import fs from 'node:fs/promises';
+import {escapeHtml} from '../dist/catalogue-data.js';
 import {securityHeaders} from '../dist/security-headers.js';
+import {cataloguePages,technologyPages} from '../dist/catalogue-routes.js';
 const root=new URL('../dist/',import.meta.url);
 const config=JSON.parse(await fs.readFile(new URL('public-config.json',root),'utf8'));
 const policy=securityHeaders(config.supabaseUrl);
@@ -18,4 +20,29 @@ for(const name of ['index.html','catalogue/index.html','checkout/index.html','or
   html=html.replace(/<div class="category-grid"[^>]*>[\s\S]*?<\/div>/,'<div class="category-grid" aria-busy="true"><p role="status">Loading categories…</p></div>');
   html=html.replace(/<button class="hero-feature(?: [^"]*)?"[\s\S]*?<\/button>/,'<button class="hero-feature" type="button" aria-busy="true" disabled aria-label="Loading featured product"></button>');
   await fs.writeFile(file,html);
+}
+
+const catalogue = await fs.readFile(new URL('catalogue/index.html',root),'utf8');
+const separator = '<span aria-hidden="true">/</span>';
+for (const page of cataloguePages) {
+  const title = escapeHtml(page.title);
+  const description = escapeHtml(page.description);
+  const parent = page.parent ? `<a href="${page.parent.path}">${escapeHtml(page.parent.title)}</a>${separator}` : '';
+  const trail = `<a href="/">Home</a>${separator}<a href="/catalogue/">Catalogue</a>${separator}${parent}<span aria-current="page">${title}</span>`;
+  const departments = technologyPages.includes(page)
+    ? '<nav class="catalogue-departments catalogue-departments--sub" aria-label="Technology categories">'
+      + technologyPages.map(link => `<a href="${link.path}"${link === page ? ' aria-current="page"' : ''}>${link.parent ? 'Drones' : 'All technology'}</a>`).join('')
+      + '</nav>'
+    : '';
+  const html = catalogue
+    .replaceAll('Catalogue | SIR Lifestyle Bangladesh', `${title} | SIR Lifestyle Bangladesh`)
+    .replaceAll('https://sir-lifestyle.pages.dev/catalogue/', `https://sir-lifestyle.pages.dev${page.path}`)
+    .replace(/(<meta (?:name="description"|property="og:description"|name="twitter:description") content=")[^"]*"/g, `$1${description}"`)
+    .replace(/(<nav class="container breadcrumb"[^>]*>)[\s\S]*?<\/nav>/, `$1${trail}</nav>`)
+    .replace(/(<h1 id="shop-title"[^>]*>)[^<]*<\/h1>/, `$1${title}</h1>`)
+    .replace(/<p class="catalogue-intro">[^<]*<\/p>/, '')
+    .replace(/^[ \t]*<nav class="catalogue-departments"[^>]*>[\s\S]*?<\/nav>\r?\n/m, departments ? '      ' + departments + '\n' : '');
+  const directory = new URL(page.path.slice(1),root);
+  await fs.mkdir(directory,{recursive:true});
+  await fs.writeFile(new URL('index.html',directory),html);
 }
