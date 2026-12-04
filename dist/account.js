@@ -200,14 +200,14 @@ export function mountAccountUi() {
     if(!ready) {
       wrap.innerHTML = remembered
         ? '<span class="account-trigger is-placeholder" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></span>'
-        : '<button class="account-signin" type="button">Sign in</button>';
+        : '<button class="account-signin" type="button" aria-label="Sign in"><svg class="signin-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span>Sign in</span></button>';
       wrap.querySelector('button')?.addEventListener('click',openSignIn);
       dockItem.querySelector('span').textContent = remembered ? 'Orders' : 'Sign in';
       return;
     }
     dockItem.querySelector('span').textContent = session ? 'Orders' : 'Sign in';
     if(!session) {
-      wrap.innerHTML = '<button class="account-signin" type="button">Sign in</button>';
+      wrap.innerHTML = '<button class="account-signin" type="button" aria-label="Sign in"><svg class="signin-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span>Sign in</span></button>';
       wrap.firstChild.addEventListener('click',openSignIn);
       return;
     }

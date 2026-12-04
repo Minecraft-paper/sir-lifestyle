@@ -1,7 +1,7 @@
 // My orders: the signed-in customer's own orders, read from the same database as the original shop.
 // Read only. Nothing here places, pays for or changes an order.
 import {loadCatalogue,escapeHtml,safeImage} from '/catalogue-data.js?v=security-reliability-1';
-import {getClient,onAccount,openSignIn} from '/account.js?v=security-reliability-1';
+import {getClient,onAccount,openSignIn} from '/account.js?v=phone-reference-1';
 
 const root = document.querySelector('#orders-root');
 const STEPS = ['Order Placed','Confirmed','Shipped','Delivered'];

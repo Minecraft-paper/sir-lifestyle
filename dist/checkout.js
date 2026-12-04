@@ -1,5 +1,5 @@
 import {loadCatalogue, escapeHtml, safeImage} from '/catalogue-data.js?v=security-reliability-1';
-import {getClient, onAccount, openSignIn} from '/account.js?v=security-reliability-1';
+import {getClient, onAccount, openSignIn} from '/account.js?v=phone-reference-1';
 import {BAG_KEY, checkoutLines, money, normalizeDelivery, deliveryError, CASH, cashOrderRequest, checkoutAttemptKey, clearCheckoutAttempt, bagWithout, orderingClosed} from '/checkout-model.js?v=security-1';
 import {showCatalogueError} from '/catalogue-error.js';
 

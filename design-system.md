@@ -13,7 +13,13 @@ The current system below supersedes the historical notes. SIR is a Bangladeshi l
 - Accessibility: visible focus, at least 44px tap targets, 16px inputs, native dialog focus, dynamic viewport sizing for drawers, safe-area insets, no overflow at 320/390/768/1440px. No fake animation-dependent loading gate.
 - Commerce: preserve real authentication, stock limits, customer-scoped orders, server-calculated checkout, CSP and security headers. Unknown prices say Ask for price; online payments stay unavailable until connected. Do not place test orders in production.
 
-- Phone home categories show groups with live listings first; empty groups remain available in catalogue filters, the menu and the footer. Checkout goes directly to the account prompt and delivery steps, without repeating breadcrumbs or introductory prose.
+- Phone home categories show groups with live listings first; empty groups remain available in catalogue filters and the footer. Checkout goes directly to the account prompt and delivery steps, without repeating breadcrumbs or introductory prose.
+
+### Phone reference update
+
+The supplied SIR Fashion phone screenshot sets the product-sheet direction: a large whole photo, rounded top corners, category and serif name, a clear price and genuine stock state, and a full-width dark pill cart action pinned beneath scrolling details. Show original price and savings only when present in inventory. Price-on-request listings keep explicit confirmation language.
+
+Phone navigation uses a compact crest/wordmark row with Search, Account and Cart icons, then equal Home and Catalogue tabs. Search expands on demand. The bottom dock is removed. Header controls and sheet actions stay at least 44px, with safe-area padding and dynamic viewport sizing. Online payment availability is unchanged.
 
 ## Historical notes (retained for context)
 
