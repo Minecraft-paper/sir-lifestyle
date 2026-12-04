@@ -16,8 +16,8 @@ async function loader(t,{managed=true,rows=[],failed=false,stateFailed=false,cat
     throw Error('Unexpected saved catalogue request: '+url);
   };
   t.after(()=>{globalThis.fetch=previous;});
-  const {loadCatalogue,loadCategoryNames,inventoryCategories}=await import('../dist/catalogue-data.js?loading-test='+ ++moduleId);
-  return {loadCatalogue,loadCategoryNames,inventoryCategories,requests,state};
+  const {loadCatalogue,loadCategoryNames,loadCategoryDetails,inventoryCategories,homepageCategoryNames}=await import('../dist/catalogue-data.js?loading-test='+ ++moduleId);
+  return {loadCatalogue,loadCategoryNames,loadCategoryDetails,inventoryCategories,homepageCategoryNames,requests,state};
 }
 
 test('managed inventory contains only live rows and their categories',async t=>{
@@ -80,4 +80,21 @@ test('category changes are reread and failed category requests never revive old 
   state.categoryFailed=false;
   state.categories=[{name:'Earbuds'}];
   assert.deepEqual(await loadCategoryNames(),['Earbuds']);
+});
+
+test('category covers are read afresh while unsafe image schemes fall back',async t=>{
+  const {loadCategoryDetails,state}=await loader(t,{categories:[{name:'Watches',cover_image:'/assets/categories/watches-v1.jpg'},{name:'Bags',cover_image:'javascript:alert(1)'}]});
+  assert.deepEqual(await loadCategoryDetails(),[{name:'Watches',coverImage:'/assets/categories/watches-v1.jpg',homePosition:null},{name:'Bags',coverImage:null,homePosition:null}]);
+  state.categories=[{name:'Watches',cover_image:'https://images.example.test/new-cover.jpg'}];
+  assert.deepEqual(await loadCategoryDetails(),[{name:'Watches',coverImage:'https://images.example.test/new-cover.jpg',homePosition:null}]);
+  state.categories=[];
+  assert.deepEqual(await loadCategoryDetails(),[]);
+});
+
+test('homepage follows saved slot order and keeps empty categories available to reveal',async t=>{
+  const {homepageCategoryNames,loadCategoryDetails,state}=await loader(t,{categories:[{name:'Watches',home_position:4},{name:'Bags',home_position:1},{name:'Phones',home_position:2},{name:'Footwear',home_position:3},{name:'Earbuds',home_position:8}]});
+  assert.deepEqual(homepageCategoryNames([{category:'Watches'}],await loadCategoryDetails()),['Bags','Phones','Footwear','Watches','Earbuds']);
+  state.categories=[{name:'Watches',home_position:1},{name:'Bags',home_position:2}];
+  assert.deepEqual(homepageCategoryNames([],await loadCategoryDetails()),['Watches','Bags']);
+  assert.deepEqual(homepageCategoryNames([],[]),[]);
 });

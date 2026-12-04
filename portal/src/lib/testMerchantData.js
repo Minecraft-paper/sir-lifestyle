@@ -39,7 +39,8 @@ function starterData() {
     items: [{ title: product.title, qty: 1 }],
     shipping_address: { name: `Sample customer ${index + 1}`, city: 'Dhaka' },
   }));
-  return { products, orders, categories: categories.map((name) => ({ name })), nextProductId: products.length + 1 };
+  const categoryNames=[...categories,'Audio & Accessories','Bags','Earbuds','Jewellery','Laptops','Phones'];
+  return {products,orders,categories:categoryNames.map((name,index)=>({name,home_position:index<4?index+1:null,cover_image:`/assets/categories/${name.toLowerCase().replace(/[^a-z0-9]+/g,'-')}-v1.jpg`})),nextProductId:products.length+1};
 }
 
 export function createTestMerchantData(storage) {
@@ -66,6 +67,10 @@ export function createTestMerchantData(storage) {
     // the test merchant can see the team (just themself here) but not change it
     team: () => result([{ ...testMerchant }]),
     categories: () => result([...state.categories].sort((a, b) => a.name.localeCompare(b.name))),
+    setHomeCategories(names){
+      if(names.length!==Math.min(4,state.categories.length)||new Set(names).size!==names.length||names.some(name=>!state.categories.some(c=>c.name===name)))return failure('Choose a different existing category for each homepage position.');
+      return save({categories:state.categories.map(c=>({...c,home_position:names.includes(c.name)?names.indexOf(c.name)+1:null}))});
+    },
     insertCategories(rows) {
       const names = new Set(state.categories.map(({ name }) => name.toLowerCase()));
       for (const { name } of rows) {
@@ -81,6 +86,10 @@ export function createTestMerchantData(storage) {
         products: state.products.map((product) => matches(product.category) ? { ...product, category: null } : product),
       });
     },
+    updateCategoryCover(name,cover_image) {
+      if(!state.categories.some(category=>category.name===name))return failure('Category not found.');
+      return save({categories:state.categories.map(category=>category.name===name?{...category,cover_image}:category)});
+    },
     insertProducts(rows) {
       const created_at = new Date().toISOString();
       const products = rows.map((row, index) => ({ ...row, id: state.nextProductId + index, created_at }));
@@ -95,7 +104,8 @@ export function createTestMerchantData(storage) {
     }),
     driveStatus: () => ({ configured: false }),
     async uploadProductImage(file) {
-      if (!file.type.startsWith('image/')) throw new Error('Please choose an image file.');
+      if (!['image/jpeg','image/png','image/webp'].includes(file.type)) throw new Error('Please choose a JPG, PNG or WebP image.');
+      if(file.size>5*1024*1024)throw new Error('Please choose an image smaller than 5 MB.');
       const image = await compressImage(file, 400, 0.75);
       return new Promise((resolve, reject) => {
         const reader = new FileReader();

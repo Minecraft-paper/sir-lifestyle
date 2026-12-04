@@ -131,7 +131,41 @@
 .home-page .hero .hero-feature .feature-link { color: #e1cb94; font-size: 14px; white-space: nowrap; padding-bottom: 2px; border-bottom: 1px solid #c6a35980; }
 .home-page .hero .hero-feature .feature-tag { display: none; }
 
-.home-page .categories { --band: #eeefe7; padding-block: 58px; }
+/* Category photography carries the section; labels and counts stay on the image. */
+.home-page .categories { --band: var(--paper); padding-block: 50px; }
+.home-page .category-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:18px; }
+.home-page .category-grid > a.category-tile { position:relative; isolation:isolate; display:flex; align-items:flex-end; gap:12px; grid-column:auto; width:100%; min-width:0; min-height:220px; aspect-ratio:4/3; padding:22px; overflow:hidden; border:0; border-radius:12px; background:#191916; color:#fffdf8; }
+.home-page .category-tile::after { content:''; position:absolute; z-index:-1; inset:0; background:linear-gradient(180deg,transparent 22%,#08090740 48%,#080907ef 100%); pointer-events:none; }
+.home-page .category-tile > .category-photo { position:absolute; z-index:-2; inset:0; width:100%; height:100%; max-width:none; padding:0; border-radius:0; object-fit:cover; object-position:center 42%; transition:transform 180ms var(--ease-out); }
+.home-page .category-photo[hidden] { display:none; }
+.home-page .category-tile[hidden] { display:none!important; }
+.home-page .category-reveal { display:flex; align-items:center; justify-content:center; gap:9px; min-height:44px; margin:18px auto 0; padding:8px 14px; background:none; border:0; border-radius:6px; color:var(--ink); font:500 13px Instrument,Arial,sans-serif; cursor:pointer; }
+.home-page .category-reveal span:first-child { text-decoration:underline; text-underline-offset:4px; }
+.home-page .category-reveal-arrow { width:17px; height:17px; background:currentColor; mask:url('/assets/category-arrow.svg') center/contain no-repeat; transform:rotate(90deg); }
+.home-page .category-reveal[aria-expanded="true"] .category-reveal-arrow { transform:rotate(-90deg); }
+.home-page .category-reveal:focus-visible { outline:2px solid #9a7328; outline-offset:3px; }
+.home-page .category-grid > a.category-tile > .category-caption { display:block; flex:1; min-width:0; padding:0; }
+.home-page .category-name { display:block; font:500 24px/1.2 Cormorant,Georgia,serif; overflow-wrap:anywhere; text-wrap:pretty; }
+.home-page .category-tile small { display:block; margin-top:7px; padding-right:28px; color:#e8e3d8; font:500 11px/1.5 Instrument,Arial,sans-serif!important; font-variant-numeric:tabular-nums; letter-spacing:1px; text-transform:uppercase; overflow-wrap:anywhere; }
+.home-page .category-arrow { position:absolute; right:22px; bottom:23px; display:block; width:20px; height:20px; background:var(--gold); -webkit-mask:url('/assets/category-arrow.svg') center/contain no-repeat; mask:url('/assets/category-arrow.svg') center/contain no-repeat; transition:transform 160ms var(--ease-out); }
+.home-page .category-tile:focus-visible { outline:3px solid #9a7328; outline-offset:4px; }
+.home-page .category-tile:active { opacity:.88; }
+.home-page .category-empty-state { grid-column:1/-1; color:var(--muted); font-size:15px; line-height:1.6; }
+.home-page .category-empty-state a { display:inline-flex; align-items:center; min-height:44px; margin-left:5px; color:var(--ink); text-decoration:underline; text-underline-offset:3px; }
+@media (hover:hover) and (pointer:fine) {
+  .home-page .category-tile:hover > .category-photo { transform:scale(1.025); }
+  .home-page .category-tile:hover .category-arrow { transform:translateX(3px); }
+}
+@media (min-width:701px) and (max-width:1000px) {
+  .home-page .category-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media (max-width:700px) {
+  .home-page .category-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+  .home-page .category-grid > a.category-tile { min-height:164px; aspect-ratio:1.08; padding:14px; gap:8px; border-radius:10px; }
+  .home-page .category-name { font-size:21px; }
+  .home-page .category-tile small { margin-top:6px; letter-spacing:.6px; }
+  .home-page .category-arrow { right:14px; bottom:15px; width:17px; height:17px; }
+}
 .home-page .new-arrivals { --band: #f8f6f0; background-image: none; color: #1b2923; padding-block: 62px 56px; }
 .home-page .new-arrivals .compact-heading h2 { color: #1b2923; }
 .home-page .new-arrivals .eyebrow { color: #647069; }

@@ -52,6 +52,10 @@ export default function MerchantPortal({ profile, products, reloadProducts, noti
 
   // categories
   const [catRows, setCatRows] = useState([]);
+  const [categoryCovers,setCategoryCovers] = useState({});
+  const [categoryUploading,setCategoryUploading] = useState(null);
+  const [homeCategories,setHomeCategories] = useState([]);
+  const [homeSaving,setHomeSaving] = useState(false);
   const [creatingCat, setCreatingCat] = useState(false);
   const [newCat, setNewCat] = useState('');
 
@@ -113,8 +117,43 @@ export default function MerchantPortal({ profile, products, reloadProducts, noti
   }, []);
 
   async function loadCategories() {
-    const { data } = await merchantData.categories();
-    if (data) setCatRows(data.map((c) => c.name));
+    const { data,error } = await merchantData.categories();
+    if(error)return notify('Could not load category covers. Please refresh and try again.','error');
+    if (data) {
+      setCatRows(data.map((c) => c.name));
+      setCategoryCovers(Object.fromEntries(data.map(c=>[c.name,c.cover_image||null])));
+      setHomeCategories([...data].sort((a,b)=>(a.home_position||99)-(b.home_position||99)).slice(0,4).map(c=>c.name));
+    }
+  }
+
+  async function saveHomeCategories(){
+    if(homeSaving)return;
+    if(homeCategories.length!==Math.min(4,catRows.length)||new Set(homeCategories).size!==homeCategories.length)
+      return notify('Choose a different category for each homepage position.','error');
+    setHomeSaving(true);
+    try{
+      const {error}=await merchantData.setHomeCategories(homeCategories);
+      if(error)throw new Error(error.message);
+      await loadCategories();
+      notify('Homepage categories updated.');
+    }catch(error){notify(error.message||'Could not save homepage categories. Please try again.','error');}
+    finally{setHomeSaving(false);}
+  }
+
+  async function replaceCategoryCover(name,file) {
+    if(!file||categoryUploading)return;
+    setCategoryUploading(name);
+    let uploaded;
+    try {
+      uploaded=await merchantData.uploadProductImage(file);
+      const {error}=await merchantData.updateCategoryCover(name,uploaded);
+      if(error)throw new Error(error.message);
+      setCategoryCovers(current=>({...current,[name]:uploaded}));
+      notify(`Cover for ${name} updated.`);
+    } catch(error) {
+      if(uploaded)try{await merchantData.removeStoredImage(uploaded);}catch{/* Preserve the save error. */}
+      notify(error.message||'Could not save the category cover. Please try again.','error');
+    } finally {setCategoryUploading(null);}
   }
 
   // every category from the table plus any already used by a product
@@ -158,7 +197,7 @@ export default function MerchantPortal({ profile, products, reloadProducts, noti
     if (!confirm(`Delete the category "${name}"?${used ? ` ${used} product(s) use it and will become "no category".` : ''}`)) return;
     const { error } = await merchantData.deleteCategory(name);
     if (error) return notify(error.message, 'error');
-    setCatRows(catRows.filter((c) => c.toLowerCase() !== name.toLowerCase()));
+    await loadCategories();
     reloadProducts();
     notify(`Category "${name}" deleted.`);
   };
@@ -688,7 +727,19 @@ export default function MerchantPortal({ profile, products, reloadProducts, noti
         {tab === 'categories' && (
           <section className="panel max-w-3xl p-5 sm:p-7">
             <h2 className="font-display text-[26px] font-semibold">Categories</h2>
-            <p className="mt-1 text-sm text-muted">Categories are optional. Each one becomes a filter in the shop.</p>
+            <p className="mt-1 text-sm text-muted">Choose the cover shown on the shop for each category. Without a cover, the shop uses a product photo.</p>
+            <form className="my-6 rounded-xl border border-line bg-ivory p-4" onSubmit={e=>{e.preventDefault();saveHomeCategories();}}>
+              <h3 className="font-semibold">Homepage categories</h3>
+              <p className="mt-1 text-sm text-muted">Choose the first four in display order. Reveal more shows the remaining categories.</p>
+              <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                {homeCategories.map((name,index)=><label key={index} className="label mb-0">Position {index+1}
+                  <select className="field mt-1" value={name} disabled={homeSaving} onChange={e=>setHomeCategories(current=>current.map((value,i)=>i===index?e.target.value:value))}>
+                    {catRows.map(category=><option key={category} value={category}>{category}</option>)}
+                  </select>
+                </label>)}
+              </div>
+              <button className="btn-dark mt-4" disabled={homeSaving||!homeCategories.length}>{homeSaving?'Saving…':'Save homepage categories'}</button>
+            </form>
             <form onSubmit={(e) => { e.preventDefault(); createCategory(); }} className="mt-5 flex gap-2">
               <label htmlFor="cat-new" className="sr-only">New category name</label>
               <input id="cat-new" className="field" placeholder="New category, e.g. Watches" value={newCat} onChange={(e) => setNewCat(e.target.value)} />
@@ -700,11 +751,17 @@ export default function MerchantPortal({ profile, products, reloadProducts, noti
               <ul className="mt-6 divide-y divide-line rounded-xl border border-line">
                 {categories.map((c) => {
                   const n = products.filter((p) => (p.category || '').toLowerCase() === c.toLowerCase()).length;
+                  const cover=categoryCovers[c]||products.find(p=>(p.category||'').toLowerCase()===c.toLowerCase())?.image;
                   return (
-                    <li key={c} className="flex items-center gap-3 px-4 py-2.5">
-                      <span className="flex-1 text-sm font-medium">{c}</span>
-                      <span className="text-xs text-muted tabular">{plural(n, 'product')}</span>
-                      <button onClick={() => removeCategory(c)} className="grid h-10 w-10 place-items-center rounded-lg text-muted hover:bg-[#f8e3df] hover:text-[#9b2c1f]" aria-label={`Delete category ${c}`}>
+                    <li key={c} className="grid grid-cols-[64px_minmax(0,1fr)_44px] items-center gap-3 p-3 sm:grid-cols-[84px_minmax(0,1fr)_auto_44px] sm:p-4">
+                      <Thumb key={cover||c} src={cover} className="h-[64px] w-[64px] shrink-0 sm:w-[84px]" />
+                      <div className="min-w-0 flex-1"><span className="block break-words text-sm font-medium">{c}</span><span className="mt-1 block text-xs text-muted tabular">{plural(n, 'product')}</span></div>
+                      <label className={`col-span-3 row-start-2 flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-lg border border-line px-3 text-xs font-semibold focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-gold-deep sm:col-span-1 sm:col-start-3 sm:row-start-1 ${categoryUploading?'cursor-wait opacity-60':'hover:bg-ivory'}`}>
+                        <ImagePlus className="h-4 w-4" aria-hidden="true" />
+                        {categoryUploading===c?'Uploading…':'Change cover'}
+                        <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" disabled={!!categoryUploading} aria-label={`Change cover for ${c}`} onChange={e=>{replaceCategoryCover(c,e.target.files?.[0]);e.target.value='';}} />
+                      </label>
+                      <button onClick={() => removeCategory(c)} disabled={categoryUploading===c} className="col-start-3 row-start-1 grid h-11 w-11 shrink-0 place-items-center rounded-lg text-muted hover:bg-[#f8e3df] hover:text-[#9b2c1f] sm:col-start-4" aria-label={`Delete category ${c}`}>
                         <Trash2 className="h-4 w-4" />
                       </button>
                     </li>

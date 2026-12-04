@@ -16,7 +16,9 @@ async function collection(table){
 export const merchantData = {
   products: () => collection('products'),
   orders: () => collection('orders'),
-  categories: () => supabase.from('categories').select('name').order('name'),
+  categories: () => supabase.from('categories').select('name,cover_image,home_position').order('name'),
+  setHomeCategories: (names) => supabase.rpc('set_home_categories',{p_names:names}),
+  updateCategoryCover: (name, cover_image) => supabase.from('categories').update({cover_image}).eq('name',name).select('name,cover_image').single(),
   insertCategories: (rows) => supabase.from('categories').insert(rows),
   deleteCategory: (name) => supabase.rpc('delete_category', { p_name: name }),
   insertProducts: (rows) => supabase.from('products').insert(rows),

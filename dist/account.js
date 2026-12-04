@@ -1,7 +1,7 @@
 // Customer accounts for the static shop pages: sign in (Google or phone code), the account menu,
 // and the signed-in session that My orders uses. Same Supabase project and sign-in as the merchant portal,
 // so one sign-in works on both. Nothing here creates orders or payments.
-import {escapeHtml} from '/catalogue-data.js?v=security-reliability-1';
+import {escapeHtml} from '/catalogue-data.js?v=category-covers-1';
 import {loadAuthOptions,signInReturnUrl} from '/auth-options.js';
 import {fetchWithTimeout} from '/requests.js';
 

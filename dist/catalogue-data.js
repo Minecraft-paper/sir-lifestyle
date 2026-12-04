@@ -31,16 +31,25 @@ export function inventoryCategories(products,names=[]){
   }
   return [...categories.values()];
 }
-export async function loadCategoryNames(){
+export function homepageCategoryNames(products,rows){
+  const positions=new Map(rows.map(row=>[categoryKey(row.name),row.homePosition]));
+  return inventoryCategories(products,rows.map(row=>row.name))
+    .sort((a,b)=>(positions.get(categoryKey(a))||99)-(positions.get(categoryKey(b))||99));
+}
+export async function loadCategoryDetails(){
   const configResponse=await fetchWithTimeout('/public-config.json');
   if(!configResponse.ok)throw new Error('Catalogue configuration unavailable');
   const config=await configResponse.json();
-  const response=await fetch(config.supabaseUrl+'/rest/v1/categories?select=name&order=name.asc',{cache:'no-store',headers:{apikey:config.supabaseAnonKey},signal:AbortSignal.timeout(5000)});
+  const response=await fetch(config.supabaseUrl+'/rest/v1/categories?select=name,cover_image,home_position&order=name.asc',{cache:'no-store',headers:{apikey:config.supabaseAnonKey},signal:AbortSignal.timeout(5000)});
   if(!response.ok)throw new Error('Inventory categories unavailable');
   const rows=await response.json();
   if(!Array.isArray(rows))throw new Error('Invalid inventory categories');
-  return rows.map(row=>row?.name).filter(name=>categoryKey(name)).map(name=>name.trim());
+  return rows.filter(row=>categoryKey(row?.name)).map(row=>{
+    const cover=row.cover_image?safeImage(row.cover_image):null;
+    return {name:row.name.trim(),coverImage:cover==='/assets/sir-mark.webp'?null:cover,homePosition:Number.isInteger(row.home_position)&&row.home_position>=1&&row.home_position<=4?row.home_position:null};
+  });
 }
+export const loadCategoryNames=async()=>(await loadCategoryDetails()).map(row=>row.name);
 async function fetchCatalogue(){
   const stateRequest=fetch('/api/catalogue/state',{cache:'no-store',signal:AbortSignal.timeout(5000)}).then(async r=>{if(!r.ok)throw new Error('Catalogue state unavailable');return r.json();}).catch(()=>null);
   const configRequest=fetchWithTimeout('/public-config.json').then(async r=>{if(!r.ok)throw new Error('Could not load catalogue');return r.json();});

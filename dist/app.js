@@ -1,15 +1,15 @@
-import {loadCatalogue,loadCategoryNames,inventoryCategories,categoryKey,escapeHtml,safeImage} from '/catalogue-data.js?v=security-reliability-1';
-import {categoryIcon} from '/category-icons.js';
+import {loadCatalogue,loadCategoryDetails,inventoryCategories,homepageCategoryNames,categoryKey,escapeHtml,safeImage} from '/catalogue-data.js?v=category-covers-1';
 import {cartLimit,cartTotals} from '/cart-model.js';
-import {mountAccountUi,startAccount} from '/account.js?v=phone-reference-1';
+import {mountAccountUi,startAccount} from '/account.js?v=category-covers-1';
 import {showCatalogueError} from '/catalogue-error.js';
 window.__page ??= new AbortController();
 mountAccountUi();
 startAccount();
 const pageSession=window.__page;
 async function startShop(){
-const [products,registeredCategories] = await Promise.all([loadCatalogue(),loadCategoryNames().catch(()=>[])]);
-const categories = inventoryCategories(products,registeredCategories);
+const [products,categoryRows] = await Promise.all([loadCatalogue(),loadCategoryDetails().catch(()=>[])]);
+const categories = inventoryCategories(products,categoryRows.map(row=>row.name));
+const categoryCovers=new Map(categoryRows.map(row=>[categoryKey(row.name),row.coverImage]));
 if(pageSession.signal.aborted)return;
 window.__hideIntro?.(); // the loading screen lifts once the products are in
 const productImage = product => escapeHtml(safeImage(product.image));
@@ -307,11 +307,40 @@ document.querySelectorAll('[aria-label="Footer categories"]').forEach(n=>n.inner
 document.querySelector('#mobile-nav').innerHTML='<a href="/catalogue/">All products</a>'+categoryLinks+'<a href="/orders/">My orders</a><a href="/merchant-portal/">Merchant portal</a>';
 const catGrid=document.querySelector('.category-grid');
 if(catGrid){
-  catGrid.innerHTML=categories.map(c=>{const listings=products.filter(p=>categoryKey(p.category)===categoryKey(c)),p=listings[0],n=listings.length;return `<a class="${n?'':'category-empty'}" href="${escapeHtml(catalogueUrl(c))}">${p?`<img src="${productImage(p)}" alt="">`:categoryIcon(c)}<span>${escapeHtml(c)}<small>${n?`${n} ${n===1?'listing':'listings'}`:'No listings yet'}</small></span></a>`;}).join('');
-  catGrid.classList.toggle('has-many-categories',categories.length>4);
+  const groups=new Map();
+  for(const product of products){
+    const key=categoryKey(product.category);
+    const group=groups.get(key);
+    if(group)group.count+=1;
+    else groups.set(key,{product,count:1});
+  }
+  const homeNames=homepageCategoryNames(products,categoryRows);
+  catGrid.id='home-categories';
+  catGrid.innerHTML=homeNames.map((name,index)=>{
+    const group=groups.get(categoryKey(name));
+    const image=categoryCovers.get(categoryKey(name))||safeImage(group?.product.image);
+    const count=new Intl.NumberFormat('en-BD').format(group?.count||0);
+    return `<a class="category-tile" href="${escapeHtml(catalogueUrl(name))}"${index>=4?' data-category-extra hidden':''}>${image!=='/assets/sir-mark.webp'?`<img class="category-photo" src="${escapeHtml(image)}" alt="" width="720" height="540" loading="lazy">`:''}<span class="category-caption"><span class="category-name">${escapeHtml(name)}</span><small>${count} ${group?.count===1?'listing':'listings'}</small></span><span class="category-arrow" aria-hidden="true"></span></a>`;
+  }).join('');
+  if(homeNames.length>4){
+    const reveal=document.createElement('button');
+    reveal.type='button';reveal.className='category-reveal';
+    reveal.setAttribute('aria-controls',catGrid.id);reveal.setAttribute('aria-expanded','false');
+    reveal.innerHTML='<span>Reveal more</span><span class="category-reveal-arrow" aria-hidden="true"></span>';
+    reveal.addEventListener('click',()=>{
+      const expanded=reveal.getAttribute('aria-expanded')!=='true';
+      reveal.setAttribute('aria-expanded',String(expanded));
+      reveal.querySelector('span').textContent=expanded?'Show less':'Reveal more';
+      catGrid.querySelectorAll('[data-category-extra]').forEach(tile=>{tile.hidden=!expanded;});
+    });
+    catGrid.after(reveal);
+  }
+  // A failed photograph must never remove the category's name or destination.
+  catGrid.querySelectorAll('.category-photo').forEach(image=>image.addEventListener('error',()=>{image.hidden=true;},{once:true}));
   catGrid.removeAttribute('aria-busy');
-  if(!categories.length)catGrid.innerHTML='<p>No categories are listed yet.</p>';
+  if(!homeNames.length)catGrid.innerHTML='<p class="category-empty-state">No categories yet. <a href="/catalogue/">Browse the catalogue</a></p>';
 }
+
 const hero=document.querySelector('.hero-feature');
 if(hero&&!products.length)hero.remove();
 if(hero&&products.length){

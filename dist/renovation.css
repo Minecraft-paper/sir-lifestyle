@@ -232,13 +232,6 @@ img[src="/assets/products/polished/DZOAUH5TCEC.webp"],
  .compact-heading{gap:12px;margin-bottom:20px}
  .compact-heading h2,.spotlight-heading h2{font-size:32px}
  .compact-heading>span{display:none}
- .category-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
- .category-grid>a,.category-grid>a:last-child:nth-child(odd){grid-column:auto;min-height:76px;padding:12px;gap:10px;border-radius:8px}
- .category-grid img,.category-grid .category-icon{flex:none;width:38px;height:44px;aspect-ratio:auto;object-fit:contain;padding:0;border-radius:4px}
- .category-grid .category-icon{padding:6px}
- .category-grid>a>span{min-width:0;font-size:13px;line-height:1.3}
- .category-grid small{font-size:11px!important;line-height:1.4;margin-top:4px}
- .home-page .category-grid:has(>a:not(.category-empty))>.category-empty{display:none}
  .spotlight-set{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
  .spotlight-set .spotlight-card{aspect-ratio:1;border-radius:8px}
  .spotlight-set .spotlight-card>img{width:100%;height:100%;object-fit:contain;padding:0;transform:none}
@@ -317,8 +310,6 @@ img[src="/assets/products/polished/DZOAUH5TCEC.webp"],
  .product-grid,.new-arrivals .product-grid{gap:22px 10px}
  .product-caption h3,.new-arrivals .product-caption h3{font-size:15px;min-height:42px}
  .collection-title{font-size:30px!important}
- .category-grid>a{padding:10px 8px;gap:7px}
- .category-grid img,.category-grid .category-icon{width:30px;height:38px}
  .checkout-panel.checkout-account{align-items:flex-start;flex-direction:column}
 }
 /* Keep drawers operable when the keyboard or landscape view shortens the screen. */
