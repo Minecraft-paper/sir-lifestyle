@@ -445,6 +445,7 @@ if(productCarousel && products.length) {
   let touching = false;
   let rotationTimer;
   let touchStart;
+  let suppressTouchClick = false;
   productCarousel.tabIndex = 0;
   productCarousel.setAttribute('aria-describedby','slideshow-status');
   status.textContent = 'Products change every three seconds. Focus this slideshow to pause. Use the left and right arrow keys or swipe to change products.';
@@ -469,7 +470,7 @@ if(productCarousel && products.length) {
       setTimeout(() => outgoing.remove(),650);
     }
     const group = groups[groupIndex];
-    stage.insertAdjacentHTML('beforeend',`<div class="spotlight-set" role="group" aria-roledescription="slide" aria-label="Product group ${groupIndex + 1} of ${groups.length}" aria-hidden="false">${group.map((p,slot) => `<div class="spotlight-card${p.image ? ' has-photo' : ''}" style="--card-color:${p.bg};--card-delay:${slot * 70}ms"><img src="${productImage(p)}" alt="${escapeHtml(p.name)}" width="480" height="480" draggable="false"><span class="spotlight-name" aria-hidden="true">${escapeHtml(p.name)}</span></div>`).join('')}</div>`);
+    stage.insertAdjacentHTML('beforeend',`<div class="spotlight-set" role="group" aria-roledescription="slide" aria-label="Product group ${groupIndex + 1} of ${groups.length}" aria-hidden="false">${group.map((p,slot) => `<button type="button" class="spotlight-card${p.image ? ' has-photo' : ''}" data-product="${escapeHtml(p.id)}" aria-label="View ${escapeHtml(p.name)}" style="--card-color:${p.bg};--card-delay:${slot * 70}ms"><img src="${productImage(p)}" alt="" width="480" height="480" draggable="false"><span class="spotlight-name" aria-hidden="true">${escapeHtml(p.name)}</span></button>`).join('')}</div>`);
     if(manual) status.textContent = group.map(p=>p.name).join(', ')+'. Focus this slideshow to pause.';
     groups[(groupIndex + 1) % groups.length].forEach(p => {const image = new Image();image.src = productImage(p);});
     scheduleRotation();
@@ -479,15 +480,29 @@ if(productCarousel && products.length) {
   productCarousel.addEventListener('keydown',event => {
     if(event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
     event.preventDefault();
+    const card=event.target.closest('.spotlight-card');
+    const slot=card?Array.from(card.parentElement.children).indexOf(card):-1;
     showGroup(groupIndex + (event.key === 'ArrowLeft' ? -1 : 1),true);
+    if(slot>=0)stage.querySelector('.spotlight-set:not(.is-leaving)').children[slot].focus({preventScroll:true});
+  });
+  stage.addEventListener('click',event => {
+    if(suppressTouchClick && event.detail > 0) return;
+    const button=event.target.closest('button[data-product]');
+    if(button && !button.closest('.is-leaving')) openProduct(button.dataset.product);
   });
   stage.addEventListener('pointerdown',event => {
+    suppressTouchClick=false;
     if(event.pointerType === 'touch') {touching=true;touchStart={x:event.clientX,y:event.clientY};scheduleRotation();}
   });
   stage.addEventListener('pointerup',event => {
     if(!touchStart) return;
     const dx=event.clientX-touchStart.x,dy=event.clientY-touchStart.y;
+    suppressTouchClick=Math.abs(dx)>10 || Math.abs(dy)>10;
     touchStart=null;touching=false;
+    if(!suppressTouchClick){
+      const button=event.target.closest('button[data-product]');
+      if(button){suppressTouchClick=true;openProduct(button.dataset.product);}
+    }
     if(Math.abs(dx)>40 && Math.abs(dx)>Math.abs(dy)) showGroup(groupIndex+(dx<0?1:-1),true);
     else scheduleRotation();
   });

@@ -161,7 +161,8 @@ img[src="/assets/products/polished/DZOAUH5TCEC.webp"],
 .intro-word{color:#dcc58d}
 .intro-load{color:#bdc9c0}
 .toast{border-radius:8px;background:var(--green);color:#fff;max-width:calc(100vw - 32px)}
-.spotlight-set .spotlight-card{padding:0;border:0;cursor:default;touch-action:pan-y}
+.spotlight-set .spotlight-card{padding:0;border:0;cursor:pointer;touch-action:pan-y}
+.spotlight-card:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .spotlight-set{animation-duration:420ms!important}.spotlight-set.is-leaving{animation-duration:420ms!important;pointer-events:none}
 .mobile-dock{background:#fff;border-color:var(--line);padding-bottom:env(safe-area-inset-bottom)}
 .mobile-dock a,.mobile-dock button{color:#56655c}
