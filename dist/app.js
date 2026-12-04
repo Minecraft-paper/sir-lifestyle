@@ -256,7 +256,12 @@ function openProduct(id) {
   const watchScene=Boolean(watchPage&&categoryMatchesPage(p.category,watchPage));
   const photo=safeImage(p.image);
   const cutout=photo==='/assets/products/brown-dial-watch.webp'||(photo.startsWith('/assets/products/polished/')&&categoryKey(p.category)!=='footwear');
-  const related=watchScene?products.filter(other=>other.id!==p.id&&categoryMatchesPage(other.category,watchPage)).slice(0,7):[];
+  const related=watchScene?products.filter(other=>other.id!==p.id&&categoryMatchesPage(other.category,watchPage)):[];
+  for(let i=related.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [related[i],related[j]]=[related[j],related[i]];
+  }
+  related.splice(7);
   detailDialog.dataset.watchScene=String(watchScene);
   detailDialog.dataset.photograph=String(!cutout);
   detailDialog.dataset.priced=String(priced);
