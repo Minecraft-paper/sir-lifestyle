@@ -40,7 +40,7 @@ function summary() {
 }
 
 function deliveryStep() {
-  return `<form id="delivery-form" class="checkout-panel"><h2 tabindex="-1" id="checkout-step-title">Where should it go?</h2><p>Your contact and delivery details, all in one place.</p><div class="checkout-fields">
+  return `<form id="delivery-form" class="checkout-panel"><h2 tabindex="-1" id="checkout-step-title">Delivery details</h2>${cart.pending.length ? `<p class="checkout-alert">Confirm your item prices with SIR Lifestyle before filling in your delivery details. <a href="${escapeHtml(cart.pending[0].product?.sourceUrl || 'https://www.instagram.com/sirlifestyle.bd/')}" target="_blank" rel="noopener noreferrer">Confirm prices on Instagram</a></p>` : ''}<div class="checkout-fields">
     ${field('name','Full name','autocomplete="shipping name" required minlength="2" maxlength="100" placeholder="Recipient’s full name"')}
     <label class="checkout-field">Mobile number<input name="phone" type="tel" inputmode="tel" autocomplete="shipping tel" required maxlength="20" value="${escapeHtml(delivery.phone)}" placeholder="01XXXXXXXXX"><small>Use a Bangladesh mobile number.</small></label>
     <label class="checkout-field">Delivery area<select name="region" required><option value="">Choose your area</option><option value="dhaka"${delivery.region==='dhaka'?' selected':''}>Inside Dhaka city</option><option value="outside"${delivery.region==='outside'?' selected':''}>Outside Dhaka city</option></select></label>

@@ -159,32 +159,32 @@
   .home-page .hero .hero-feature .feature-bottom { gap: 8px; }
 }
 @media (max-width:700px) {
-  .home-page .hero-inner { display: grid; grid-template-columns: minmax(0,1fr); gap: 32px; min-height: 0; padding-block: 32px 36px; }
-  .home-page .hero-copy { width: 100%; max-width: none; }
-  .home-page .hero-copy h1 { margin-block: 18px 14px; font-size: clamp(39px,11vw,47px); line-height: 1.06; }
-  .home-page .hero-origin { font-size: 14px; }
-  .home-page .hero-copy .hero-intro { max-width: 330px; font-size: 27px; }
-  .home-page .hero-desktop-break { display: none; }
-  .home-page .hero-copy .hero-description { font-size: 16px; line-height: 1.6; }
-  .home-page .hero-actions { display: flex; flex-wrap: nowrap; gap: 10px; margin-top: 24px; }
-  .home-page .hero-actions .button { flex: 1; min-width: 0; padding-inline: 10px; font-size: 14px; }
-  .home-page .hero-actions .hero-secondary { display: inline-flex; }
-  .home-page .hero-location { display: flex; font-size: 14px; margin-top: 18px; }
-  .home-page .hero .hero-feature { justify-self: center; max-width: 450px; width: 100%; height: 440px; min-height: 0; margin: 0; border-radius: 12px; }
-  .home-page .hero .hero-feature .feature-art { inset: 24px 22px 153px; }
-  .home-page .hero .hero-feature .feature-art img { max-height: 263px; }
-  .home-page .hero .hero-feature .feature-caption { inset: auto 22px 22px; padding-top: 15px; gap: 7px; }
-  .home-page .hero .hero-feature .feature-name { font-size: 26px; }
-  .home-page .hero .hero-feature .feature-bottom { margin-top: 4px; }
-  .home-page .categories { padding-block: 34px; }
-  .home-page .new-arrivals { padding-block: 38px 36px; }
-  .home-page .product-carousel { padding-block: 34px 38px; }
-  .home-page .spotlight-heading { margin-bottom: 22px; }
+  .home-page .hero-inner { display:grid; grid-template-columns:minmax(0,1fr); gap:22px; min-height:0; padding-block:24px 28px; }
+  .home-page .hero-copy { width:100%; max-width:none; }
+  .home-page .hero-copy h1 { margin-block:12px; font-size:clamp(37px,10.8vw,46px); line-height:1.03; }
+  .home-page .hero-origin { font-size:12px; }
+  .home-page .hero-copy .hero-intro { max-width:330px; font-size:22px; line-height:1.25; margin-top:0; }
+  .home-page .hero-desktop-break { display:none; }
+  .home-page .hero-copy .hero-description,.home-page .hero-location { display:none; }
+  .home-page .hero-actions { display:flex; flex-wrap:nowrap; gap:10px; margin-top:18px; }
+  .home-page .hero-actions .button { flex:1; min-width:0; padding-inline:10px; font-size:13px; min-height:44px; }
+  .home-page .hero-actions .hero-secondary { display:inline-flex; }
+  .home-page .hero .hero-feature { justify-self:center; max-width:450px; width:100%; height:206px; min-height:0; margin:0; border-radius:12px; }
+  .home-page .hero .hero-feature .feature-art { inset:12px 56% 12px 12px; }
+  .home-page .hero .hero-feature .feature-art img { max-height:182px; }
+  .home-page .hero .hero-feature .feature-caption { inset:0 16px 0 45%; display:flex; flex-direction:column; justify-content:center; padding:14px 0; gap:6px; border:0; }
+  .home-page .hero .hero-feature .feature-caption .eyebrow { font-size:12px; }
+  .home-page .hero .hero-feature .feature-name { font-size:24px; line-height:1.08; }
+  .home-page .hero .hero-feature .feature-bottom { flex-direction:column; align-items:flex-start; gap:10px; margin-top:4px; }
+  .home-page .hero .hero-feature .feature-price { font-size:13px; }
+  .home-page .hero .hero-feature .feature-link { font-size:12px; }
+  .home-page .categories { padding-block:28px; }
+  .home-page .new-arrivals { padding-block:32px; }
+  .home-page .product-carousel { padding-block:28px 32px; }
+  .home-page .spotlight-heading { margin-bottom:18px; }
 }
 @media (max-width:350px) {
-  .home-page .hero-actions { flex-direction: column; }
-  .home-page .hero-actions .button { width: 100%; }
-  .home-page .hero .hero-feature .feature-bottom { align-items: flex-start; flex-wrap: wrap; }
+  .home-page .hero .hero-feature .feature-name { font-size:21px; }
 }
 @media (prefers-reduced-motion:reduce) {
   .home-page .hero .hero-feature .feature-art img { transform: none !important; transition: none; }

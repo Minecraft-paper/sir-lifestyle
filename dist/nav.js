@@ -6,6 +6,7 @@ const SOFT_PATH = /^\/(?:|catalogue\/|orders\/|checkout\/)$/;
 window.__page ??= new AbortController();
 let navCount = 0, loading = null;
 const pages = new Map(); // address -> page text being fetched (kept briefly so a click reuses it)
+let pageStyles = [...document.querySelectorAll('link[rel="stylesheet"]')];
 
 function fetchPage(url) {
   const key = url.pathname; // the catalogue page is the same file for every filter and search
@@ -43,6 +44,13 @@ async function navigate(href,{push = true,replace = false} = {}) {
     link.onload = link.onerror = done;
     document.head.append(link);
   })));
+  // Match a direct visit's cascade, including the shared phone styles after page styles.
+  const nextStyles = [...doc.querySelectorAll('link[rel="stylesheet"]')].map(link =>
+    document.querySelector(`link[rel="stylesheet"][href="${CSS.escape(link.getAttribute('href'))}"]`));
+  if(token !== loading) return;
+  for(const link of pageStyles) if(!nextStyles.includes(link)) link.remove();
+  for(const link of nextStyles) document.head.append(link);
+  pageStyles = nextStyles;
   const scripts = [...doc.querySelectorAll('script[type="module"][src]')].map(s => s.getAttribute('src')).filter(src => !src.startsWith('/nav.js'));
 
   const swap = () => {
