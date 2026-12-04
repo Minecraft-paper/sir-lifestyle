@@ -28,11 +28,12 @@ function softUrl(href) {
 async function navigate(href,{push = true,replace = false} = {}) {
   const url = softUrl(href);
   if(!url) {location.assign(href);return;}
+  if(push && !replace && url.href===location.href){loading=null;scrollTo({top:0,behavior:'instant'});return;}
   const token = loading = {};
   let doc;
   try {
     doc = new DOMParser().parseFromString(await fetchPage(url),'text/html');
-  } catch {location.assign(url.href);return;}
+  } catch {if(token === loading)location.assign(url.href);return;}
   if(token !== loading) return; // a newer click won
   doc.querySelector('#intro')?.remove(); // the loading screen belongs to the first visit only
 
@@ -48,13 +49,25 @@ async function navigate(href,{push = true,replace = false} = {}) {
   const nextStyles = [...doc.querySelectorAll('link[rel="stylesheet"]')].map(link =>
     document.querySelector(`link[rel="stylesheet"][href="${CSS.escape(link.getAttribute('href'))}"]`));
   if(token !== loading) return;
-  for(const link of pageStyles) if(!nextStyles.includes(link)) link.remove();
-  for(const link of nextStyles) document.head.append(link);
-  pageStyles = nextStyles;
   const scripts = [...doc.querySelectorAll('script[type="module"][src]')].map(s => s.getAttribute('src')).filter(src => !src.startsWith('/nav.js'));
+  let shop;
+  try {
+    const src=scripts.find(src=>new URL(src,location.href).pathname==='/app.js');
+    if(src){
+      const module=await import(src+(src.includes('?')?'&':'?')+'prepare=1');
+      const data=await module.prepareShop().catch(error=>({error}));
+      shop={src,module,data};
+    }
+  }catch{if(token === loading)location.assign(url.href);return;}
+  if(token !== loading)return;
 
   const swap = () => {
     window.__page.abort();
+    for(const link of pageStyles) if(!nextStyles.includes(link)) link.remove();
+    const currentStyles=[...document.querySelectorAll('link[rel="stylesheet"]')];
+    if(nextStyles.some((link,index)=>currentStyles[index]!==link))
+      for(const link of nextStyles) document.head.append(link);
+    pageStyles = nextStyles;
     document.documentElement.classList.add('soft-nav');
     window.__page = new AbortController();
     document.querySelectorAll('dialog[open]').forEach(d => d.close());
@@ -94,7 +107,10 @@ async function navigate(href,{push = true,replace = false} = {}) {
     else scrollTo({top:0,behavior:'instant'});
 
     navCount += 1;
-    for(const src of scripts) import(src + (src.includes('?') ? '&' : '?') + 'nav=' + navCount);
+    for(const src of scripts){
+      if(src===shop?.src)shop.module.mountShop(shop.data);
+      else import(src + (src.includes('?') ? '&' : '?') + 'nav=' + navCount);
+    }
   };
 
   swap();

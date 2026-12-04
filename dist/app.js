@@ -3,11 +3,16 @@ import {cartLimit,cartTotals} from '/cart-model.js';
 import {mountAccountUi,startAccount} from '/account.js?v=category-covers-1';
 import {showCatalogueError} from '/catalogue-error.js';
 window.__page ??= new AbortController();
+export const prepareShop=()=>Promise.all([loadCatalogue(),loadCategoryDetails().catch(()=>[])]);
+export function mountShop(prepared){
+  const session=window.__page;
+  return startShop(session,prepared).catch(()=>{if(!session.signal.aborted)showCatalogueError();});
+}
+async function startShop(pageSession,prepared){
 mountAccountUi();
 startAccount();
-const pageSession=window.__page;
-async function startShop(){
-const [products,categoryRows] = await Promise.all([loadCatalogue(),loadCategoryDetails().catch(()=>[])]);
+if(prepared?.error)throw prepared.error;
+const [products,categoryRows] = prepared || await prepareShop();
 const categories = inventoryCategories(products,categoryRows.map(row=>row.name));
 const categoryCovers=new Map(categoryRows.map(row=>[categoryKey(row.name),row.coverImage]));
 if(pageSession.signal.aborted)return;
@@ -351,6 +356,8 @@ if(hero&&products.length){
   hero.dataset.product=p.id;
   hero.setAttribute('aria-label','View '+p.name);
   hero.innerHTML=`<span class="feature-art"><img class="catalog-artwork" src="${image}" alt="${escapeHtml(p.name)}"></span><span class="feature-caption"><span class="eyebrow">${escapeHtml(p.category)}</span><span class="feature-name">${escapeHtml(p.name)}</span><span class="feature-bottom"><span class="feature-price">${money(p.price)}</span><span class="feature-link">View details</span></span></span><span class="feature-tag">Discover</span>`;
+  hero.disabled=false;
+  hero.removeAttribute('aria-busy');
 }
 
 document.querySelectorAll('[data-filter]').forEach(button => button.addEventListener('click',() => setFilter(button.dataset.filter)));
@@ -523,4 +530,4 @@ if(productCarousel && products.length) {
 
 if(location.hash === '#cart') openBag();
 }
-startShop().catch(()=>{if(!pageSession.signal.aborted)showCatalogueError();});
+if(!new URL(import.meta.url).searchParams.has('prepare'))mountShop();

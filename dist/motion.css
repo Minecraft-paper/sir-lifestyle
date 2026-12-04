@@ -61,13 +61,12 @@ dialog[open]::backdrop { background-color: #0b0907b3; }
 .account-trigger.is-placeholder { opacity: .7; }
 
 /* placeholders while products load */
-.product-skeleton { display: grid; gap: 10px; }
+.product-skeleton { display: grid; gap: 10px; animation:m-fade .18s ease-out .45s both; }
 .product-skeleton span { aspect-ratio: 1; border-radius: 12px; }
 .product-skeleton i { height: 12px; border-radius: 6px; width: 40%; }
 .product-skeleton i + i { width: 85%; height: 18px; }
 .product-skeleton i + i + i { width: 30%; }
-.product-skeleton > * { background: linear-gradient(90deg, #ece6da 0%, #f5f1e9 50%, #ece6da 100%) 0 0 / 200% 100%; animation: m-shimmer 1.4s ease-in-out infinite; }
-@keyframes m-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+.product-skeleton > * { background:#eee9df; }
 
 /* catalogue tab switches: new results fade in quickly instead of rising one by one */
 @keyframes m-quick { from { opacity: 0; } to { opacity: 1; } }

@@ -320,4 +320,5 @@ img[src="/assets/products/polished/DZOAUH5TCEC.webp"],
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}*,*::before,*::after{animation:none!important;transition:none!important}.m-page,[data-reveal]{opacity:1!important;transform:none!important}.motion-ready{visibility:visible}}
 .product-carousel:focus-visible{outline:2px solid var(--gold);outline-offset:8px}
+.hero-feature[aria-busy="true"]{visibility:hidden}
 .spotlight-set .spotlight-card{animation-duration:420ms}
