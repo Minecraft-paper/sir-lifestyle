@@ -28,6 +28,7 @@ let activeFilter = grid && (categories.includes(requestedCategory) || (requested
 if(grid && ['newest','price-low','price-high'].includes(initialParams.get('sort'))) document.querySelector('#product-sort').value = initialParams.get('sort');
 if(grid) searchInput.value = initialParams.get('q') || '';
 let toastTimer;
+const addFeedback = new WeakMap();
 let bag = {};
 let promoCode = '';
 let promoMessage = '';
@@ -65,21 +66,19 @@ function notify(message) {
 
 const plural = (n,one,many = one + 's') => `${n} ${n === 1 ? one : many}`;
 const time = p => p.createdAt ? new Date(p.createdAt).getTime() : 0;
-// "New arrival": the 8 newest database products added in the last three weeks
-const newIds = new Set(products.filter(p => time(p) > Date.now() - 21 * 864e5).sort((a,b) => time(b) - time(a)).slice(0,8).map(p => p.id));
 const soldOut = p => p.price != null && p.stock <= 0;
 
 function badgesHtml(p) {
   const list = [];
   if(p.discount > 0 && !soldOut(p)) list.push(`<span class="badge badge-dark">Save ${money(p.discount)}</span>`);
-  if(newIds.has(p.id) && !soldOut(p)) list.push('<span class="badge badge-gold">New arrival</span>');
   if(p.bestSeller) list.push('<span class="badge badge-light">Best seller</span>');
   return (list.length ? `<span class="badges">${list.slice(0,2).join('')}</span>` : '') + (soldOut(p) ? '<span class="sold-ribbon">Sold out</span>' : '');
 }
 
 function cardHtml(p) {
   const id = escapeHtml(p.id);
-  return `<article class="product-card${soldOut(p) ? ' is-sold-out' : ''}"><button class="product-open" data-product="${id}" aria-label="View ${escapeHtml(p.name)}, ${money(p.price)}"><div class="product-image"><img src="${productImage(p)}" class="${productImageClass(p)}" alt="${escapeHtml(p.name)} in ${escapeHtml(p.finish)}" loading="lazy" width="480" height="480">${badgesHtml(p)}</div><div class="product-caption"><span class="product-category">${escapeHtml(categoryLabel(p.category))}</span><h3>${escapeHtml(p.name)}</h3><div class="product-finish"><span class="swatch" style="--swatch:${p.swatch}"></span>${escapeHtml(p.finish)}</div><span class="product-price">${money(p.price)}${p.originalPrice ? ` <s>${money(p.originalPrice)}</s>` : ''}</span>${p.price != null && p.stock > 0 && p.stock <= 5 ? `<span class="low-stock">Only ${p.stock} left</span>` : ''}</div></button><div class="product-actions"><button class="card-details" data-product="${id}" aria-label="Details for ${escapeHtml(p.name)}">Details</button><button class="card-add" data-add="${id}" ${cartLimit(p)===0?'disabled':''} aria-label="Add ${escapeHtml(p.name)} to cart">${cartLimit(p)===0?'Sold out':'Add to cart'}</button>${p.price==null?`<a class="card-enquire" href="${escapeHtml(p.sourceUrl)}" target="_blank" rel="noopener noreferrer">Confirm price</a>`:''}</div></article>`;
+  const unavailable = cartLimit(p) === 0;
+  return `<article class="product-card${soldOut(p) ? ' is-sold-out' : ''}"><button class="product-open" data-product="${id}" aria-label="View ${escapeHtml(p.name)}, ${money(p.price)}"><div class="product-image"><img src="${productImage(p)}" class="${productImageClass(p)}" alt="${escapeHtml(p.name)} in ${escapeHtml(p.finish)}" loading="lazy" width="480" height="480">${badgesHtml(p)}</div><div class="product-caption"><span class="product-category">${escapeHtml(categoryLabel(p.category))}</span><h3>${escapeHtml(p.name)}</h3>${p.price != null && p.stock > 0 && p.stock <= 5 ? `<span class="low-stock">Only ${p.stock} left</span>` : ''}</div></button><div class="product-actions"><span class="product-price">${money(p.price)}${p.originalPrice ? ` <s>${money(p.originalPrice)}</s>` : ''}</span><button class="card-add" data-add="${id}" ${unavailable?'disabled':''} title="${unavailable?'Sold out':'Add to cart'}" aria-label="${unavailable?'Sold out: '+escapeHtml(p.name):'Add '+escapeHtml(p.name)+' to cart'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14l1 14H4L5 7ZM9 7V5a3 3 0 0 1 6 0v2M9 14h6M12 11v6"/></svg></button></div></article>`;
 }
 
 /* ---- catalogue filters beyond category and search (display only) ---- */
@@ -264,7 +263,17 @@ function addToBag(id) {
   const saved = saveBag();
   notify(`${byId(id).name} added to your cart${saved ? '' : ' — available this session'}`);
   const addButton = detailDialog.open ? detailDialog.querySelector(`[data-add="${CSS.escape(id)}"]`) : grid?.querySelector(`[data-add="${CSS.escape(id)}"]`);
-  if(addButton) {const label=addButton.textContent;addButton.textContent='Added';setTimeout(() => {if(addButton.isConnected) addButton.textContent=label;},1400);}
+  if(addButton) {
+    const previous=addFeedback.get(addButton);
+    clearTimeout(previous?.timer);
+    const content=previous?.content ?? addButton.innerHTML;
+    if(addButton.classList.contains('card-add')) {
+      addButton.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>';
+      addButton.classList.add('is-added');
+    } else addButton.textContent='Added';
+    const timer=setTimeout(() => {if(addButton.isConnected) {addButton.innerHTML=content;addButton.classList.remove('is-added');}addFeedback.delete(addButton);},1400);
+    addFeedback.set(addButton,{content,timer});
+  }
 }
 
 function renderBag() {
