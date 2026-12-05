@@ -369,13 +369,13 @@ img[src*="/products/polished/DZOAUH5TCEC"],
  #product-dialog[data-watch-scene="true"] .detail-features li::before{content:'—';color:#967457}
  #product-dialog[data-watch-scene="true"] .detail-stock,#product-dialog[data-watch-scene="true"] .product-finish,#product-dialog[data-watch-scene="true"] .detail-fulfilment{display:none}
  #product-dialog[data-watch-scene="true"] .detail-actions{grid-column:2;grid-row:3;align-self:start;position:relative;z-index:4;display:flex;flex-wrap:wrap;gap:10px;margin-top:24px;padding:0;border:0;background:transparent}
- #product-dialog[data-watch-scene="true"] .detail-actions .button,.detail-enquire{display:inline-flex;align-items:center;justify-content:space-between;flex:1;gap:12px;width:auto;min-width:0;height:54px;min-height:54px;margin:0;padding:15px 18px;border:1px solid var(--scene-ink);border-radius:0;font:500 15px/1.25 Instrument,Arial,sans-serif;text-decoration:none;text-align:left;white-space:normal}
+ #product-dialog[data-watch-scene="true"] .detail-actions .button,.detail-enquire{display:inline-flex;align-items:center;justify-content:center;flex:1;gap:10px;width:auto;min-width:0;height:54px;min-height:54px;margin:0;padding:15px 18px;border:1px solid var(--scene-ink);border-radius:999px;font:600 15px/1.25 Instrument,Arial,sans-serif;text-decoration:none;text-align:center;white-space:nowrap}
  .detail-enquire{background:var(--scene-ink);color:#fff9ee}
  #product-dialog[data-watch-scene="true"] .detail-actions .button{background:transparent;color:var(--scene-ink)}
  #product-dialog[data-watch-scene="true"] .detail-actions .button.is-added{background:#287a48;border-color:#287a48;color:#fff}
  #product-dialog[data-watch-scene="true"] .detail-add-price{display:none}
  .detail-purchase-note{display:block;flex-basis:100%;margin:0;font-size:12px;line-height:1.5;color:var(--scene-muted)}
- .detail-enquire:focus-visible{outline:2px solid #9a7328;outline-offset:5px}
+ #product-dialog[data-watch-scene="true"] .detail-actions :is(.detail-enquire,.button):focus-visible{outline:2px solid #9a7328;outline-offset:4px}
  .detail-more{display:block;padding:24px 5vw 64px;background:var(--paper)}
  .detail-more-heading{display:flex;align-items:center;justify-content:space-between;gap:24px;margin-bottom:28px;padding-right:max(0px,calc(90px - 5vw))}
  .detail-more-heading h2{font:500 40px/1.1 Cormorant,Georgia,serif;letter-spacing:-.03em}
@@ -417,6 +417,6 @@ img[src*="/products/polished/DZOAUH5TCEC"],
 }
 @media(min-width:901px) and (hover:hover) and (pointer:fine){
  .detail-enquire:hover{background:#76513b;border-color:#76513b}
- #product-dialog[data-watch-scene="true"] .detail-actions .button:hover{background:var(--scene-ink);color:#fff9ee}
- #product-dialog[data-watch-scene="true"] .detail-actions .button.is-added:hover{background:#287a48}
+ #product-dialog[data-watch-scene="true"] .detail-actions .button:not(:disabled):hover{background:var(--scene-ink);color:#fff9ee}
+ #product-dialog[data-watch-scene="true"] .detail-actions .button.is-added:not(:disabled):hover{background:#287a48}
 }
