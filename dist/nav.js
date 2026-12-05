@@ -9,6 +9,7 @@ window.__page ??= new AbortController();
 let navCount = 0, loading = null;
 const pages = new Map(); // address -> page text being fetched (kept briefly so a click reuses it)
 let pageStyles = [...document.querySelectorAll('link[rel="stylesheet"]')];
+const styleLoads = new WeakMap();
 
 function fetchPage(url) {
   const key = url.pathname; // the catalogue page is the same file for every filter and search
@@ -39,17 +40,25 @@ async function navigate(href,{push = true,replace = false} = {}) {
   if(token !== loading) return; // a newer click won
   doc.querySelector('#intro')?.remove(); // the loading screen belongs to the first visit only
 
-  // stylesheets the new page uses that this one has not loaded yet
-  const missing = [...doc.querySelectorAll('link[rel="stylesheet"]')].map(l => l.getAttribute('href'))
-    .filter(href => !document.querySelector(`link[rel="stylesheet"][href="${CSS.escape(href)}"]`));
-  await Promise.all(missing.map(href => new Promise(done => {
-    const link = Object.assign(document.createElement('link'),{rel:'stylesheet',href});
-    link.onload = link.onerror = done;
-    document.head.append(link);
-  })));
-  // Match a direct visit's cascade, including the shared phone styles after page styles.
-  const nextStyles = [...doc.querySelectorAll('link[rel="stylesheet"]')].map(link =>
-    document.querySelector(`link[rel="stylesheet"][href="${CSS.escape(link.getAttribute('href'))}"]`));
+  // Load page styles in their final position without restyling the page still on screen.
+  const hrefs = [...doc.querySelectorAll('link[rel="stylesheet"]')].map(link=>link.getAttribute('href'));
+  const findStyle = href=>document.querySelector(`link[rel="stylesheet"][href="${CSS.escape(href)}"]`);
+  let nextStyles;
+  try {
+    nextStyles = await Promise.all(hrefs.map((href,index)=>{
+      let link=findStyle(href);
+      if(link)return styleLoads.get(link)||link;
+      link=Object.assign(document.createElement('link'),{rel:'stylesheet',href,media:'not all'});
+      const ready=new Promise((resolve,reject)=>{
+        link.onload=()=>resolve(link);
+        link.onerror=()=>{link.remove();reject(new Error('Page styles unavailable'));};
+      });
+      styleLoads.set(link,ready);
+      const anchor=hrefs.slice(index+1).map(findStyle).find(Boolean);
+      document.head.insertBefore(link,anchor||null);
+      return ready;
+    }));
+  } catch {if(token===loading)location.assign(url.href);return;}
   if(token !== loading) return;
   const scripts = [...doc.querySelectorAll('script[type="module"][src]')].map(s => s.getAttribute('src')).filter(src => !src.startsWith('/nav.js'));
   let shop;
@@ -66,9 +75,8 @@ async function navigate(href,{push = true,replace = false} = {}) {
   const swap = () => {
     window.__page.abort();
     for(const link of pageStyles) if(!nextStyles.includes(link)) link.remove();
-    const currentStyles=[...document.querySelectorAll('link[rel="stylesheet"]')];
-    if(nextStyles.some((link,index)=>currentStyles[index]!==link))
-      for(const link of nextStyles) document.head.append(link);
+    // Moving a loaded stylesheet can briefly unload every shared rule in Chromium.
+    for(const link of nextStyles)if(link.media==='not all')link.media='';
     pageStyles = nextStyles;
     document.documentElement.classList.add('soft-nav');
     window.__page = new AbortController();
