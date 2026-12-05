@@ -1,8 +1,8 @@
 import {loadCatalogue,loadCategoryDetails,inventoryCategories,homepageCategoryNames,categoryKey,escapeHtml,safeImage,imageAttrs,imageSrcSet} from '/catalogue-data.js?v=webp-1';
 import {cartLimit,cartTotals} from '/cart-model.js';
 import {money as formatMoney} from '/checkout-model.js?v=security-1';
-import {mountAccountUi,startAccount} from '/account.js?v=category-covers-1';
-import {showCatalogueError} from '/catalogue-error.js?v=compact-categories-1';
+import {mountAccountUi,startAccount} from '/account.js?v=ta-role-1';
+import {showCatalogueError} from '/catalogue-error.js?v=watch-campaign-1';
 import {cataloguePath,cataloguePageForPath,categoryMatchesPage,catalogueUrl,categoryHref,technologyPage,dronesPage} from '/catalogue-routes.js';
 window.__page ??= new AbortController();
 export const prepareShop=()=>Promise.all([loadCatalogue(),loadCategoryDetails().catch(()=>[])]);
@@ -10,6 +10,7 @@ export function mountShop(prepared){
   const session=window.__page;
   return startShop(session,prepared).catch(()=>{if(!session.signal.aborted)showCatalogueError();});
 }
+
 async function startShop(pageSession,prepared){
 mountAccountUi();
 startAccount();
@@ -23,7 +24,7 @@ const photoFallback='/assets/product-photo-unavailable.svg';
 const productImage = product => {const src=safeImage(product.image);return escapeHtml(src==='/assets/sir-mark.webp'?photoFallback:src);};
 document.addEventListener('error',event=>{
   const image=event.target;
-  if(!(image instanceof HTMLImageElement)||!image.matches('.catalog-photo,.hero-feature img,.spotlight-card img')||image.getAttribute('src')===photoFallback)return;
+  if(!(image instanceof HTMLImageElement)||!image.matches('.catalog-photo,.campaign-watch img,.spotlight-card img')||image.getAttribute('src')===photoFallback)return;
   image.removeAttribute('srcset');image.removeAttribute('sizes');image.alt='Photo unavailable';image.src=photoFallback;
 },{capture:true,signal:pageSession.signal});
 const productImageClass = product => product.image ? `catalog-photo${product.imageFit === 'contain' ? ' catalog-artwork' : ''}` : '';
@@ -458,18 +459,32 @@ if(catGrid){
   if(!homeNames.length)catGrid.innerHTML='<p class="category-empty-state">No categories yet. <a href="/catalogue/">Browse the catalogue</a></p>';
 }
 
-const hero=document.querySelector('.hero-feature');
-if(hero&&!products.length)hero.remove();
-if(hero&&products.length){
-  const p=products.find(p=>p.category==='Watches')||products[0];
-  const watchCutout=p.id==='ig-DZiXOqnT17l';
-  const image=watchCutout?safeImage('/assets/products/brown-dial-watch.webp'):productImage(p);
-  hero.classList.toggle('hero-watch-cutout',watchCutout);
-  hero.dataset.product=p.id;
-  hero.setAttribute('aria-label','View '+p.name);
-  hero.innerHTML=`<span class="feature-art"><img class="catalog-artwork" src="${image}"${imageAttrs(image,'(max-width:900px) 160px, 420px')} fetchpriority="high" alt="${escapeHtml(p.name)}"></span><span class="feature-caption"><span class="eyebrow">${escapeHtml(p.category)}</span><span class="feature-name">${escapeHtml(p.name)}</span><span class="feature-bottom"><span class="feature-price">${money(p.price)}</span><span class="feature-link">View details</span></span></span><span class="feature-tag">Discover</span>`;
-  hero.disabled=false;
-  hero.removeAttribute('aria-busy');
+const campaign = document.querySelector('#campaign-watches');
+const homeWatchGrid = document.querySelector('#home-watch-grid');
+if(campaign && homeWatchGrid) {
+  const watches = products.filter(product => categoryKey(product.category) === 'watches');
+  const featured = ['ig-DZiXOqnT17l','ig-DZN-xsFTWea','ig-DZT0bt0E-6P']
+    .map(id => watches.find(product => product.id === id)).filter(Boolean);
+  campaign.dataset.watchCount = String(featured.length);
+  campaign.innerHTML = featured.map((product,index) => `<button class="campaign-watch" type="button" data-product="${escapeHtml(product.id)}" aria-label="View ${escapeHtml(product.name)}"><img src="${productImage(product)}"${imageAttrs(product.image,'(max-width:700px) 40vw, (max-width:1650px) 32vw, 525px')} width="1000" height="1000" alt=""${index===1?' fetchpriority="high"':''}></button>`).join('');
+  campaign.removeAttribute('aria-busy');
+  for(const button of campaign.querySelectorAll('.campaign-watch')) {
+    button.addEventListener('pointerenter',event => {
+      if(event.pointerType === 'touch') return;
+      const amount = 4 + Math.random() * 2;
+      const tilt = Math.random() < .5 ? -amount : amount;
+      button.style.setProperty('--watch-hover-tilt', `${tilt}deg`);
+    },{signal:pageSession.signal});
+  }
+  campaign.addEventListener('click',event => {
+    const item = event.target.closest('[data-product]');
+    if(item) openProduct(item.dataset.product);
+  });
+  const selection = [...featured,...watches.filter(product => !featured.includes(product))].slice(0,3);
+  homeWatchGrid.innerHTML = selection.length
+    ? selection.map(product => cardHtml(product,'(max-width:700px) 45vw, 400px')).join('')
+    : '<p>No watches listed yet.</p>';
+  homeWatchGrid.removeAttribute('aria-busy');
 }
 
 document.querySelectorAll('[data-filter]').forEach(button => button.addEventListener('click',() => setFilter(button.dataset.filter)));
@@ -490,8 +505,13 @@ if(newGrid) {
   syncCartButtons();
   const all = document.querySelector('#browse-all');
   if(all) all.textContent = `Browse all ${plural(products.length,'product')}`;
-  newGrid.addEventListener('click',event => {const add = event.target.closest('[data-add]');if(add) {addToBag(add.dataset.add);return;} const open = event.target.closest('[data-product]');if(open) openProduct(open.dataset.product);});
 }
+[newGrid,homeWatchGrid].forEach(section => section?.addEventListener('click',event => {
+  const add = event.target.closest('[data-add]');
+  if(add) {addToBag(add.dataset.add);return;}
+  const item = event.target.closest('[data-product]');
+  if(item) openProduct(item.dataset.product);
+}));
 
 searchInput.addEventListener('input',renderProducts);
 const resetSearch = document.querySelector('#reset-search');
@@ -515,7 +535,6 @@ resetSearch?.addEventListener('click',() => {
 });
 grid?.addEventListener('click',event => {const add=event.target.closest('[data-add]');if(add) {addToBag(add.dataset.add);return;} const button=event.target.closest('[data-product]');if(button) openProduct(button.dataset.product);});
 document.querySelectorAll('[data-open-bag]').forEach(button => button.addEventListener('click',openBag));
-document.querySelectorAll('.hero-feature').forEach(button => button.addEventListener('click',() => openProduct(button.dataset.product)));
 document.querySelector('[data-close-product]').addEventListener('click',() => detailDialog.close());
 document.querySelector('[data-close-bag]').addEventListener('click',() => bagDialog.close());
 detailDialog.addEventListener('click',event => {

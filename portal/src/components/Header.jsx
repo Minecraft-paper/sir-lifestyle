@@ -117,7 +117,7 @@ export default function Header({
                     <div className="border-b border-line px-4 py-3">
                       <p className="text-[11px] uppercase tracking-[0.16em] text-muted">Signed in as</p>
                       <p className="mt-0.5 truncate text-sm font-medium">{identity}</p>
-                      {staff && <p className="mt-1 text-xs capitalize text-gold-deep">{role}</p>}
+                      {staff && <p className="mt-1 text-xs capitalize text-gold-deep">{role === 'ta' ? 'TA' : role}</p>}
                     </div>
                     {/* everyone signed in has their own orders; staff also get the portal */}
                     <a role="menuitem" href="/orders" onClick={link('/orders')} aria-current={path === '/orders' ? 'page' : undefined}

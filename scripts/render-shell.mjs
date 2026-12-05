@@ -21,7 +21,6 @@ for(const name of ['index.html','catalogue/index.html','checkout/index.html','or
   html=html.replace(/(<div class="filters"[^>]*>)[\s\S]*?<\/div>/,'$1'+allProducts+(name==='catalogue/index.html'?catalogueShortcuts:'')+'</div>');
   html=html.replace(/(<p id="results-count"[^>]*>)[^<]*<\/p>/,'$1Loading products…</p>');
   html=html.replace(/<div class="category-grid"[^>]*>[\s\S]*?<\/div>/,'<div class="category-grid" aria-busy="true"><p role="status">Loading categories…</p></div>');
-  html=html.replace(/<button class="hero-feature(?: [^"]*)?"[\s\S]*?<\/button>/,'<button class="hero-feature" type="button" aria-busy="true" disabled aria-label="Loading featured product"></button>');
   await fs.writeFile(file,html);
 }
 

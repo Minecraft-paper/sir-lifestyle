@@ -1,5 +1,5 @@
 import {loadCatalogue, escapeHtml, safeImage,imageAttrs} from '/catalogue-data.js?v=webp-1';
-import {getClient, onAccount, openSignIn} from '/account.js?v=category-covers-1';
+import {getClient, onAccount, openSignIn} from '/account.js?v=ta-role-1';
 import {BAG_KEY, checkoutLines, money, normalizeDelivery, deliveryError, CASH, cashOrderRequest, checkoutAttemptKey, clearCheckoutAttempt, bagWithout, orderingClosed} from '/checkout-model.js?v=security-1';
 import {showCatalogueError} from '/catalogue-error.js';
 

@@ -124,7 +124,7 @@ function StaffPortal({ onTestSignIn }) {
         {onTestSignIn && <button className="btn-line mt-5" onClick={onTestSignIn}>Sign in as test merchant</button>}
       </div>
         : isStaff(profile?.role) ? <>
-          <InstagramImport products={products} reloadProducts={loadProducts} notify={notify} merchantData={merchantData} />
+          {profile.role !== 'ta' && <InstagramImport products={products} reloadProducts={loadProducts} notify={notify} merchantData={merchantData} />}
           <MerchantPortal profile={profile} products={products} reloadProducts={loadProducts} notify={notify}
             identity={identity} go={(to) => window.location.assign(to)} merchantData={merchantData} />
         </>

@@ -21,9 +21,19 @@ const header=document.querySelector('.header');
 if(header){
   const root=document.documentElement;
   const phone=matchMedia('(max-width:700px)');
+  const watchCollection=document.getElementById('watch-collection');
+  const collectionInset=watchCollection
+    ? (parseFloat(getComputedStyle(root).scrollPaddingTop)||0)
+      + (parseFloat(getComputedStyle(watchCollection).scrollMarginTop)||0)
+    : 0;
   const measure=()=>{
-    root.style.setProperty('--header-h',header.offsetHeight+'px');
-    if(!header.classList.contains('is-compact'))root.style.setProperty('--header-full',header.offsetHeight+'px');
+    const height=header.offsetHeight;
+    root.style.setProperty('--header-h',height+'px');
+    if(!header.classList.contains('is-compact'))root.style.setProperty('--header-full',height+'px');
+    if(watchCollection) {
+      const reachesHeader=watchCollection.getBoundingClientRect().top<=Math.max(height,collectionInset)+1;
+      header.classList.toggle('at-watch-collection',reachesHeader);
+    }
   };
   let lastY=scrollY;
   const update=()=>{

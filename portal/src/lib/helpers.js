@@ -1,6 +1,6 @@
 import { supabase } from '../supabaseClient';
 
-export const isStaff = (role) => ['developer', 'owner', 'merchant'].includes(role);
+export const isStaff = (role) => ['developer', 'owner', 'merchant', 'ta'].includes(role);
 
 export const money = (n) => `৳${Number(n || 0).toLocaleString('en-US')}`;
 

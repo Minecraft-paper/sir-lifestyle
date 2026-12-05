@@ -21,8 +21,24 @@ const STATUS_STYLE = {
 const TEAM_GROUPS = [
   ['owner', 'Owners', 'No owners yet.'],
   ['merchant', 'Merchants', 'No merchants yet. Add someone with the form.'],
+  ['ta', 'TAs', 'No TAs yet. Only the owner can add them.'],
   ['developer', 'Developers', 'No developers.'],
 ];
+const ROLE_LABEL = { developer: 'Developer', owner: 'Owner', merchant: 'Merchant', ta: 'TA' };
+
+const ORDER_SORTS = {
+  newest: ['Newest first', (a, b) => new Date(b.created_at) - new Date(a.created_at)],
+  oldest: ['Oldest first', (a, b) => new Date(a.created_at) - new Date(b.created_at)],
+  high: ['Highest total', (a, b) => Number(b.total || 0) - Number(a.total || 0)],
+  low: ['Lowest total', (a, b) => Number(a.total || 0) - Number(b.total || 0)],
+};
+const PRODUCT_SORTS = {
+  added: ['As added', null],
+  name: ['Name A to Z', (a, b) => String(a.title || '').localeCompare(String(b.title || ''))],
+  priceLow: ['Price, low to high', (a, b) => Number(a.price || 0) - Number(b.price || 0)],
+  priceHigh: ['Price, high to low', (a, b) => Number(b.price || 0) - Number(a.price || 0)],
+  stock: ['Lowest stock first', (a, b) => Number(a.stock || 0) - Number(b.stock || 0)],
+};
 
 export default function MerchantPortal({ profile, products, reloadProducts, notify, identity, go, merchantData, testMode = false }) {
   const [orders, setOrders] = useState([]);
@@ -35,6 +51,10 @@ export default function MerchantPortal({ profile, products, reloadProducts, noti
   const [newRole, setNewRole] = useState('merchant');
   const [teamReady, setTeamReady] = useState(false);
   const [orderFilter, setOrderFilter] = useState('All');
+  const [orderStatus, setOrderStatus] = useState('All');
+  const [orderSort, setOrderSort] = useState('newest');
+  const [productSort, setProductSort] = useState('added');
+  const [productCategory, setProductCategory] = useState('All');
 
   // display only: which tab is open, search boxes, add form open
   const [tab, setTab] = useState('overview');
@@ -68,13 +88,15 @@ export default function MerchantPortal({ profile, products, reloadProducts, noti
   // developers have every owner power as well
   const isOwner = profile.role === 'owner' || isDeveloper;
   const canManage = isOwner;
-  // only the shop owner chooses developers; developers and owners both choose merchants
+  // only the shop owner chooses developers and TAs; developers and owners both choose merchants
   const isShopOwner = profile.role === 'owner';
+  // TAs view and handle orders only (the database enforces the same)
+  const isTA = profile.role === 'ta';
 
   useEffect(() => {
     loadOrders();
     loadCategories();
-    loadDrive();
+    if (!isTA) loadDrive();
     loadTeam(); // every staff member can see the team; only owners and developers can change it
     const t = setInterval(loadOrders, 30000); // picks up new orders and payments automatically
     return () => clearInterval(t);
@@ -96,7 +118,7 @@ export default function MerchantPortal({ profile, products, reloadProducts, noti
     }catch{setOrdersError(true);}
     finally{setOrdersReady(true);}
   }
-  useEffect(()=>setOrderPage(0),[orderFilter,orderSearch]);
+  useEffect(()=>setOrderPage(0),[orderFilter,orderSearch,orderStatus,orderSort]);
   async function loadTeam() {
     const { data } = await merchantData.team();
     if (data) setTeam(data);
@@ -278,7 +300,7 @@ export default function MerchantPortal({ profile, products, reloadProducts, noti
     const { error } = await merchantData.updateOrder(id, { payment_status });
     if (error) notify(error.message, 'error'); else loadOrders();
   };
-  const roleWord = (role) => (role === 'owner' ? 'an owner' : role === 'developer' ? 'a developer' : 'a merchant');
+  const roleWord = (role) => (role === 'owner' ? 'an owner' : role === 'developer' ? 'a developer' : role === 'ta' ? 'a TA' : 'a merchant');
   const addMember = async (e) => {
     e.preventDefault();
     const email = staffEmail.trim().toLowerCase();
@@ -293,6 +315,7 @@ export default function MerchantPortal({ profile, products, reloadProducts, noti
       if (u.role === role) return notify(`${email} is already ${roleWord(role)}.`);
       if (u.role === 'owner') return notify(`${email} is an owner. Owners can only be changed in the database.`, 'error');
       if (u.role === 'developer' && !isShopOwner) return notify(`${email} is a developer. Only the owner can change that.`, 'error');
+      if (u.role === 'ta' && !isShopOwner) return notify(`${email} is a TA. Only the owner can change that.`, 'error');
       const { error: roleError } = await merchantData.updateRole(u.id, role);
       if (roleError) return notify(roleError.message, 'error');
       notify(`${email} is now ${roleWord(role)} and can use the merchant portal.`);
@@ -306,7 +329,9 @@ export default function MerchantPortal({ profile, products, reloadProducts, noti
       ? `Remove ${who} from your team?\n\nThey will no longer be able to open the merchant portal. You can add them again later.`
       : role === 'developer'
         ? `Make ${who} a developer?\n\nDevelopers can add and remove merchants, connect Google Drive and clear old orders.`
-        : `Change ${who} from developer to merchant?\n\nThey keep product and order access but can no longer manage the team.`;
+        : role === 'ta'
+          ? `Make ${who} a TA?\n\nTAs can see and update orders and payments only. They cannot edit products, categories, the team or settings.`
+          : `Make ${who} a merchant?\n\nMerchants manage products, categories and orders, but not the team.`;
     if (!window.confirm(question)) return;
     const { error } = await merchantData.updateRole(m.id, role);
     if (error) return notify(error.message, 'error');
@@ -316,12 +341,12 @@ export default function MerchantPortal({ profile, products, reloadProducts, noti
   // what the signed-in person may do to each team member (the database enforces the same rules)
   const memberActions = (m) => {
     if (!canManage || m.id === profile.id || m.role === 'owner') return null;
-    if (m.role === 'developer' && !isShopOwner) return null;
+    if ((m.role === 'developer' || m.role === 'ta') && !isShopOwner) return null;
     const btn = 'min-h-[36px] px-2 text-xs font-semibold hover:underline';
+    const moves = isShopOwner ? ['merchant', 'ta', 'developer'].filter((r) => r !== m.role) : [];
     return (
-      <span className="flex shrink-0 items-center">
-        {isShopOwner && m.role === 'merchant' && <button onClick={() => changeRole(m, 'developer')} className={`${btn} text-gold-deep`}>Make developer</button>}
-        {isShopOwner && m.role === 'developer' && <button onClick={() => changeRole(m, 'merchant')} className={`${btn} text-gold-deep`}>Make merchant</button>}
+      <span className="flex shrink-0 flex-wrap items-center">
+        {moves.map((r) => <button key={r} onClick={() => changeRole(m, r)} className={`${btn} text-gold-deep`}>Make {r === 'ta' ? 'TA' : r}</button>)}
         <button onClick={() => changeRole(m, 'customer')} className={`${btn} text-[#9b2c1f]`}>Remove</button>
       </span>
     );
@@ -348,7 +373,10 @@ export default function MerchantPortal({ profile, products, reloadProducts, noti
   const live = orders.filter((o) => o.status !== 'Cancelled');
   const revenue = live.filter((o) => o.payment_status === 'Paid').reduce((s, o) => s + Number(o.total || 0), 0);
   const awaiting = live.filter((o) => o.payment_status !== 'Paid').reduce((s, o) => s + Number(o.total || 0), 0);
-  const shownOrders = orders.filter((o) => orderFilter === 'All' || (orderFilter === 'Paid' ? o.payment_status === 'Paid' : o.payment_status !== 'Paid'));
+  const shownOrders = orders
+    .filter((o) => orderFilter === 'All' || (orderFilter === 'Paid' ? o.payment_status === 'Paid' : o.payment_status !== 'Paid'))
+    .filter((o) => orderStatus === 'All' || o.status === orderStatus)
+    .sort(ORDER_SORTS[orderSort][1]);
 
   // ---------- display only below: counts, searches and lists for the screens ----------
   const q = orderSearch.trim().toLowerCase();
@@ -357,7 +385,10 @@ export default function MerchantPortal({ profile, products, reloadProducts, noti
       .some((v) => String(v || '').toLowerCase().includes(q)))
     : shownOrders;
   const pq = productSearch.trim().toLowerCase();
-  const listedProducts = pq ? products.filter((p) => `${p.title} ${p.category || ''}`.toLowerCase().includes(pq)) : products;
+  const listedProducts = products
+    .filter((p) => !pq || `${p.title} ${p.category || ''}`.toLowerCase().includes(pq))
+    .filter((p) => productCategory === 'All' || (productCategory === '' ? !p.category : p.category === productCategory));
+  if (PRODUCT_SORTS[productSort][1]) listedProducts.sort(PRODUCT_SORTS[productSort][1]);
 
   const newOrders = orders.filter((o) => o.status === 'Order Placed');
   const attention = orders.filter((o) => o.payment_details?.needs_attention);
@@ -368,7 +399,7 @@ export default function MerchantPortal({ profile, products, reloadProducts, noti
   const priceNow = Math.max(0, Number(np.price || 0) - Number(np.discount_price || 0));
 
   const refresh = async () => { setRefreshing(true); await loadOrders(); setRefreshing(false); };
-  const openOrder = (id) => { setOrderFilter('All'); setOrderSearch(id); setTab('orders'); window.scrollTo(0, 0); };
+  const openOrder = (id) => { setOrderFilter('All'); setOrderStatus('All'); setOrderSearch(id); setTab('orders'); window.scrollTo(0, 0); };
 
   const TABS = [
     ['overview', 'Overview', LayoutDashboard, 0],
@@ -377,7 +408,7 @@ export default function MerchantPortal({ profile, products, reloadProducts, noti
     ['categories', 'Categories', Tags, 0],
     ['team', 'Team', Users, 0],
     ['settings', 'Settings', Settings, 0],
-  ];
+  ].filter(([id]) => !isTA || ['overview', 'orders', 'team'].includes(id));
 
   return (
     <div className="mx-auto max-w-shop px-4 pb-20 pt-8 sm:px-6 sm:pt-10 lg:px-8">
@@ -393,7 +424,7 @@ export default function MerchantPortal({ profile, products, reloadProducts, noti
             <span className="block max-w-[220px] truncate font-medium text-ink">{identity}</span>
           </span>
           <span className="tag bg-ink py-1.5 capitalize text-gold-light">
-            {isDeveloper ? <Code2 className="h-3.5 w-3.5" /> : isOwner ? <Crown className="h-3.5 w-3.5" /> : <ShieldCheck className="h-3.5 w-3.5" />}{profile.role}
+            {isDeveloper ? <Code2 className="h-3.5 w-3.5" /> : isOwner ? <Crown className="h-3.5 w-3.5" /> : <ShieldCheck className="h-3.5 w-3.5" />}{ROLE_LABEL[profile.role] || profile.role}
           </span>
           {canManage && <button onClick={openTeam} className="btn-line btn-sm"><UserPlus className="h-4 w-4" /> Add team member</button>}
           <button onClick={() => go('/')} className="btn-line btn-sm"><Store className="h-4 w-4" /> View shop</button>
@@ -452,7 +483,7 @@ export default function MerchantPortal({ profile, products, reloadProducts, noti
               </section>
 
               <section className="panel">
-                <PanelHead title="Low stock" action={lowStock.length > 0 && <button onClick={() => setTab('products')} className="link text-sm">Edit stock</button>} />
+                <PanelHead title="Low stock" action={lowStock.length > 0 && !isTA && <button onClick={() => setTab('products')} className="link text-sm">Edit stock</button>} />
                 {lowStock.length === 0 ? (
                   <p className="px-5 pb-6 text-sm text-muted sm:px-6">Every product has more than 5 in stock.</p>
                 ) : (
@@ -488,6 +519,22 @@ export default function MerchantPortal({ profile, products, reloadProducts, noti
                   <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} /> Refresh
                 </button>
               </div>
+            </div>
+            <div className="grid grid-cols-2 gap-3 sm:flex sm:items-end">
+              <label className="label mb-0 text-xs">Status
+                <select value={orderStatus} onChange={(e) => setOrderStatus(e.target.value)} className="field field-sm mt-1 sm:w-48">
+                  <option value="All">All statuses</option>
+                  {STATUSES.map((st) => <option key={st} value={st}>{st} ({orders.filter((o) => o.status === st).length})</option>)}
+                </select>
+              </label>
+              <label className="label mb-0 text-xs">Sort by
+                <select value={orderSort} onChange={(e) => setOrderSort(e.target.value)} className="field field-sm mt-1 sm:w-44">
+                  {Object.entries(ORDER_SORTS).map(([k, [l]]) => <option key={k} value={k}>{l}</option>)}
+                </select>
+              </label>
+              {(orderStatus !== 'All' || orderFilter !== 'All' || orderSearch) && (
+                <button onClick={() => { setOrderStatus('All'); setOrderFilter('All'); setOrderSearch(''); }} className="link col-span-2 min-h-[38px] text-left text-sm sm:ml-1">Clear filters</button>
+              )}
             </div>
             <p className="text-xs text-muted">{plural(listedOrders.length, 'order')}. The list updates by itself every 30 seconds.</p>
 
@@ -660,8 +707,23 @@ export default function MerchantPortal({ profile, products, reloadProducts, noti
                 <h2 className="font-display text-[26px] font-semibold">Inventory</h2>
                 <p className="text-xs text-muted">Edits save when you leave a box.</p>
               </div>
+              <div className="grid grid-cols-2 gap-3 px-5 pt-4 sm:flex sm:items-end sm:px-6">
+                <label className="label mb-0 text-xs">Category
+                  <select value={productCategory} onChange={(e) => setProductCategory(e.target.value)} className="field field-sm mt-1 sm:w-48">
+                    <option value="All">All categories ({products.length})</option>
+                    {categories.map((c) => <option key={c} value={c}>{c} ({products.filter((p) => p.category === c).length})</option>)}
+                    {products.some((p) => !p.category) && <option value="">No category ({products.filter((p) => !p.category).length})</option>}
+                  </select>
+                </label>
+                <label className="label mb-0 text-xs">Sort by
+                  <select value={productSort} onChange={(e) => setProductSort(e.target.value)} className="field field-sm mt-1 sm:w-48">
+                    {Object.entries(PRODUCT_SORTS).map(([k, [l]]) => <option key={k} value={k}>{l}</option>)}
+                  </select>
+                </label>
+                <p className="col-span-2 self-center text-xs text-muted sm:ml-auto">{plural(listedProducts.length, 'product')} shown</p>
+              </div>
               {listedProducts.length === 0 ? (
-                <p className="px-6 pb-8 pt-4 text-sm text-muted">{products.length ? 'No product matches that search.' : 'No products yet. Add the first one above.'}</p>
+                <p className="px-6 pb-8 pt-4 text-sm text-muted">{products.length ? 'No product matches that search or category.' : 'No products yet. Add the first one above.'}</p>
               ) : (
                 <>
                   <div className="mt-4 hidden grid-cols-[76px_1.6fr_1.1fr_.8fr_.8fr_.6fr_64px_44px] gap-3 border-y border-line bg-sand/50 px-6 py-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted lg:grid">
@@ -798,8 +860,8 @@ export default function MerchantPortal({ profile, products, reloadProducts, noti
                   {isShopOwner && (
                     <fieldset>
                       <legend className="label">Their role</legend>
-                      <div className="grid grid-cols-2 gap-2">
-                        {[['merchant', 'Merchant', 'Products and orders'], ['developer', 'Developer', 'Also manages merchants']].map(([value, label, text]) => (
+                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                        {[['merchant', 'Merchant', 'Products and orders'], ['ta', 'TA', 'Views and handles orders only'], ['developer', 'Developer', 'Also manages merchants']].map(([value, label, text]) => (
                           <label key={value} className={`flex cursor-pointer flex-col rounded-xl border bg-white p-3 text-sm transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-gold ${newRole === value ? 'border-ink ring-1 ring-ink' : 'border-line hover:border-ink/30'}`}>
                             <input type="radio" name="new-role" value={value} checked={newRole === value} onChange={() => setNewRole(value)} className="sr-only" />
                             <span className="font-semibold">{label}</span>
@@ -809,7 +871,7 @@ export default function MerchantPortal({ profile, products, reloadProducts, noti
                       </div>
                     </fieldset>
                   )}
-                  <button disabled={adding} className="btn-dark w-full sm:w-auto"><UserPlus className="h-4 w-4" />{adding ? 'Adding…' : `Add as ${isShopOwner && newRole === 'developer' ? 'developer' : 'merchant'}`}</button>
+                  <button disabled={adding} className="btn-dark w-full sm:w-auto"><UserPlus className="h-4 w-4" />{adding ? 'Adding…' : `Add as ${isShopOwner ? roleWord(newRole) : 'a merchant'}`}</button>
                 </form>
                 </>
               ) : (
@@ -817,16 +879,17 @@ export default function MerchantPortal({ profile, products, reloadProducts, noti
                   <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-ink text-gold"><ShieldCheck className="h-5 w-5" /></span>
                   <div className="min-w-0 flex-1">
                     <h2 className="font-display text-[24px] font-semibold leading-tight">How the team works</h2>
-                    <p className="mt-1 text-sm text-muted">You can see who runs the shop with you. Owners and developers add merchants, and only the owner chooses developers, so ask the shop owner if someone needs access.</p>
+                    <p className="mt-1 text-sm text-muted">You can see who runs the shop with you. Owners and developers add merchants, and only the owner chooses developers and TAs, so ask the shop owner if someone needs access.</p>
                   </div>
                 </div>
               )}
               <div className="mt-6 rounded-xl bg-sand/60 p-4 text-[13px] leading-relaxed text-ink/80">
                 <p className="font-semibold text-ink">Who can do what</p>
                 <ul className="mt-1.5 space-y-1">
+                  <li><b>TAs</b> see and update orders and mark payments. Only the owner can add or remove TAs.</li>
                   <li><b>Merchants</b> add and edit products and categories, update orders and mark payments.</li>
                   <li><b>Developers</b> can also add and remove merchants, connect Google Drive and clear old orders.</li>
-                  <li><b>Owners</b> can do everything developers can, and choose who is a developer.</li>
+                  <li><b>Owners</b> can do everything developers can, and choose who is a developer or a TA.</li>
                 </ul>
               </div>
             </section>

@@ -16,7 +16,7 @@ export function getClient() {
   return clientPromise;
 }
 
-export const isStaff = role => ['developer','owner','merchant'].includes(role);
+export const isStaff = role => ['developer','owner','merchant','ta'].includes(role);
 // 01XXXXXXXXX, 8801XXXXXXXXX or +8801XXXXXXXXX -> +8801XXXXXXXXX (same rule as the original shop)
 export function toE164(value) {
   const d = String(value).replace(/[\s-]/g,'');
@@ -213,7 +213,7 @@ export function mountAccountUi() {
     }
     wrap.innerHTML = `<button class="account-trigger" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Account"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></button>
     <div class="account-menu" hidden>
-      <p class="account-who"><span>Signed in as</span><b>${escapeHtml(identity(session))}</b>${isStaff(role) ? `<small>${escapeHtml(role)}</small>` : ''}</p>
+      <p class="account-who"><span>Signed in as</span><b>${escapeHtml(identity(session))}</b>${isStaff(role) ? `<small>${escapeHtml(role === 'ta' ? 'TA' : role)}</small>` : ''}</p>
       <a href="/orders/"${location.pathname.startsWith('/orders') ? ' aria-current="page"' : ''}>My orders</a>
       ${isStaff(role) ? '<a href="/merchant-portal/">Merchant portal</a>' : ''}
       <button type="button" class="account-signout">Sign out</button>
