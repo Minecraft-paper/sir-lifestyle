@@ -49,7 +49,7 @@ let activeFilter = requestedCategory === '__best' && hasBestSellers
 if(grid && ['newest','price-low','price-high'].includes(initialParams.get('sort'))) document.querySelector('#product-sort').value = initialParams.get('sort');
 if(grid) searchInput.value = initialParams.get('q') || '';
 let toastTimer;
-const addFeedback = new WeakMap();
+const addButtonContents = new WeakMap();
 let bag = {};
 let promoCode = '';
 let promoMessage = '';
@@ -133,6 +133,7 @@ function renderProducts(resetPage = true) {
   const from = (page - 1) * perPage, shown = visible.slice(from,from + perPage);
   grid.classList.toggle('is-list',view === 'list');
   grid.innerHTML = shown.map(p=>cardHtml(p)).join('');
+  syncCartButtons();
   grid.removeAttribute('aria-busy');
   document.querySelector('#results-count').textContent = visible.length ? `Showing ${from + 1}–${from + shown.length} of ${plural(visible.length,'product')}` : 'No products';
   document.querySelector('#no-results').hidden = visible.length > 0;
@@ -291,14 +292,36 @@ function openProduct(id) {
       document.querySelector('#product-detail').append(footer);
     }
   }
+  syncCartButtons();
   detailDialog.scrollTop=0;
   if(detailDialog.open)document.querySelector('#detail-title').focus({preventScroll:true});
   else detailDialog.showModal();
 }
 
-function saveBag() {
-  let saved = true;
-  try { localStorage.setItem('sir-lifestyle-bag',JSON.stringify(bag)); } catch { saved = false; }
+function syncCartButtons() {
+  document.querySelectorAll('[data-add]').forEach(button=>{
+    const item=byId(button.dataset.add);
+    if(!item)return;
+    if(!addButtonContents.has(button))addButtonContents.set(button,button.innerHTML);
+    const quantity=bag[item.id]||0,inCart=quantity>0;
+    button.classList.toggle('is-added',inCart);
+    button.disabled=!inCart&&cartLimit(item)===0;
+    button.title=inCart?'In cart · View cart':button.disabled?'Sold out':'Add to cart';
+    button.setAttribute('aria-label',inCart?`View cart: ${item.name}, quantity ${quantity}`:button.disabled?`Sold out: ${item.name}`:`Add ${item.name} to cart`);
+    if(inCart){
+      button.setAttribute('aria-haspopup','dialog');button.setAttribute('aria-controls','bag-dialog');
+      if(button.classList.contains('card-add'))button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>';
+      else button.textContent='In cart · View cart';
+    }else{
+      button.removeAttribute('aria-haspopup');button.removeAttribute('aria-controls');
+      button.innerHTML=addButtonContents.get(button);
+    }
+  });
+  const purchase=detailDialog.querySelector('.detail-actions [data-add]'),note=detailDialog.querySelector('.detail-purchase-note');
+  if(note)note.textContent=note.dataset.availability+(bag[purchase?.dataset.add]>0?` · ${bag[purchase.dataset.add]} in your cart.`:'');
+}
+
+function updateBagUi() {
   const count = Object.values(bag).reduce((sum,n) => sum+n,0);
   document.querySelectorAll('.bag-count').forEach(el => {el.textContent = count;});
   document.querySelector('#bag-heading-count').textContent = `(${count})`;
@@ -306,11 +329,19 @@ function saveBag() {
   document.querySelectorAll('[data-open-bag]').forEach(button => {
     button.setAttribute('aria-label', `Open cart, ${count} item${count === 1 ? '' : 's'}`);
   });
+  syncCartButtons();
   window.dispatchEvent(new Event('sir:bag-change'));
+}
+
+function saveBag() {
+  let saved = true;
+  try { localStorage.setItem('sir-lifestyle-bag',JSON.stringify(bag)); } catch { saved = false; }
+  updateBagUi();
   return saved;
 }
 
 function addToBag(id) {
+  if(bag[id]>0){openBag();return;}
   const item=byId(id); if(!cartLimit(item))return;
   if((bag[id] || 0) >= 99) {notify('You have reached the limit of 99 for this product.');return;}
   if((bag[id]||0)>=cartLimit(item)){notify('No more stock available.');return;}
@@ -319,18 +350,6 @@ function addToBag(id) {
   notify(`${byId(id).name} added to your cart${saved ? '' : ' — available this session'}`);
   const purchaseNote=detailDialog.open&&detailDialog.querySelector(detailDialog.querySelector('.detail-actions [data-add]')?.dataset.add===id?'.detail-purchase-note':'.detail-more-note');
   if(purchaseNote)purchaseNote.textContent=saved?`${purchaseNote.dataset.availability||item.name} · Added to cart.`:'Added for this visit only. Your browser could not save the cart.';
-  const addButton = detailDialog.open ? detailDialog.querySelector(`[data-add="${CSS.escape(id)}"]`) : grid?.querySelector(`[data-add="${CSS.escape(id)}"]`);
-  if(addButton) {
-    const previous=addFeedback.get(addButton);
-    clearTimeout(previous?.timer);
-    const content=previous?.content ?? addButton.innerHTML;
-    if(addButton.classList.contains('card-add')) {
-      addButton.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>';
-      addButton.classList.add('is-added');
-    } else {addButton.textContent='Added';addButton.classList.add('is-added');}
-    const timer=setTimeout(() => {if(addButton.isConnected) {addButton.innerHTML=content;addButton.classList.remove('is-added');}addFeedback.delete(addButton);},1400);
-    addFeedback.set(addButton,{content,timer});
-  }
 }
 
 function renderBag() {
@@ -440,6 +459,7 @@ const newGrid = document.querySelector('#new-grid');
 if(newGrid) {
   const list = [...products].sort((a,b) => Number(soldOut(a)) - Number(soldOut(b)) || time(b) - time(a)).slice(0,8);
   newGrid.innerHTML = list.map(p=>cardHtml(p)).join('');
+  syncCartButtons();
   const all = document.querySelector('#browse-all');
   if(all) all.textContent = `Browse all ${plural(products.length,'product')}`;
   newGrid.addEventListener('click',event => {const add = event.target.closest('[data-add]');if(add) {addToBag(add.dataset.add);return;} const open = event.target.closest('[data-product]');if(open) openProduct(open.dataset.product);});
@@ -518,6 +538,7 @@ searchInput.addEventListener('keydown',event => {
 });
 document.addEventListener('keydown',event => {if(event.key==='Escape' && !mobileNav.hidden){closeMenu();menuButton.focus();}},{signal:window.__page.signal});
 window.addEventListener('pageshow',event => {if(event.persisted) {readBag();saveBag();if(bagDialog.open) renderBag();}},{signal:window.__page.signal});
+window.addEventListener('storage',event=>{if(event.key==='sir-lifestyle-bag'||event.key===null){readBag();updateBagUi();if(bagDialog.open)renderBag();}},{signal:pageSession.signal});
 document.querySelector('#product-sort')?.addEventListener('change',renderProducts);
 document.querySelector('#search-form').addEventListener('submit',event => {event.preventDefault();searchInput.blur();closeSearch();if(!grid){const to=catalogueUrl('all',searchInput.value.trim());window.__softNav?window.__softNav(to):location.assign(to);return;}setFilter('all');document.querySelector('#shop').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});});
 document.querySelector('#year').textContent = new Date().getFullYear();
