@@ -1,4 +1,4 @@
-import {loadCatalogue,loadCategoryDetails,inventoryCategories,homepageCategoryNames,categoryKey,escapeHtml,safeImage} from '/catalogue-data.js?v=watch-fixes-1';
+import {loadCatalogue,loadCategoryDetails,inventoryCategories,homepageCategoryNames,categoryKey,escapeHtml,safeImage,imageAttrs,imageSrcSet} from '/catalogue-data.js?v=webp-1';
 import {cartLimit,cartTotals} from '/cart-model.js';
 import {money as formatMoney} from '/checkout-model.js?v=security-1';
 import {mountAccountUi,startAccount} from '/account.js?v=category-covers-1';
@@ -24,7 +24,7 @@ const productImage = product => {const src=safeImage(product.image);return escap
 document.addEventListener('error',event=>{
   const image=event.target;
   if(!(image instanceof HTMLImageElement)||!image.matches('.catalog-photo,.hero-feature img,.spotlight-card img')||image.getAttribute('src')===photoFallback)return;
-  image.alt='Photo unavailable';image.src=photoFallback;
+  image.removeAttribute('srcset');image.removeAttribute('sizes');image.alt='Photo unavailable';image.src=photoFallback;
 },{capture:true,signal:pageSession.signal});
 const productImageClass = product => product.image ? `catalog-photo${product.imageFit === 'contain' ? ' catalog-artwork' : ''}` : '';
 const categoryLabel = category => category === 'Computer peripherals' ? 'Computer accessories' : category;
@@ -89,10 +89,10 @@ function badgesHtml(p) {
   return (list.length ? `<span class="badges">${list.slice(0,2).join('')}</span>` : '') + (soldOut(p) ? '<span class="sold-ribbon">Sold out</span>' : '');
 }
 
-function cardHtml(p) {
+function cardHtml(p,sizes='(max-width:600px) 45vw, (max-width:900px) 30vw, 280px') {
   const id = escapeHtml(p.id);
   const unavailable = cartLimit(p) === 0;
-  return `<article class="product-card${soldOut(p) ? ' is-sold-out' : ''}"><button class="product-open" data-product="${id}" aria-label="View ${escapeHtml(p.name)}, ${money(p.price)}"><div class="product-image"><img src="${productImage(p)}" class="${productImageClass(p)}" alt="${escapeHtml(p.name)} in ${escapeHtml(p.finish)}" loading="lazy" width="480" height="480">${badgesHtml(p)}</div><div class="product-caption"><span class="product-category">${escapeHtml(categoryLabel(p.category))}</span><h3>${escapeHtml(p.name)}</h3>${p.price != null && p.stock > 0 && p.stock <= 5 ? `<span class="low-stock">Only ${p.stock} left</span>` : ''}</div></button><div class="product-actions"><span class="product-price">${money(p.price)}${p.originalPrice ? ` <s>${money(p.originalPrice)}</s>` : ''}</span><button class="card-add" data-add="${id}" ${unavailable?'disabled':''} title="${unavailable?'Sold out':'Add to cart'}" aria-label="${unavailable?'Sold out: '+escapeHtml(p.name):'Add '+escapeHtml(p.name)+' to cart'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14l1 14H4L5 7ZM9 7V5a3 3 0 0 1 6 0v2M9 14h6M12 11v6"/></svg></button></div></article>`;
+  return `<article class="product-card${soldOut(p) ? ' is-sold-out' : ''}"><button class="product-open" data-product="${id}" aria-label="View ${escapeHtml(p.name)}, ${money(p.price)}"><div class="product-image"><img src="${productImage(p)}"${imageAttrs(p.image,sizes)} class="${productImageClass(p)}" alt="${escapeHtml(p.name)} in ${escapeHtml(p.finish)}" loading="lazy" width="480" height="480">${badgesHtml(p)}</div><div class="product-caption"><span class="product-category">${escapeHtml(categoryLabel(p.category))}</span><h3>${escapeHtml(p.name)}</h3>${p.price != null && p.stock > 0 && p.stock <= 5 ? `<span class="low-stock">Only ${p.stock} left</span>` : ''}</div></button><div class="product-actions"><span class="product-price">${money(p.price)}${p.originalPrice ? ` <s>${money(p.originalPrice)}</s>` : ''}</span><button class="card-add" data-add="${id}" ${unavailable?'disabled':''} title="${unavailable?'Sold out':'Add to cart'}" aria-label="${unavailable?'Sold out: '+escapeHtml(p.name):'Add '+escapeHtml(p.name)+' to cart'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14l1 14H4L5 7ZM9 7V5a3 3 0 0 1 6 0v2M9 14h6M12 11v6"/></svg></button></div></article>`;
 }
 
 /* ---- catalogue filters beyond category and search (display only) ---- */
@@ -132,7 +132,7 @@ function renderProducts(resetPage = true) {
   page = Math.min(page,pages);
   const from = (page - 1) * perPage, shown = visible.slice(from,from + perPage);
   grid.classList.toggle('is-list',view === 'list');
-  grid.innerHTML = shown.map(cardHtml).join('');
+  grid.innerHTML = shown.map(p=>cardHtml(p)).join('');
   grid.removeAttribute('aria-busy');
   document.querySelector('#results-count').textContent = visible.length ? `Showing ${from + 1}–${from + shown.length} of ${plural(visible.length,'product')}` : 'No products';
   document.querySelector('#no-results').hidden = visible.length > 0;
@@ -264,7 +264,7 @@ function openProduct(id) {
   const watchPage=cataloguePageForPath('/catalogue/watches/');
   const watchScene=Boolean(watchPage&&categoryMatchesPage(p.category,watchPage));
   const photo=safeImage(p.image);
-  const cutout=photo==='/assets/products/brown-dial-watch.webp'||(photo.startsWith('/assets/products/polished/')&&categoryKey(p.category)!=='footwear');
+  const cutout=photo===safeImage('/assets/products/brown-dial-watch.webp')||(photo.startsWith('/assets/optimized/products/polished/')&&categoryKey(p.category)!=='footwear');
   const related=watchScene?products.filter(other=>other.id!==p.id&&categoryMatchesPage(other.category,watchPage)):[];
   for(let i=related.length-1;i>0;i--){
     const j=Math.floor(Math.random()*(i+1));
@@ -277,10 +277,10 @@ function openProduct(id) {
   detailDialog.dataset.longTitle=String(Array.from(p.name).length>80);
   document.querySelector('#product-detail').innerHTML = `
     ${watchScene?'<div class="detail-scene"><a class="detail-brand" href="/" aria-label="SIR Lifestyle home">SIR Lifestyle</a><div class="detail-scene-type" aria-hidden="true"><span>Time.</span><span>Defined.</span></div>':''}
-    <div class="detail-layout"><div class="detail-art" style="--product-bg:${p.bg}"><img src="${productImage(p)}" class="${productImageClass(p)}" alt="${escapeHtml(p.name)} in ${escapeHtml(p.finish)}"></div>
+    <div class="detail-layout"><div class="detail-art" style="--product-bg:${p.bg}"><img src="${productImage(p)}"${imageAttrs(p.image,watchScene?'(min-width:901px) min(44vh,520px), 100vw':'(max-width:600px) 100vw, 50vw')} class="${productImageClass(p)}" alt="${escapeHtml(p.name)} in ${escapeHtml(p.finish)}"></div>
     <div class="detail-copy"><span class="eyebrow">${escapeHtml(categoryLabel(p.category))}</span><h2 id="detail-title" tabindex="-1">${escapeHtml(p.name)}</h2><div class="detail-price-row"><p class="detail-price">${money(p.price)}</p>${saving ? `<s class="detail-original">${money(p.originalPrice)}</s><span class="detail-saving">Save ${money(saving)}</span>` : ''}</div><p class="detail-stock${!priced?' is-unconfirmed':p.stock>0?'':' is-sold-out'}">${availability}</p>${descriptionHtml}<div class="product-finish"><span class="swatch" style="--swatch:${p.swatch}"></span>${escapeHtml(p.finish)}</div><ul class="detail-features">${p.features.map(feature => `<li>${escapeHtml(feature)}</li>`).join('')}</ul><div class="detail-fulfilment"><p><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h11v11H3zM14 10h4l3 4v3h-7M6 17a2 2 0 1 0 4 0M16 17a2 2 0 1 0 4 0"/></svg><span>Cash on Delivery for confirmed orders</span></p><a href="${instagram}" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/></svg><span>${priced?'Ask about this product':'Confirm price on Instagram'}</span></a></div></div></div>
     <div class="detail-actions">${watchScene?`<a class="detail-enquire" href="${instagram}" target="_blank" rel="noopener noreferrer" aria-label="Ask about ${escapeHtml(p.name)} on Instagram (opens in a new tab)">${priced?'Ask a question':'Ask for price'}<span aria-hidden="true">↗</span></a>`:''}<button class="button primary" data-add="${escapeHtml(p.id)}" ${cartLimit(p)===0?'disabled':''}>${cartLimit(p)===0?'Sold out':`Add to cart${priced?`<span class="detail-add-price"> · ${money(p.price)}</span>`:''}`}</button>${watchScene?`<p class="detail-purchase-note" data-availability="${availability}" role="status">${availability}</p>`:''}</div>
-    ${watchScene?`</div>${related.length?`<section class="detail-more" aria-labelledby="detail-more-title"><div class="detail-more-heading"><h2 id="detail-more-title">More watches.</h2><a href="/catalogue/watches/">View all watches <span aria-hidden="true">↗</span></a></div><div class="product-grid detail-product-grid">${related.map(cardHtml).join('')}</div><p class="detail-more-note" role="status"></p></section>`:''}`:''}`;
+    ${watchScene?`</div>${related.length?`<section class="detail-more" aria-labelledby="detail-more-title"><div class="detail-more-heading"><h2 id="detail-more-title">More watches.</h2><a href="/catalogue/watches/">View all watches <span aria-hidden="true">↗</span></a></div><div class="product-grid detail-product-grid">${related.map(p=>cardHtml(p,'12vw')).join('')}</div><p class="detail-more-note" role="status"></p></section>`:''}`:''}`;
   if(watchScene){
     const footer=document.querySelector('body > .footer')?.cloneNode(true);
     if(footer){
@@ -335,7 +335,7 @@ function addToBag(id) {
 
 function renderBag() {
   const entries = Object.entries(bag);
-  document.querySelector('#bag-items').innerHTML = entries.length ? entries.map(([id,quantity]) => {const p=byId(id);return `<article class="bag-item"><img src="${productImage(p)}" class="${productImageClass(p)}" alt="${escapeHtml(p.name)}" style="--product-bg:${p.bg}"><div><div class="bag-item-top"><h3>${escapeHtml(p.name)}</h3><span class="bag-item-price">${money(p.price==null?null:p.price*quantity)}</span></div><p>${escapeHtml(p.finish)}</p>${p.price==null?`<a class="bag-confirm-price" href="${escapeHtml(p.sourceUrl || 'https://www.instagram.com/sirlifestyle.bd/')}" target="_blank" rel="noopener noreferrer">Confirm price on Instagram</a>`:''}<div class="bag-item-controls"><div class="quantity"><button data-decrease="${escapeHtml(id)}" aria-label="Decrease quantity of ${escapeHtml(p.name)}" ${quantity === 1 ? 'disabled' : ''}>−</button><output aria-label="Quantity of ${escapeHtml(p.name)}">${quantity}</output><button data-increase="${escapeHtml(id)}" aria-label="Increase quantity of ${escapeHtml(p.name)}" ${quantity >= cartLimit(p) ? 'disabled' : ''}>+</button></div><button class="remove-item" data-remove="${escapeHtml(id)}" aria-label="Remove ${escapeHtml(p.name)} from cart">Remove</button></div></div></article>`;}).join('') : '<div class="empty-bag"><p>Your shopping cart is empty!</p><button class="empty-browse" data-continue>Browse products</button></div>';
+  document.querySelector('#bag-items').innerHTML = entries.length ? entries.map(([id,quantity]) => {const p=byId(id);return `<article class="bag-item"><img src="${productImage(p)}"${imageAttrs(p.image,'80px')} class="${productImageClass(p)}" alt="${escapeHtml(p.name)}" style="--product-bg:${p.bg}"><div><div class="bag-item-top"><h3>${escapeHtml(p.name)}</h3><span class="bag-item-price">${money(p.price==null?null:p.price*quantity)}</span></div><p>${escapeHtml(p.finish)}</p>${p.price==null?`<a class="bag-confirm-price" href="${escapeHtml(p.sourceUrl || 'https://www.instagram.com/sirlifestyle.bd/')}" target="_blank" rel="noopener noreferrer">Confirm price on Instagram</a>`:''}<div class="bag-item-controls"><div class="quantity"><button data-decrease="${escapeHtml(id)}" aria-label="Decrease quantity of ${escapeHtml(p.name)}" ${quantity === 1 ? 'disabled' : ''}>−</button><output aria-label="Quantity of ${escapeHtml(p.name)}">${quantity}</output><button data-increase="${escapeHtml(id)}" aria-label="Increase quantity of ${escapeHtml(p.name)}" ${quantity >= cartLimit(p) ? 'disabled' : ''}>+</button></div><button class="remove-item" data-remove="${escapeHtml(id)}" aria-label="Remove ${escapeHtml(p.name)} from cart">Remove</button></div></div></article>`;}).join('') : '<div class="empty-bag"><p>Your shopping cart is empty!</p><button class="empty-browse" data-continue>Browse products</button></div>';
   const {subtotal,pendingCount} = cartTotals(products,bag);
   const hasPricedItems = entries.some(([id])=>byId(id).price!=null);
   document.querySelector('#bag-summary').innerHTML = `
@@ -390,7 +390,7 @@ if(catGrid){
     const group=groups.get(categoryKey(name));
     const image=categoryCovers.get(categoryKey(name))||safeImage(group?.product.image);
     const count=new Intl.NumberFormat('en-BD').format(group?.count||0);
-    return `<a class="category-tile" href="${escapeHtml(categoryHref(name))}"${index>=4?' data-category-extra hidden':''}>${image!=='/assets/sir-mark.webp'?`<img class="category-photo" src="${escapeHtml(image)}" alt="" width="720" height="540" loading="lazy">`:''}<span class="category-caption"><span class="category-name">${escapeHtml(name)}</span><small>${count} ${group?.count===1?'listing':'listings'}</small></span><span class="category-arrow" aria-hidden="true"></span></a>`;
+    return `<a class="category-tile" href="${escapeHtml(categoryHref(name))}"${index>=4?' data-category-extra hidden':''}>${image!=='/assets/sir-mark.webp'?`<img class="category-photo" src="${escapeHtml(image)}"${imageAttrs(image,'(max-width:900px) 45vw, 300px')} alt="" width="720" height="540" loading="lazy">`:''}<span class="category-caption"><span class="category-name">${escapeHtml(name)}</span><small>${count} ${group?.count===1?'listing':'listings'}</small></span><span class="category-arrow" aria-hidden="true"></span></a>`;
   }).join('');
   if(homeNames.length>4){
     const reveal=document.createElement('button');
@@ -416,11 +416,11 @@ if(hero&&!products.length)hero.remove();
 if(hero&&products.length){
   const p=products.find(p=>p.category==='Watches')||products[0];
   const watchCutout=p.id==='ig-DZiXOqnT17l';
-  const image=watchCutout?'/assets/products/brown-dial-watch.webp':productImage(p);
+  const image=watchCutout?safeImage('/assets/products/brown-dial-watch.webp'):productImage(p);
   hero.classList.toggle('hero-watch-cutout',watchCutout);
   hero.dataset.product=p.id;
   hero.setAttribute('aria-label','View '+p.name);
-  hero.innerHTML=`<span class="feature-art"><img class="catalog-artwork" src="${image}" alt="${escapeHtml(p.name)}"></span><span class="feature-caption"><span class="eyebrow">${escapeHtml(p.category)}</span><span class="feature-name">${escapeHtml(p.name)}</span><span class="feature-bottom"><span class="feature-price">${money(p.price)}</span><span class="feature-link">View details</span></span></span><span class="feature-tag">Discover</span>`;
+  hero.innerHTML=`<span class="feature-art"><img class="catalog-artwork" src="${image}"${imageAttrs(image,'(max-width:900px) 160px, 420px')} fetchpriority="high" alt="${escapeHtml(p.name)}"></span><span class="feature-caption"><span class="eyebrow">${escapeHtml(p.category)}</span><span class="feature-name">${escapeHtml(p.name)}</span><span class="feature-bottom"><span class="feature-price">${money(p.price)}</span><span class="feature-link">View details</span></span></span><span class="feature-tag">Discover</span>`;
   hero.disabled=false;
   hero.removeAttribute('aria-busy');
 }
@@ -439,7 +439,7 @@ document.querySelector('#pager')?.addEventListener('click',event => {
 const newGrid = document.querySelector('#new-grid');
 if(newGrid) {
   const list = [...products].sort((a,b) => Number(soldOut(a)) - Number(soldOut(b)) || time(b) - time(a)).slice(0,8);
-  newGrid.innerHTML = list.map(cardHtml).join('');
+  newGrid.innerHTML = list.map(p=>cardHtml(p)).join('');
   const all = document.querySelector('#browse-all');
   if(all) all.textContent = `Browse all ${plural(products.length,'product')}`;
   newGrid.addEventListener('click',event => {const add = event.target.closest('[data-add]');if(add) {addToBag(add.dataset.add);return;} const open = event.target.closest('[data-product]');if(open) openProduct(open.dataset.product);});
@@ -566,9 +566,9 @@ if(productCarousel && products.length) {
       setTimeout(() => outgoing.remove(),650);
     }
     const group = groups[groupIndex];
-    stage.insertAdjacentHTML('beforeend',`<div class="spotlight-set" role="group" aria-roledescription="slide" aria-label="Product group ${groupIndex + 1} of ${groups.length}" aria-hidden="false">${group.map((p,slot) => `<button type="button" class="spotlight-card${p.image ? ' has-photo' : ''}" data-product="${escapeHtml(p.id)}" aria-label="View ${escapeHtml(p.name)}" style="--card-color:${p.bg};--card-delay:${slot * 70}ms"><img src="${productImage(p)}" alt="" width="480" height="480" draggable="false"><span class="spotlight-name" aria-hidden="true">${escapeHtml(p.name)}</span></button>`).join('')}</div>`);
+    stage.insertAdjacentHTML('beforeend',`<div class="spotlight-set" role="group" aria-roledescription="slide" aria-label="Product group ${groupIndex + 1} of ${groups.length}" aria-hidden="false">${group.map((p,slot) => `<button type="button" class="spotlight-card${p.image ? ' has-photo' : ''}" data-product="${escapeHtml(p.id)}" aria-label="View ${escapeHtml(p.name)}" style="--card-color:${p.bg};--card-delay:${slot * 70}ms"><img src="${productImage(p)}"${imageAttrs(p.image,'(min-width:1600px) 500px, (max-width:900px) 30vw, 400px')} alt="" width="480" height="480" draggable="false"><span class="spotlight-name" aria-hidden="true">${escapeHtml(p.name)}</span></button>`).join('')}</div>`);
     if(manual) status.textContent = group.map(p=>p.name).join(', ')+'. Focus this slideshow to pause.';
-    groups[(groupIndex + 1) % groups.length].forEach(p => {const image = new Image();image.src = productImage(p);});
+    groups[(groupIndex + 1) % groups.length].forEach(p => {const image = new Image();image.sizes='(min-width:1600px) 500px, (max-width:900px) 30vw, 400px';image.srcset=imageSrcSet(p.image);image.src = productImage(p);});
     scheduleRotation();
   }
   productCarousel.addEventListener('focusin',event => {focused=event.target.matches(':focus-visible');scheduleRotation();});

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import {safeImage,imageSrcSet} from '../../../dist/catalogue-data.js';
 import {
   Crown, AlertTriangle, Trash2, Star, Clock, LayoutDashboard, Receipt, Package, Tags, Settings, RefreshCw, Search,
   Plus, ImagePlus, HardDrive, Users, UserPlus, Code2, Store, Phone, ChevronRight, Banknote, PackageCheck, ShieldCheck, X, Check,
@@ -969,7 +970,7 @@ function TodoRow({ title, text, onClick, tone }) {
 function Thumb({ src, className }) {
   return (
     <div className={`relative overflow-hidden rounded-xl bg-sand ${className}`}>
-      {src && <img src={src} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }} />}
+      {src && <img src={safeImage(src)} srcSet={imageSrcSet(src)||undefined} sizes="84px" alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }} />}
     </div>
   );
 }

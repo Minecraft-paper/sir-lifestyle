@@ -1,7 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
-import {mergeCatalogue,normalizeProduct,sourceCode,safeImage,escapeHtml} from '../dist/catalogue-data.js';
+import {mergeCatalogue,normalizeProduct,sourceCode,safeImage,escapeHtml,imageSrcSet,imageAttrs} from '../dist/catalogue-data.js';
+import {imageAssets} from '../dist/image-assets.js';
 const listings=JSON.parse(await fs.readFile(new URL('../dist/data/instagram-products.json',import.meta.url),'utf8'));
 const existing=[{id:4,title:'Fixture watch',category:'Watches',price:5012,discount_price:12,stock:1000,image:'/assets/sir-mark.webp',description:'',is_best_seller:true}];
 test('copies the source listing with its exact price, discount and stock',()=>{
@@ -41,7 +42,7 @@ test('polished originals resolve to deployable WebP photos without changing pric
   assert.equal(edited.length,16);
   for(const p of edited){
     const resolved=safeImage(p.image);
-    assert.match(resolved,/^\/assets\/products\/polished\/[A-Za-z0-9_-]+\.webp$/);
+    assert.match(resolved,/^\/assets\/optimized\/products\/polished\/[A-Za-z0-9_-]+\.webp$/);
     const bytes=await fs.readFile(new URL('../dist'+resolved,import.meta.url));
     assert.equal(bytes.toString('ascii',0,4),'RIFF');
     assert.equal(bytes.toString('ascii',8,12),'WEBP');
@@ -49,9 +50,31 @@ test('polished originals resolve to deployable WebP photos without changing pric
   }
 });
 
-test('deferred perfumes and staff replacement photos keep their own images',()=>{
-  for(const p of listings.filter(p=>p.category==='Perfumes'))assert.equal(safeImage(p.image),p.image);
+test('perfumes use compressed copies of the same photo and unknown staff replacements remain authoritative',()=>{
+  for(const p of listings.filter(p=>p.category==='Perfumes'))assert.equal(safeImage(p.image),imageAssets[p.image].src);
   for(const src of ['/img/new-shop-photo','/assets/products/replacement.jpg','https://shop.example/new-watch.webp'])assert.equal(safeImage(src),src);
+});
+
+test('all bundled photo variants exist as WebP and resolve from original and optimized URLs',async()=>{
+  const originals=[];
+  for(const folder of ['assets/products','assets/categories']){
+    for(const file of await fs.readdir(new URL('../dist/'+folder+'/',import.meta.url),{recursive:true})){
+      if(/\.(jpg|jpeg|png|webp)$/i.test(file))originals.push('/'+folder+'/'+file.replaceAll('\\','/'));
+    }
+  }
+  assert.deepEqual(Object.keys(imageAssets).sort(),originals.sort());
+  for(const [original,image] of Object.entries(imageAssets)){
+    for(const variant of image.srcset.split(', ')){
+      const [url,width]=variant.split(' '),bytes=await fs.readFile(new URL('../dist'+url,import.meta.url));
+      assert.match(width,/^\d+w$/);assert.equal(bytes.toString('ascii',0,4),'RIFF');assert.equal(bytes.toString('ascii',8,12),'WEBP');
+    }
+    assert.equal(safeImage(image.src),image.src);
+    assert.equal(imageSrcSet(image.src),image.srcset);
+    assert.match(imageAttrs(image.src,'45vw'),/sizes="45vw"/);
+    if(!original.startsWith('/assets/products/')||original.includes('/polished/'))assert.equal(safeImage(original),image.src);
+  }
+  assert.equal(imageSrcSet('/img/new-shop-photo'),'');
+  assert.equal(imageAttrs('javascript:alert(1)','45vw'),'');
 });
 test('deleting the last imported product keeps fallback listings removed',()=>{const result=mergeCatalogue(listings,existing,{managed:true});assert.equal(result.length,1);assert.equal(result[0].databaseId,4);assert.deepEqual(mergeCatalogue(listings,[],{managed:true}),[]);});
 test('crafted source references cannot become HTML-bearing product IDs',()=>{for(const payload of ['x" onmouseover="alert(1)','x\'><img src=x onerror=alert(1)>','x y']){const row={id:77,title:'Watch',description:'Instagram: https://www.instagram.com/sirlifestyle.bd/p/'+payload+'/'};assert.equal(sourceCode(row),undefined);assert.equal(normalizeProduct(row).id,'db-77');}});

@@ -1,6 +1,6 @@
 # Category cover assets
 
-Created on 4 December 2026 with the built-in image-generation tool. These generic category photographs are illustrative covers, not photographs of specific inventory listings. Existing product listing images are unchanged. Covers are saved as optimized 900px JPEGs. Each can be replaced in Merchant portal → Categories → Change cover.
+Created on 4 December 2026 with the built-in image-generation tool. These generic category photographs are illustrative covers, not photographs of specific inventory listings. Existing product listing images are unchanged. The original JPEGs remain editable sources. Compressed WebP versions and responsive sizes under `dist/assets/optimized/categories/` are served through the generated `dist/image-assets.js` manifest. Each can be replaced in Merchant portal → Categories → Change cover.
 
 | Category | Project asset |
 | --- | --- |
@@ -15,6 +15,8 @@ Created on 4 December 2026 with the built-in image-generation tool. These generi
 | Phones | [phones-v1.jpg](../dist/assets/categories/phones-v1.jpg) |
 
 ## Prompt set
+
+Regenerate compressed copies with `uv run scripts/compress-images.py`, then run `npm run build`. Originals are retained; generated WebP filenames include content hashes for safe caching.
 
 To choose the initial four tiles, open Merchant portal → Categories, select Position 1 through Position 4, and press Save homepage categories. Reveal more exposes the rest on the storefront. Saving the slots does not change inventory or category cover photos.
 

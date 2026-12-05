@@ -23,13 +23,13 @@ export const toE164 = (v) => {
 const BUCKET = 'product-images';
 const MARKER = `/storage/v1/object/public/${BUCKET}/`;
 
-// Shrink big phone photos to max 1200px JPEG before uploading
-export const compressImage = async (file, maxSize = 1200, quality = 0.85) => {
+// Preserve transparency and shrink phone photos before uploading WebP.
+export const compressImage = async (file, maxSize = 1200, quality = 0.82) => {
   let bmp;
   try {
     bmp = await createImageBitmap(file);
   } catch {
-    throw new Error('Could not read that image. Please use a JPG or PNG.');
+    throw new Error('Could not read that image. Please use a JPG, PNG or WebP.');
   }
   const scale = Math.min(1, maxSize / Math.max(bmp.width, bmp.height));
   const w = Math.round(bmp.width * scale);
@@ -38,12 +38,10 @@ export const compressImage = async (file, maxSize = 1200, quality = 0.85) => {
   canvas.width = w;
   canvas.height = h;
   const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#ffffff';
-  ctx.fillRect(0, 0, w, h);
   ctx.drawImage(bmp, 0, 0, w, h);
   bmp.close();
   return new Promise((resolve, reject) =>
-    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Could not process the image.'))), 'image/jpeg', quality));
+    canvas.toBlob((b) => (b?.type === 'image/webp' ? resolve(b) : reject(new Error('Could not create a WebP image. Please update your browser.'))), 'image/webp', quality));
 };
 
 // Headers that prove who is calling (our server checks the role)
@@ -57,7 +55,7 @@ export const authHeaders = async () => {
 const saveInDrive = async (blob) => {
   let r;
   try {
-    r = await fetch('/api/photos/upload', { method: 'POST', headers: { ...(await authHeaders()), 'Content-Type': 'image/jpeg' }, body: blob });
+    r = await fetch('/api/photos/upload', { method: 'POST', headers: { ...(await authHeaders()), 'Content-Type': blob.type }, body: blob });
   } catch { return null; }
   if (r.status === 409 || r.status === 404) return null;
   const j = await r.json().catch(() => ({}));
@@ -81,9 +79,9 @@ export const uploadProductImage = async (file) => {
   const blob = await compressImage(file);
   const drive = await saveInDrive(blob);
   if (drive) return drive;
-  const name = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}.jpg`;
+  const name = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}.webp`;
   const { error } = await supabase.storage.from(BUCKET).upload(name, blob, {
-    contentType: 'image/jpeg',
+    contentType: blob.type,
     cacheControl: '31536000',
   });
   if (error) throw new Error(error.message);

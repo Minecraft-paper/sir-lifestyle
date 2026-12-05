@@ -1,4 +1,6 @@
 import {fetchWithTimeout,readPages} from './requests.js';
+import {imageAssets} from './image-assets.js';
+const imageVariants=new Map(Object.values(imageAssets).map(image=>[image.src,image.srcset]));
 // Background-polished originals only: staff replacement photos remain authoritative.
 const polishedImages=Object.freeze({"/assets/products/DZiWzMVT1o-.jpg":"/assets/products/polished/DZiWzMVT1o-.webp","/assets/products/DZT5gVJTtD-.jpg":"/assets/products/polished/DZT5gVJTtD-.webp","/assets/products/DZT4Y-LE0Ka.jpg":"/assets/products/polished/DZT4Y-LE0Ka.webp","/assets/products/DZT3rYtE-wS.jpg":"/assets/products/polished/DZT3rYtE-wS.webp","/assets/products/DZT0bt0E-6P.jpg":"/assets/products/polished/DZT0bt0E-6P.webp","/assets/products/DZTzdd9E9up.jpg":"/assets/products/polished/DZTzdd9E9up.webp","/assets/products/DZRc14xzwI5.jpg":"/assets/products/polished/DZRc14xzwI5.webp","/assets/products/DZRbT-GzUm1.jpg":"/assets/products/polished/DZRbT-GzUm1.webp","/assets/products/DZO1zxJTYB1.jpg":"/assets/products/polished/DZO1zxJTYB1.webp","/assets/products/DZO0fQszMeU.jpg":"/assets/products/polished/DZO0fQszMeU.webp","/assets/products/DZN_wUPTx2C.jpg":"/assets/products/polished/DZN_wUPTx2C.webp","/assets/products/DZN_UYtTsVs.jpg":"/assets/products/polished/DZN_UYtTsVs.webp","/assets/products/DZN-xsFTWea.jpg":"/assets/products/polished/DZN-xsFTWea.webp","/assets/products/DZT-bTDT6Sx.jpg":"/assets/products/polished/DZT-bTDT6Sx.webp","/assets/products/DZT-RCUT1B0.jpg":"/assets/products/polished/DZT-RCUT1B0.webp","/assets/products/DZOAUH5TCEC.jpg":"/assets/products/polished/DZOAUH5TCEC.webp"});
 export const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -13,7 +15,9 @@ export function mergeCatalogue(instagram,live,{managed=live.some(sourceCode)}={}
   for(const row of live){const p=normalizeProduct(row),base=originals.get(p.id);map.set(p.id,{...base,...p,features:base?.features||[]});}
   return [...map.values()];
 }
-export function safeImage(src){if(typeof src==='string'&&Object.hasOwn(polishedImages,src))return polishedImages[src];if(src==='/assets/products/brown-dial-watch.png')return '/assets/products/brown-dial-watch.webp';if(src==='/img/1daAWKC9o3YQEuNsHAl9KktTeM8e_yKSu')return '/assets/products/sir-fashion-4.jpg';if(typeof src!=='string')return '/assets/sir-mark.webp';if(src.startsWith('/')&&!src.startsWith('//'))return src;try{const url=new URL(src);if(url.protocol==='https:')return url.href;}catch{}return '/assets/sir-mark.webp';}
+export function safeImage(src){if(typeof src!=='string')return '/assets/sir-mark.webp';if(Object.hasOwn(polishedImages,src))src=polishedImages[src];if(src==='/assets/products/brown-dial-watch.png')src='/assets/products/brown-dial-watch.webp';if(src==='/img/1daAWKC9o3YQEuNsHAl9KktTeM8e_yKSu')src='/assets/products/sir-fashion-4.jpg';if(Object.hasOwn(imageAssets,src))return imageAssets[src].src;if(src.startsWith('/')&&!src.startsWith('//'))return src;try{const url=new URL(src);if(url.protocol==='https:')return url.href;}catch{}return '/assets/sir-mark.webp';}
+export const imageSrcSet=src=>imageVariants.get(safeImage(src))||'';
+export const imageAttrs=(src,sizes)=>imageSrcSet(src)?` srcset="${escapeHtml(imageSrcSet(src))}" sizes="${escapeHtml(sizes)}" decoding="async"`:'';
 let recent;
 export function loadCatalogue(){
   if(recent)return recent;

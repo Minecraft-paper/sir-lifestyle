@@ -1,5 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {safeImage} from '../dist/catalogue-data.js';
 
 let moduleId=0;
 async function loader(t,{managed=true,rows=[],failed=false,stateFailed=false,categories=[],categoryFailed=false}={}){
@@ -84,7 +85,7 @@ test('category changes are reread and failed category requests never revive old 
 
 test('category covers are read afresh while unsafe image schemes fall back',async t=>{
   const {loadCategoryDetails,state}=await loader(t,{categories:[{name:'Watches',cover_image:'/assets/categories/watches-v1.jpg'},{name:'Bags',cover_image:'javascript:alert(1)'}]});
-  assert.deepEqual(await loadCategoryDetails(),[{name:'Watches',coverImage:'/assets/categories/watches-v1.jpg',homePosition:null},{name:'Bags',coverImage:null,homePosition:null}]);
+  assert.deepEqual(await loadCategoryDetails(),[{name:'Watches',coverImage:safeImage('/assets/categories/watches-v1.jpg'),homePosition:null},{name:'Bags',coverImage:null,homePosition:null}]);
   state.categories=[{name:'Watches',cover_image:'https://images.example.test/new-cover.jpg'}];
   assert.deepEqual(await loadCategoryDetails(),[{name:'Watches',coverImage:'https://images.example.test/new-cover.jpg',homePosition:null}]);
   state.categories=[];

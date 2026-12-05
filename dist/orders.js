@@ -1,6 +1,6 @@
 // My orders: the signed-in customer's own orders, read from the same database as the original shop.
 // Read only. Nothing here places, pays for or changes an order.
-import {loadCatalogue,escapeHtml,safeImage} from '/catalogue-data.js?v=watch-fixes-1';
+import {loadCatalogue,escapeHtml,safeImage,imageAttrs} from '/catalogue-data.js?v=webp-1';
 import {getClient,onAccount,openSignIn} from '/account.js?v=category-covers-1';
 import {money} from '/checkout-model.js?v=security-1';
 
@@ -42,7 +42,7 @@ function card(o) {
   const trx = o.payment_details?.gateway_ref || o.payment_details?.trx_id;
   return `<li class="order-card">
     <div class="order-head">
-      <span class="order-photo"><img src="${first ? photoFor(first) : '/assets/sir-mark.webp'}" alt="" loading="lazy">${items.length > 1 ? `<b>+${items.length - 1}</b>` : ''}</span>
+      <span class="order-photo"><img src="${first ? photoFor(first) : '/assets/sir-mark.webp'}"${imageAttrs(first?photoFor(first):null,'64px')} alt="" loading="lazy">${items.length > 1 ? `<b>+${items.length - 1}</b>` : ''}</span>
       <div class="order-title">
         <h3>${escapeHtml(headline)}</h3>
         <p>Order <span class="order-id">${escapeHtml(o.id)}</span> · ${escapeHtml(when(o.created_at))}</p>
@@ -52,7 +52,7 @@ function card(o) {
     </div>
     <div class="order-body">
       ${tracker(o.status)}
-      ${items.length > 1 ? `<ul class="order-items">${items.map(i => `<li><img src="${photoFor(i)}" alt="" loading="lazy"><span>${escapeHtml(i.title || 'Item')}</span><b>× ${escapeHtml(i.qty ?? '')}</b></li>`).join('')}</ul>` : ''}
+      ${items.length > 1 ? `<ul class="order-items">${items.map(i => `<li><img src="${photoFor(i)}"${imageAttrs(photoFor(i),'48px')} alt="" loading="lazy"><span>${escapeHtml(i.title || 'Item')}</span><b>× ${escapeHtml(i.qty ?? '')}</b></li>`).join('')}</ul>` : ''}
       <p class="order-pay">Paying by ${escapeHtml(o.payment_method || '')}${o.payment_status === 'Paid' && trx ? ` · Transaction ID <b>${escapeHtml(trx)}</b>` : ''}</p>
     </div>
   </li>`;

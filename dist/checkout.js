@@ -1,4 +1,4 @@
-import {loadCatalogue, escapeHtml, safeImage} from '/catalogue-data.js?v=watch-fixes-1';
+import {loadCatalogue, escapeHtml, safeImage,imageAttrs} from '/catalogue-data.js?v=webp-1';
 import {getClient, onAccount, openSignIn} from '/account.js?v=category-covers-1';
 import {BAG_KEY, checkoutLines, money, normalizeDelivery, deliveryError, CASH, cashOrderRequest, checkoutAttemptKey, clearCheckoutAttempt, bagWithout, orderingClosed} from '/checkout-model.js?v=security-1';
 import {showCatalogueError} from '/catalogue-error.js';
@@ -33,7 +33,7 @@ const emptyMessage = '<section class="checkout-panel checkout-empty"><span class
 function summary() {
   const units=lines.reduce((n,l)=>n+(Number.isInteger(l.qty)?l.qty:0),0);
   return `<aside class="checkout-panel checkout-summary" aria-labelledby="summary-title"><span class="eyebrow">A GOOD CHOICE, EVERY DAY</span><h2 id="summary-title">Your order</h2><p>${units} ${units===1?'item':'items'} in your cart</p>
-    <ul class="checkout-lines">${lines.map(l => `<li class="checkout-line"><img src="${escapeHtml(safeImage(l.product?.image))}" alt=""><div><h3>${escapeHtml(l.product?.name || 'Unavailable product')}</h3><p>Quantity ${escapeHtml(l.qty)}${l.product?.category ? ' · ' + escapeHtml(l.product.category) : ''}</p></div><b>${cart.pending.includes(l) ? 'Price needed' : cart.unavailable.includes(l) ? 'Unavailable' : money(l.product.price*l.qty)}</b></li>`).join('')}</ul>
+    <ul class="checkout-lines">${lines.map(l => `<li class="checkout-line"><img src="${escapeHtml(safeImage(l.product?.image))}"${imageAttrs(l.product?.image,'64px')} alt=""><div><h3>${escapeHtml(l.product?.name || 'Unavailable product')}</h3><p>Quantity ${escapeHtml(l.qty)}${l.product?.category ? ' · ' + escapeHtml(l.product.category) : ''}</p></div><b>${cart.pending.includes(l) ? 'Price needed' : cart.unavailable.includes(l) ? 'Unavailable' : money(l.product.price*l.qty)}</b></li>`).join('')}</ul>
     <dl class="checkout-totals"><div><dt>${cart.pending.length || cart.unavailable.length ? 'Priced items subtotal' : 'Items subtotal'}</dt><dd>${cart.ready.length ? money(cart.subtotal) : 'To be confirmed'}</dd></div><div><dt>Delivery charge</dt><dd>To be confirmed</dd></div><div class="checkout-total"><dt>Total payable</dt><dd>Not finalized</dd></div></dl>
     ${cart.pending.length || cart.unavailable.length ? '<p class="checkout-alert">Some items need price or availability confirmation. Their prices are not included in the subtotal.</p>' : ''}
     <p class="checkout-note">All prices are in Bangladeshi taka. Delivery charges will appear here once set by the shop.</p><a class="checkout-edit-cart" href="/catalogue/#cart">Edit your cart</a></aside>`;
