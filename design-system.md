@@ -19,6 +19,15 @@ The current system below supersedes the historical notes. SIR is a Bangladeshi l
 
 - Category asset and motion scope: AI-generated category illustrations (prompts and files in docs/category-cover-assets.md), editable through Merchant portal → Categories → Change cover. Actual product photographs remain unchanged; Solar arrow-right-linear by 480 Design via Iconify, CC BY 4.0 (attribution embedded in assets/category-arrow.svg). Keep the hero and section order. Use native scrolling and a 160–180ms fine-pointer hover response; no added animation library, smooth-scroll engine or Three.js for these tiles.
 
+### Product pages and galleries — 5 December 2026
+
+- Shopper and task: open any live product on desktop, browse its real photos and details, and add the exact product to the existing cart. Main viewport 1440×900; preserve the phone sheet at 390×844 and support 320px.
+- Subject and action: a whole, borderless photograph beside the category, serif product name, actual price, stock and description. Enquiry and Add to cart / View cart share a row; saved quantities use the established −/+ control.
+- Scope: the supplied sir-product.html sets the desktop layout for every category, replacing the earlier watch-only desktop scene. Product URLs use /product/?id=… with the shared functional header and footer. Phone clicks retain the existing product sheet; direct product links on phones open that sheet from the matching catalogue.
+- Direction: cream paper, forest ink, local Cormorant and Instrument Sans, honest specifications in native disclosures. Seven random other watches remain on watch pages; other categories show up to three related live products. No prototype accounts, cart, category demos, placeholder options, invented specs or copied product records.
+- Assets and administration: one selected cover and up to twelve photos per product. Merchant → Products → Photos supports multiple uploads, cover selection and removal before Save photos. Reuse compressed WebP uploads and staff-only writes. The legacy image field remains the cover and galleries are stored in images. Failed uploads clean newly created files; removing a saved gallery photo only detaches it because stored files can be shared.
+- Feedback and states: native scrolling and disclosure controls, thumbnail buttons with selected state and keyboard focus, reduced-motion support and 44px targets. Preserve real stock/price-on-request behaviour and persistent cart limits. Missing/deleted listings, failed inventory reads and failed uploads get honest recovery states.
+
 ### Landing hero reference — 5 December 2026
 
 - Shopper and task: English-speaking SIR shoppers entering on 1440px desktops and 390px phones; keep 320px screens usable.

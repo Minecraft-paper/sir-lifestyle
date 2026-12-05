@@ -4,7 +4,7 @@
 
 import { cataloguePageForPath } from '/catalogue-routes.js';
 
-const SOFT_PATH = /^\/(?:|catalogue\/|orders\/|checkout\/)$/;
+const SOFT_PATH = /^\/(?:|catalogue\/|product\/|orders\/|checkout\/)$/;
 window.__page ??= new AbortController();
 let navCount = 0, loading = null;
 const pages = new Map(); // address -> page text being fetched (kept briefly so a click reuses it)

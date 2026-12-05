@@ -1,3 +1,4 @@
+import {productPhotos} from './product-photos.js';
 import {fetchWithTimeout,readPages} from './requests.js';
 import {imageAssets} from './image-assets.js';
 const imageVariants=new Map(Object.values(imageAssets).map(image=>[image.src,image.srcset]));
@@ -7,7 +8,7 @@ export const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&a
 export const sourceCode=p=>String(p.description||'').match(/Instagram: https:\/\/www\.instagram\.com\/sirlifestyle\.bd\/p\/([A-Za-z0-9_-]+)\//)?.[1];
 export function normalizeProduct(p){
   const code=sourceCode(p),price=Math.max(0,Math.round((Number(p.price||0)-Number(p.discount_price||0))*100)/100),priceOnRequest=price<=0;
-  return {id:code?'ig-'+code:'db-'+p.id,databaseId:p.id,instagramCode:code,name:p.title,category:p.category||'Other',price:priceOnRequest?null:price,stock:Number(p.stock||0),finish:code?'From our Instagram collection':'SIR Lifestyle collection',swatch:'#c9a55c',bg:'#15120e',image:p.image||'/assets/sir-mark.webp',imageFit:'contain',description:String(p.description||'').split('\n\nInstagram: ')[0],features:[],sourceUrl:code?'https://www.instagram.com/sirlifestyle.bd/p/'+code+'/':null,source:'Sir Fashion',priceOnRequest,discount:Number(p.discount_price)>0&&!priceOnRequest?Number(p.discount_price):0,originalPrice:Number(p.discount_price)>0&&!priceOnRequest?Number(p.price):null,bestSeller:!!p.is_best_seller,createdAt:p.created_at||null};
+  return {id:code?'ig-'+code:'db-'+p.id,databaseId:p.id,instagramCode:code,name:p.title,category:p.category||'Other',price:priceOnRequest?null:price,stock:Number(p.stock||0),finish:code?'From our Instagram collection':'SIR Lifestyle collection',swatch:'#c9a55c',bg:'#15120e',image:p.image||'/assets/sir-mark.webp',images:productPhotos(p),imageFit:'contain',description:String(p.description||'').split('\n\nInstagram: ')[0],features:[],sourceUrl:code?'https://www.instagram.com/sirlifestyle.bd/p/'+code+'/':null,source:'Sir Fashion',priceOnRequest,discount:Number(p.discount_price)>0&&!priceOnRequest?Number(p.discount_price):0,originalPrice:Number(p.discount_price)>0&&!priceOnRequest?Number(p.price):null,bestSeller:!!p.is_best_seller,createdAt:p.created_at||null};
 }
 export function mergeCatalogue(instagram,live,{managed=live.some(sourceCode)}={}){
   const originals=new Map(instagram.map(p=>[p.id,p]));

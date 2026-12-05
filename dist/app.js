@@ -1,4 +1,5 @@
-import {loadCatalogue,loadCategoryDetails,inventoryCategories,homepageCategoryNames,categoryKey,escapeHtml,safeImage,imageAttrs,imageSrcSet} from '/catalogue-data.js?v=webp-1';
+import {productPhotos} from '/product-photos.js';
+import {loadCatalogue,loadCategoryDetails,inventoryCategories,homepageCategoryNames,categoryKey,escapeHtml,safeImage,imageAttrs,imageSrcSet} from '/catalogue-data.js?v=gallery-1';
 import {cartLimit,cartTotals} from '/cart-model.js';
 import {money as formatMoney} from '/checkout-model.js?v=security-1';
 import {mountAccountUi,startAccount} from '/account.js?v=ta-role-1';
@@ -24,7 +25,7 @@ const photoFallback='/assets/product-photo-unavailable.svg';
 const productImage = product => {const src=safeImage(product.image);return escapeHtml(src==='/assets/sir-mark.webp'?photoFallback:src);};
 document.addEventListener('error',event=>{
   const image=event.target;
-  if(!(image instanceof HTMLImageElement)||!image.matches('.catalog-photo,.home-hero-feature img,.spotlight-card img')||image.getAttribute('src')===photoFallback)return;
+  if(!(image instanceof HTMLImageElement)||!image.matches('.catalog-photo,.product-gallery img,.home-hero-feature img,.spotlight-card img')||image.getAttribute('src')===photoFallback)return;
   image.removeAttribute('srcset');image.removeAttribute('sizes');image.alt='Photo unavailable';image.src=photoFallback;
 },{capture:true,signal:pageSession.signal});
 const productImageClass = product => product.image ? `catalog-photo${product.imageFit === 'contain' ? ' catalog-artwork' : ''}` : '';
@@ -34,6 +35,10 @@ const byId = id => products.find(p => p.id === id);
 const grid = document.querySelector('#product-grid');
 const searchInput = document.querySelector('#product-search');
 const detailDialog = document.querySelector('#product-dialog');
+const detailRoot=document.querySelector('#product-detail');
+const productPageRoot=document.querySelector('#product-page-detail');
+const desktopProduct=matchMedia('(min-width:901px)');
+const currentProductRoot=()=>detailDialog.open?detailRoot:productPageRoot||detailRoot;
 const bagDialog = document.querySelector('#bag-dialog');
 const cataloguePage = grid ? cataloguePageForPath(location.pathname) : null;
 const pageProducts = products.filter(p => categoryMatchesPage(p.category,cataloguePage));
@@ -255,7 +260,43 @@ function setFilter(category) {
   renderProducts();
 }
 
-function openProduct(id) {
+function galleryHtml(p,sheet=false){
+  const photos=productPhotos(p);if(!photos.length)photos.push(photoFallback);
+  const sizes=sheet?'100vw':'(max-width:1400px) 50vw, 650px';
+  return '<div class="product-gallery" data-gallery-id="'+escapeHtml(p.id)+'"><div class="'+(sheet?'detail-art':'product-stage')+'"><img class="'+productImageClass(p)+'" src="'+escapeHtml(safeImage(photos[0]))+'"'+imageAttrs(photos[0],sizes)+' data-gallery-main alt="'+escapeHtml(p.name)+'" width="800" height="800"></div>'+(photos.length>1?'<div class="product-gallery-thumbs" role="group" aria-label="Product photos">'+photos.map((photo,index)=>'<button type="button" data-gallery-index="'+index+'" aria-label="View photo '+(index+1)+'" aria-pressed="'+(index===0)+'"><img src="'+escapeHtml(safeImage(photo))+'"'+imageAttrs(photo,'72px')+' alt="" width="72" height="72"></button>').join('')+'</div>':'')+'</div>';
+}
+function quantityHtml(p){
+  return '<div class="detail-cart-controls"><div class="detail-quantity" data-quantity-id="'+escapeHtml(p.id)+'" role="group" aria-label="Quantity in cart" hidden><button type="button" data-quantity-step="-1" aria-label="Decrease quantity of '+escapeHtml(p.name)+'">−</button><output aria-label="Quantity in cart" aria-live="polite" aria-atomic="true">0</output><button type="button" data-quantity-step="1" aria-label="Increase quantity of '+escapeHtml(p.name)+'">+</button></div><button class="button primary" data-add="'+escapeHtml(p.id)+'" '+(cartLimit(p)===0?'disabled':'')+'>'+(cartLimit(p)===0?'Sold out':'Add to cart')+'</button></div>';
+}
+function openProduct(id){
+  if(!byId(id))return;
+  if(!desktopProduct.matches){openProductSheet(id);return;}
+  const url='/product/?id='+encodeURIComponent(id);
+  window.__softNav?window.__softNav(url):location.assign(url);
+}
+function renderProductPage(id){
+  const p=byId(id);
+  if(!p){productPageRoot.innerHTML='<section class="product-unavailable"><h1>Product unavailable</h1><p>This listing is no longer available.</p><a class="button dark" href="/catalogue/">Browse the catalogue</a></section>';productPageRoot.removeAttribute('aria-busy');return;}
+  if(!desktopProduct.matches){
+    const url=new URL(categoryHref(p.category),location.origin);url.searchParams.set('product',id);
+    window.__softNav?window.__softNav(url.href,{replace:true}):location.replace(url.href);return;
+  }
+  const priced=p.price!=null,saving=priced&&p.originalPrice>p.price?p.originalPrice-p.price:0;
+  const availability=!priced?'Price & availability on request':p.stock>0?'In stock':'Sold out';
+  const description=p.description.split('\n').filter(line=>!p.features.includes(line.trim())).join('\n').trim();
+  const instagram=escapeHtml(p.sourceUrl||'https://www.instagram.com/sirlifestyle.bd/');
+  const watches=categoryMatchesPage(p.category,cataloguePageForPath('/catalogue/watches/'));
+  const pool=products.filter(other=>other.id!==p.id&&(!watches||categoryMatchesPage(other.category,cataloguePageForPath('/catalogue/watches/'))));
+  for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}
+  if(!watches)pool.sort((a,b)=>Number(categoryKey(b.category)===categoryKey(p.category))-Number(categoryKey(a.category)===categoryKey(p.category)));
+  const related=pool.slice(0,watches?7:3);
+  productPageRoot.innerHTML='<nav class="product-breadcrumb" aria-label="Breadcrumb"><a href="/catalogue/">Catalogue</a><span aria-hidden="true">/</span><a href="'+escapeHtml(categoryHref(p.category))+'">'+escapeHtml(categoryLabel(p.category))+'</a></nav><section class="product-page-layout">'+galleryHtml(p)+'<article class="product-page-info"><span class="eyebrow">'+escapeHtml(categoryLabel(p.category))+'</span><h1 id="product-page-title">'+escapeHtml(p.name)+'</h1><div class="detail-price-row"><p class="detail-price">'+money(p.price)+'</p>'+(saving?'<s class="detail-original">'+money(p.originalPrice)+'</s><span class="detail-saving">Save '+money(saving)+'</span>':'')+'</div><p class="detail-stock '+(!priced?'is-unconfirmed':p.stock<=0?'is-sold-out':'')+'">'+availability+'</p><p class="product-page-description">'+escapeHtml(description)+'</p><div class="detail-actions"><a class="detail-enquire" href="'+instagram+'" target="_blank" rel="noopener noreferrer">'+(priced?'Ask a question':'Ask for price')+' <span aria-hidden="true">↗</span></a>'+quantityHtml(p)+'</div><p class="detail-purchase-note" data-cart-only data-availability="'+availability+'" role="status">'+availability+'</p><div class="product-specifications"><details open><summary>Product specifications</summary><dl><div><dt>Category</dt><dd>'+escapeHtml(categoryLabel(p.category))+'</dd></div></dl>'+(p.features.length?'<ul>'+p.features.map(feature=>'<li>'+escapeHtml(feature)+'</li>').join('')+'</ul>':'')+'</details><details><summary>Delivery &amp; returns</summary><p>Confirm delivery charges and return terms with the shop before ordering.</p><a href="'+instagram+'" target="_blank" rel="noopener noreferrer">Contact SIR Lifestyle ↗</a></details></div></article></section>'+(related.length?'<section class="product-page-related'+(watches?' is-watch':'')+'" aria-labelledby="related-title"><div class="product-related-heading"><h2 id="related-title">'+(watches?'More watches.':'Explore SIR Collection')+'</h2><a href="'+escapeHtml(watches?'/catalogue/watches/':'/catalogue/')+'">View all '+(watches?'watches':'products')+' ↗</a></div><div class="product-grid product-related-grid" style="--related-columns:'+related.length+'">'+related.map(other=>cardHtml(other,watches?'(max-width:1400px) 15vw, 190px':'(max-width:1400px) 30vw, 420px')).join('')+'</div><p class="detail-more-note" role="status"></p></section>':'');
+  productPageRoot.removeAttribute('aria-busy');document.title=p.name+' | SIR Lifestyle';
+  const canonical=new URL('/product/',location.origin);canonical.searchParams.set('id',p.id);document.querySelector('link[rel="canonical"]').href=canonical.href;
+  document.querySelector('meta[property="og:title"]').content=p.name+' | SIR Lifestyle';document.querySelector('meta[property="og:url"]').content=canonical.href;
+  syncCartButtons();
+}
+function openProductSheet(id) {
   const p = byId(id);
   if(!p) return;
   const description = p.description.split('\n').filter(line => !p.features.includes(line.trim())).join('\n').trim();
@@ -281,7 +322,7 @@ function openProduct(id) {
   detailDialog.dataset.longTitle=String(Array.from(p.name).length>80);
   document.querySelector('#product-detail').innerHTML = `
     ${watchScene?'<div class="detail-scene"><a class="detail-brand" href="/" aria-label="SIR Lifestyle home">SIR Lifestyle</a>':''}
-    <div class="detail-layout"><div class="detail-art" style="--product-bg:${p.bg}"><img src="${productImage(p)}"${imageAttrs(p.image,watchScene?'(min-width:901px) min(44vh,520px), 100vw':'(max-width:600px) 100vw, 50vw')} class="${productImageClass(p)}" alt="${escapeHtml(p.name)} in ${escapeHtml(p.finish)}"></div>
+    <div class="detail-layout">${galleryHtml(p,true)}
     <div class="detail-copy"><span class="eyebrow">${escapeHtml(categoryLabel(p.category))}</span><h2 id="detail-title" tabindex="-1">${escapeHtml(p.name)}</h2><div class="detail-price-row"><p class="detail-price">${money(p.price)}</p>${saving ? `<s class="detail-original">${money(p.originalPrice)}</s><span class="detail-saving">Save ${money(saving)}</span>` : ''}</div><p class="detail-stock${!priced?' is-unconfirmed':p.stock>0?'':' is-sold-out'}">${availability}</p>${descriptionHtml}<div class="product-finish"><span class="swatch" style="--swatch:${p.swatch}"></span>${escapeHtml(p.finish)}</div><ul class="detail-features">${p.features.map(feature => `<li>${escapeHtml(feature)}</li>`).join('')}</ul><div class="detail-fulfilment"><p><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h11v11H3zM14 10h4l3 4v3h-7M6 17a2 2 0 1 0 4 0M16 17a2 2 0 1 0 4 0"/></svg><span>Cash on Delivery for confirmed orders</span></p><a href="${instagram}" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/></svg><span>${priced?'Ask about this product':'Confirm price on Instagram'}</span></a></div></div></div>
     <div class="detail-actions">${watchScene?`<a class="detail-enquire" href="${instagram}" target="_blank" rel="noopener noreferrer" aria-label="Ask about ${escapeHtml(p.name)} on Instagram (opens in a new tab)">${priced?'Ask a question':'Ask for price'}<span aria-hidden="true">↗</span></a>`:''}<div class="detail-cart-controls"><div class="detail-quantity" data-quantity-id="${escapeHtml(p.id)}" role="group" aria-label="Quantity in cart" hidden><button type="button" data-quantity-step="-1" aria-label="Decrease quantity of ${escapeHtml(p.name)}">−</button><output aria-label="Quantity in cart for ${escapeHtml(p.name)}" aria-live="polite" aria-atomic="true">0</output><button type="button" data-quantity-step="1" aria-label="Increase quantity of ${escapeHtml(p.name)}">+</button></div><button class="button primary" data-add="${escapeHtml(p.id)}" ${cartLimit(p)===0?'disabled':''}>${cartLimit(p)===0?'Sold out':`Add to cart${priced?`<span class="detail-add-price"> · ${money(p.price)}</span>`:''}`}</button></div>${watchScene?`<p class="detail-purchase-note" data-availability="${availability}" role="status">${availability}</p>`:''}</div>
     ${watchScene?`</div>${related.length?`<section class="detail-more" aria-labelledby="detail-more-title"><div class="detail-more-heading"><h2 id="detail-more-title">More watches.</h2><a href="/catalogue/watches/">View all watches <span aria-hidden="true">↗</span></a></div><div class="product-grid detail-product-grid">${related.map(p=>cardHtml(p,'12vw')).join('')}</div><p class="detail-more-note" role="status"></p></section>`:''}`:''}`;
@@ -320,7 +361,7 @@ function syncCartButtons() {
       button.innerHTML=addButtonContents.get(button);
     }
   });
-  detailDialog.querySelectorAll('[data-quantity-id]').forEach(group=>{
+  document.querySelectorAll('[data-quantity-id]').forEach(group=>{
     const id=group.dataset.quantityId,quantity=bag[id]||0;
     group.hidden=quantity===0;
     const output=group.querySelector('output');
@@ -328,8 +369,8 @@ function syncCartButtons() {
     group.querySelector('[data-quantity-step="-1"]').disabled=quantity===0;
     group.querySelector('[data-quantity-step="1"]').disabled=quantity===0||quantity>=cartLimit(byId(id));
   });
-  const purchase=detailDialog.querySelector('.detail-actions [data-add]'),note=detailDialog.querySelector('.detail-purchase-note');
-  if(note)note.textContent=note.dataset.availability+(bag[purchase?.dataset.add]>0?` · ${bag[purchase.dataset.add]} in your cart.`:'');
+  const purchase=currentProductRoot()?.querySelector('.detail-actions [data-add]'),note=currentProductRoot()?.querySelector('.detail-purchase-note');
+  if(note){const quantity=bag[purchase?.dataset.add]||0;note.textContent=note.hasAttribute('data-cart-only')?(quantity?quantity+' in your cart.':''):note.dataset.availability+(quantity?' · '+quantity+' in your cart.':'');}
 }
 
 function updateBagUi() {
@@ -359,7 +400,7 @@ function addToBag(id) {
   bag[id] = (bag[id] || 0)+1;
   const saved = saveBag();
   notify(`${byId(id).name} added to your cart${saved ? '' : ' — available this session'}`);
-  const purchaseNote=detailDialog.open&&detailDialog.querySelector(detailDialog.querySelector('.detail-actions [data-add]')?.dataset.add===id?'.detail-purchase-note':'.detail-more-note');
+  const purchaseNote=currentProductRoot()?.querySelector(currentProductRoot()?.querySelector('.detail-actions [data-add]')?.dataset.add===id?'.detail-purchase-note':'.detail-more-note');
   if(purchaseNote)purchaseNote.textContent=saved?`${purchaseNote.dataset.availability||item.name} · Added to cart.`:'Added for this visit only. Your browser could not save the cart.';
 }
 
@@ -537,7 +578,7 @@ grid?.addEventListener('click',event => {const add=event.target.closest('[data-a
 document.querySelectorAll('[data-open-bag]').forEach(button => button.addEventListener('click',openBag));
 document.querySelector('[data-close-product]').addEventListener('click',() => detailDialog.close());
 document.querySelector('[data-close-bag]').addEventListener('click',() => bagDialog.close());
-detailDialog.addEventListener('click',event => {
+for(const root of [detailRoot,productPageRoot].filter(Boolean))root.addEventListener('click',event => {
   const quantityButton=event.target.closest('[data-quantity-step]');
   if(quantityButton){
     const id=quantityButton.closest('[data-quantity-id]').dataset.quantityId,step=Number(quantityButton.dataset.quantityStep);
@@ -547,7 +588,7 @@ detailDialog.addEventListener('click',event => {
     const saved=saveBag();
     if(!quantity)notify(`${byId(id).name} removed from your cart${saved?'':' — for this visit only'}`);
     else if(!saved)notify('Quantity updated for this visit only. Your browser could not save the cart.');
-    if(!quantity||quantityButton.disabled)detailDialog.querySelector('.detail-actions [data-add]').focus({preventScroll:true});
+    if(!quantity||quantityButton.disabled)root.querySelector('.detail-actions [data-add]').focus({preventScroll:true});
     return;
   }
   const product=event.target.closest('[data-product]');if(product){openProduct(product.dataset.product);return;}
@@ -697,6 +738,20 @@ if(productCarousel && products.length) {
 }
 
 
+function updateProductViewport(){
+  if(productPageRoot)renderProductPage(initialParams.get('id'));
+  else if(desktopProduct.matches&&detailDialog.open){const id=detailDialog.querySelector('.detail-actions [data-add]')?.dataset.add;detailDialog.close();if(id)openProduct(id);}
+}
+desktopProduct.addEventListener('change',updateProductViewport,{signal:pageSession.signal});
+updateProductViewport();
+if(grid&&initialParams.get('product'))openProduct(initialParams.get('product'));
+document.addEventListener('click',event=>{
+  const button=event.target.closest('[data-gallery-index]');if(!button)return;
+  const gallery=button.closest('[data-gallery-id]'),p=byId(gallery.dataset.galleryId),photos=productPhotos(p),index=Number(button.dataset.galleryIndex);
+  if(!Number.isInteger(index)||index<0||index>=photos.length)return;
+  const image=gallery.querySelector('[data-gallery-main]');image.src=safeImage(photos[index]);image.srcset=imageSrcSet(photos[index]);
+  gallery.querySelectorAll('[data-gallery-index]').forEach(item=>item.setAttribute('aria-pressed',String(item===button)));
+},{signal:pageSession.signal});
 if(location.hash === '#cart') openBag();
 }
 if(!new URL(import.meta.url).searchParams.has('prepare'))mountShop();

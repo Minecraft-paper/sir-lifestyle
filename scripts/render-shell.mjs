@@ -50,3 +50,12 @@ for (const page of cataloguePages) {
   await fs.mkdir(directory,{recursive:true});
   await fs.writeFile(new URL('index.html',directory),html);
 }
+
+// Product pages share the storefront shell and read the selected live product at runtime.
+let productHtml=await fs.readFile(new URL('catalogue/index.html',root),'utf8');
+productHtml=productHtml.replace('class="catalogue-page catalogue-browse-page"','class="product-page"')
+ .replace(/<main[\s\S]*?<\/main>/,'<main id="main" class="container product-page-main" tabindex="-1"><div id="product-page-detail" aria-busy="true"><p role="status">Loading product…</p></div></main>')
+ .replace('Catalogue | SIR Lifestyle Bangladesh','Product | SIR Lifestyle Bangladesh')
+ .replaceAll('https://sir-lifestyle.pages.dev/catalogue/','https://sir-lifestyle.pages.dev/product/')
+ .replace('/catalogue-browse.css?v=reference-1','/product-page.css?v=gallery-1');
+await fs.mkdir(new URL('product/',root),{recursive:true});await fs.writeFile(new URL('product/index.html',root),productHtml);

@@ -26,7 +26,7 @@ export const merchantData = {
     const response=await fetchWithTimeout('/api/catalogue/state',{method:'POST',headers:await authHeaders()});
     if(!response.ok)throw new Error('Products were imported, but catalogue settings could not be saved. Retry the import before deleting listings.');
   },
-  updateProduct: (id, changes) => supabase.from('products').update(changes).eq('id', id),
+  updateProduct: (id, changes) => supabase.from('products').update(changes).eq('id', id).select('id').single(),
   deleteProduct: (id) => supabase.from('products').delete().eq('id', id),
   updateOrder: (id, changes) => supabase.from('orders').update(changes).eq('id', id),
   team: () => supabase.from('profiles').select('*').in('role', ['developer', 'owner', 'merchant', 'ta']),

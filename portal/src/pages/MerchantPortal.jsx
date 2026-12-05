@@ -1,4 +1,6 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import ProductPhotos from '../components/ProductPhotos';
+import {photoDraft,productPhotos,uploadPhotoDraft,discardRejectedUploads} from '../../../dist/product-photos.js';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {safeImage,imageSrcSet} from '../../../dist/catalogue-data.js';
 import {
   Crown, AlertTriangle, Trash2, Star, Clock, LayoutDashboard, Receipt, Package, Tags, Settings, RefreshCw, Search,
@@ -65,9 +67,10 @@ export default function MerchantPortal({ profile, products, reloadProducts, noti
 
   // add-product form
   const [np, setNp] = useState(emptyProduct);
-  const [file, setFile] = useState(null);
-  const [fileKey, setFileKey] = useState(0);
-  const [preview, setPreview] = useState('');
+  const [photos,setPhotos]=useState({items:[],cover:''});
+  const [galleryProduct,setGalleryProduct]=useState(null);
+  const [galleryDraft,setGalleryDraft]=useState({items:[],cover:''});
+  const photoSaving=useRef(false);
   const [saving, setSaving] = useState(false);
   const [uploadingId, setUploadingId] = useState(null);
 
@@ -102,12 +105,8 @@ export default function MerchantPortal({ profile, products, reloadProducts, noti
     return () => clearInterval(t);
   }, [profile.role]);
 
-  useEffect(() => {
-    if (!file) { setPreview(''); return; }
-    const u = URL.createObjectURL(file);
-    setPreview(u);
-    return () => URL.revokeObjectURL(u);
-  }, [file]);
+
+  useEffect(()=>{if(galleryProduct){document.getElementById('gallery-title')?.focus({preventScroll:true});document.getElementById('gallery-title')?.closest('section')?.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'});}},[galleryProduct?.id]);
 
   async function loadOrders() {
     try{
@@ -204,7 +203,7 @@ export default function MerchantPortal({ profile, products, reloadProducts, noti
         const r = await fetch('/api/photos/import', { method: 'POST', headers: { ...(await authHeaders()), 'Content-Type': 'application/json' }, body: JSON.stringify({ url: p.image }) });
         const j = await r.json().catch(() => ({}));
         if (!r.ok || !j.url) throw new Error(j.error || 'failed');
-        const { error } = await merchantData.updateProduct(p.id, { image: j.url });
+        const { error } = await merchantData.updateProduct(p.id, { image: j.url, images: productPhotos(p).map(src=>src===p.image?j.url:src) });
         if (error) throw error;
         await merchantData.removeStoredImage(p.image);
         ok++;
@@ -242,26 +241,26 @@ export default function MerchantPortal({ profile, products, reloadProducts, noti
 
   const addProduct = async (e) => {
     e.preventDefault();
-    if (!file) return notify('Choose a product photo.', 'error');
+    if (!photos.items.length) return notify('Choose a product photo.', 'error');
+    if(photoSaving.current)return;photoSaving.current=true;
     setSaving(true);
     try {
-      const image = await merchantData.uploadProductImage(file);
+      const {image,images,uploaded}=await uploadPhotoDraft(photos,merchantData.uploadProductImage,merchantData.removeStoredImage);
       const { error } = await merchantData.insertProducts([{
         title: np.title.trim(), category: np.category || null,
         price: parseFloat(np.price), discount_price: parseFloat(np.discount_price || 0),
-        stock: parseInt(np.stock || 0, 10), image, description: np.description,
+        stock: parseInt(np.stock || 0, 10), image, images, description: np.description,
         is_best_seller: np.is_best_seller,
       }]);
-      if (error) { await merchantData.removeStoredImage(image); throw new Error(error.message); }
+      if(error){await discardRejectedUploads(error,uploaded,merchantData.removeStoredImage);throw new Error(error.message);}
       notify('Product saved.');
       setNp(emptyProduct);
-      setFile(null);
-      setFileKey(fileKey + 1);
+      setPhotos({items:[],cover:''});
       reloadProducts();
     } catch (err) {
       notify(err.message || 'Could not save the product.', 'error');
     }
-    setSaving(false);
+    setSaving(false);photoSaving.current=false;
   };
 
   const updateProduct = async (id, patch) => {
@@ -271,17 +270,17 @@ export default function MerchantPortal({ profile, products, reloadProducts, noti
     return true;
   };
 
-  const replacePhoto = async (p, f) => {
-    if (!f) return;
-    setUploadingId(p.id);
-    try {
-      const url = await merchantData.uploadProductImage(f);
-      if (await updateProduct(p.id, { image: url })) await merchantData.removeStoredImage(p.image);
-      else await merchantData.removeStoredImage(url);
-    } catch (err) {
-      notify(err.message || 'Upload failed.', 'error');
-    }
-    setUploadingId(null);
+  const saveGallery=async()=>{
+    if(!galleryProduct||photoSaving.current)return;
+    photoSaving.current=true;setUploadingId(galleryProduct.id);
+    try{
+      const {image,images,uploaded}=await uploadPhotoDraft(galleryDraft,merchantData.uploadProductImage,merchantData.removeStoredImage);
+      const {error}=await merchantData.updateProduct(galleryProduct.id,{image,images});
+      if(error){await discardRejectedUploads(error,uploaded,merchantData.removeStoredImage);throw new Error(error.message);}
+      // Detached existing photos may be shared by another listing or category.
+      await reloadProducts();setGalleryProduct(null);notify('Product photos saved.');
+    }catch(error){notify(error.message||'Could not save the photos.','error');}
+    finally{photoSaving.current=false;setUploadingId(null);}
   };
 
   const deleteProduct = async (p) => {
@@ -619,25 +618,7 @@ export default function MerchantPortal({ profile, products, reloadProducts, noti
               <section className="panel anim-sheet p-5 sm:p-7">
                 <h2 className="font-display text-[26px] font-semibold">Add a product</h2>
                 <form onSubmit={addProduct} className="mt-5 grid gap-6 md:grid-cols-[260px_1fr]">
-                  {/* photo */}
-                  <div>
-                    <span className="label">Photo</span>
-                    <label className="group relative flex aspect-square cursor-pointer flex-col items-center justify-center overflow-hidden rounded-2xl border-2 border-dashed border-line bg-ivory text-center transition-colors hover:border-gold">
-                      {preview ? (
-                        <>
-                          <img src={preview} alt="Preview" className="absolute inset-0 h-full w-full object-cover" />
-                          <span className="absolute inset-x-3 bottom-3 rounded-full bg-ink/80 py-2 text-xs font-medium text-ivory opacity-0 transition-opacity group-hover:opacity-100">Choose another photo</span>
-                        </>
-                      ) : (
-                        <span className="px-6">
-                          <ImagePlus className="mx-auto h-8 w-8 text-gold-deep" />
-                          <span className="mt-3 block text-sm font-medium">Choose a photo</span>
-                          <span className="mt-1 block text-xs text-muted">JPG, PNG or WebP. Resized for you before upload.</span>
-                        </span>
-                      )}
-                      <input key={fileKey} type="file" accept="image/*" className="sr-only" onChange={(e) => setFile(e.target.files?.[0] || null)} />
-                    </label>
-                  </div>
+                  <div><span className="label">Product photos</span><ProductPhotos value={photos} onChange={setPhotos} busy={saving} notify={notify} testMode={testMode}/></div>
 
                   {/* details */}
                   <div className="grid content-start gap-4 sm:grid-cols-2">
@@ -702,6 +683,8 @@ export default function MerchantPortal({ profile, products, reloadProducts, noti
               </section>
             )}
 
+            {galleryProduct&&<section className="panel scroll-mt-24 p-5 sm:p-6" aria-labelledby="gallery-title"><div className="mb-4 flex items-start justify-between gap-3"><div><h2 id="gallery-title" tabIndex="-1" className="font-display text-[26px] font-semibold">Product photos</h2><p className="text-sm text-muted">{galleryProduct.title}</p></div><button type="button" disabled={!!uploadingId} onClick={()=>setGalleryProduct(null)} className="min-h-[44px] min-w-[44px]" aria-label="Close photo editor"><X className="mx-auto h-5 w-5"/></button></div><div className="max-w-2xl"><ProductPhotos value={galleryDraft} onChange={setGalleryDraft} busy={!!uploadingId} notify={notify} testMode={testMode}/></div><div className="mt-5 flex flex-wrap gap-3"><button type="button" disabled={!!uploadingId||!galleryDraft.items.length} onClick={saveGallery} className="btn-gold">{uploadingId?'Uploading and saving…':'Save photos'}</button><button type="button" disabled={!!uploadingId} onClick={()=>setGalleryProduct(null)} className="btn-line">Cancel</button></div></section>}
+
             <section className="panel overflow-hidden">
               <div className="flex flex-wrap items-baseline justify-between gap-2 px-5 pt-5 sm:px-6">
                 <h2 className="font-display text-[26px] font-semibold">Inventory</h2>
@@ -735,11 +718,7 @@ export default function MerchantPortal({ profile, products, reloadProducts, noti
                         className="grid grid-cols-[76px_1fr] gap-x-4 gap-y-3 px-5 py-4 sm:px-6 lg:grid-cols-[76px_1.6fr_1.1fr_.8fr_.8fr_.6fr_64px_44px] lg:items-center lg:gap-3">
                         <div className="row-span-2 lg:row-span-1">
                           <Thumb src={p.image} className="h-[76px] w-[76px]" />
-                          <label className="mt-1 flex min-h-[28px] cursor-pointer items-center justify-center text-[11px] font-semibold text-gold-deep hover:underline">
-                            {uploadingId === p.id ? 'Uploading…' : 'Change photo'}
-                            <input type="file" accept="image/*" className="sr-only" disabled={uploadingId === p.id}
-                              onChange={(e) => { replacePhoto(p, e.target.files?.[0]); e.target.value = ''; }} />
-                          </label>
+                          <button type="button" className="mt-1 min-h-[44px] w-full text-xs font-semibold text-gold-deep" onClick={()=>{setGalleryProduct(p);setGalleryDraft(photoDraft(p));}}>Photos ({productPhotos(p).length})</button>
                         </div>
 
                         <div className="flex items-start gap-2">

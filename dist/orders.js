@@ -1,6 +1,6 @@
 // My orders: the signed-in customer's own orders, read from the same database as the original shop.
 // Read only. Nothing here places, pays for or changes an order.
-import {loadCatalogue,escapeHtml,safeImage,imageAttrs} from '/catalogue-data.js?v=webp-1';
+import {loadCatalogue,escapeHtml,safeImage,imageAttrs} from '/catalogue-data.js?v=gallery-1';
 import {getClient,onAccount,openSignIn} from '/account.js?v=ta-role-1';
 import {money} from '/checkout-model.js?v=security-1';
 
