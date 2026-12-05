@@ -280,7 +280,7 @@ function openProduct(id) {
     ${watchScene?'<div class="detail-scene"><a class="detail-brand" href="/" aria-label="SIR Lifestyle home">SIR Lifestyle</a>':''}
     <div class="detail-layout"><div class="detail-art" style="--product-bg:${p.bg}"><img src="${productImage(p)}"${imageAttrs(p.image,watchScene?'(min-width:901px) min(44vh,520px), 100vw':'(max-width:600px) 100vw, 50vw')} class="${productImageClass(p)}" alt="${escapeHtml(p.name)} in ${escapeHtml(p.finish)}"></div>
     <div class="detail-copy"><span class="eyebrow">${escapeHtml(categoryLabel(p.category))}</span><h2 id="detail-title" tabindex="-1">${escapeHtml(p.name)}</h2><div class="detail-price-row"><p class="detail-price">${money(p.price)}</p>${saving ? `<s class="detail-original">${money(p.originalPrice)}</s><span class="detail-saving">Save ${money(saving)}</span>` : ''}</div><p class="detail-stock${!priced?' is-unconfirmed':p.stock>0?'':' is-sold-out'}">${availability}</p>${descriptionHtml}<div class="product-finish"><span class="swatch" style="--swatch:${p.swatch}"></span>${escapeHtml(p.finish)}</div><ul class="detail-features">${p.features.map(feature => `<li>${escapeHtml(feature)}</li>`).join('')}</ul><div class="detail-fulfilment"><p><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h11v11H3zM14 10h4l3 4v3h-7M6 17a2 2 0 1 0 4 0M16 17a2 2 0 1 0 4 0"/></svg><span>Cash on Delivery for confirmed orders</span></p><a href="${instagram}" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/></svg><span>${priced?'Ask about this product':'Confirm price on Instagram'}</span></a></div></div></div>
-    <div class="detail-actions">${watchScene?`<a class="detail-enquire" href="${instagram}" target="_blank" rel="noopener noreferrer" aria-label="Ask about ${escapeHtml(p.name)} on Instagram (opens in a new tab)">${priced?'Ask a question':'Ask for price'}<span aria-hidden="true">↗</span></a>`:''}<button class="button primary" data-add="${escapeHtml(p.id)}" ${cartLimit(p)===0?'disabled':''}>${cartLimit(p)===0?'Sold out':`Add to cart${priced?`<span class="detail-add-price"> · ${money(p.price)}</span>`:''}`}</button>${watchScene?`<p class="detail-purchase-note" data-availability="${availability}" role="status">${availability}</p>`:''}</div>
+    <div class="detail-actions">${watchScene?`<a class="detail-enquire" href="${instagram}" target="_blank" rel="noopener noreferrer" aria-label="Ask about ${escapeHtml(p.name)} on Instagram (opens in a new tab)">${priced?'Ask a question':'Ask for price'}<span aria-hidden="true">↗</span></a>`:''}<div class="detail-cart-controls"><div class="detail-quantity" data-quantity-id="${escapeHtml(p.id)}" role="group" aria-label="Quantity in cart" hidden><button type="button" data-quantity-step="-1" aria-label="Decrease quantity of ${escapeHtml(p.name)}">−</button><output aria-label="Quantity in cart for ${escapeHtml(p.name)}" aria-live="polite" aria-atomic="true">0</output><button type="button" data-quantity-step="1" aria-label="Increase quantity of ${escapeHtml(p.name)}">+</button></div><button class="button primary" data-add="${escapeHtml(p.id)}" ${cartLimit(p)===0?'disabled':''}>${cartLimit(p)===0?'Sold out':`Add to cart${priced?`<span class="detail-add-price"> · ${money(p.price)}</span>`:''}`}</button></div>${watchScene?`<p class="detail-purchase-note" data-availability="${availability}" role="status">${availability}</p>`:''}</div>
     ${watchScene?`</div>${related.length?`<section class="detail-more" aria-labelledby="detail-more-title"><div class="detail-more-heading"><h2 id="detail-more-title">More watches.</h2><a href="/catalogue/watches/">View all watches <span aria-hidden="true">↗</span></a></div><div class="product-grid detail-product-grid">${related.map(p=>cardHtml(p,'12vw')).join('')}</div><p class="detail-more-note" role="status"></p></section>`:''}`:''}`;
   if(watchScene){
     const footer=document.querySelector('body > .footer')?.cloneNode(true);
@@ -311,11 +311,19 @@ function syncCartButtons() {
     if(inCart){
       button.setAttribute('aria-haspopup','dialog');button.setAttribute('aria-controls','bag-dialog');
       if(button.classList.contains('card-add'))button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>';
-      else button.textContent='In cart · View cart';
+      else button.textContent='View cart';
     }else{
       button.removeAttribute('aria-haspopup');button.removeAttribute('aria-controls');
       button.innerHTML=addButtonContents.get(button);
     }
+  });
+  detailDialog.querySelectorAll('[data-quantity-id]').forEach(group=>{
+    const id=group.dataset.quantityId,quantity=bag[id]||0;
+    group.hidden=quantity===0;
+    const output=group.querySelector('output');
+    if(output.value!==String(quantity))output.value=String(quantity);
+    group.querySelector('[data-quantity-step="-1"]').disabled=quantity===0;
+    group.querySelector('[data-quantity-step="1"]').disabled=quantity===0||quantity>=cartLimit(byId(id));
   });
   const purchase=detailDialog.querySelector('.detail-actions [data-add]'),note=detailDialog.querySelector('.detail-purchase-note');
   if(note)note.textContent=note.dataset.availability+(bag[purchase?.dataset.add]>0?` · ${bag[purchase.dataset.add]} in your cart.`:'');
@@ -491,6 +499,18 @@ document.querySelectorAll('.hero-feature').forEach(button => button.addEventList
 document.querySelector('[data-close-product]').addEventListener('click',() => detailDialog.close());
 document.querySelector('[data-close-bag]').addEventListener('click',() => bagDialog.close());
 detailDialog.addEventListener('click',event => {
+  const quantityButton=event.target.closest('[data-quantity-step]');
+  if(quantityButton){
+    const id=quantityButton.closest('[data-quantity-id]').dataset.quantityId,step=Number(quantityButton.dataset.quantityStep);
+    if(!bag[id]||![-1,1].includes(step))return;
+    const quantity=Math.max(0,Math.min(cartLimit(byId(id)),bag[id]+step));
+    if(quantity)bag[id]=quantity;else delete bag[id];
+    const saved=saveBag();
+    if(!quantity)notify(`${byId(id).name} removed from your cart${saved?'':' — for this visit only'}`);
+    else if(!saved)notify('Quantity updated for this visit only. Your browser could not save the cart.');
+    if(!quantity||quantityButton.disabled)detailDialog.querySelector('.detail-actions [data-add]').focus({preventScroll:true});
+    return;
+  }
   const product=event.target.closest('[data-product]');if(product){openProduct(product.dataset.product);return;}
   const button=event.target.closest('[data-add]');if(button){addToBag(button.dataset.add);return;}
   if(event.target.closest('[data-open-bag]')){openBag();return;}

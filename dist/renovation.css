@@ -95,6 +95,16 @@ img[src*="/products/polished/DZOAUH5TCEC"],
 .detail-actions{padding:16px 30px;border-top:1px solid var(--line);background:#fff}
 .detail-actions .button{width:100%;background:#101411;color:#fff;border-color:#101411;border-radius:99px}
 .detail-actions .button:disabled{opacity:.5}
+.detail-cart-controls{display:flex;align-items:stretch;gap:8px;width:100%;min-width:0;flex:1}
+.detail-cart-controls>.button{flex:1;min-width:0;width:auto}
+.detail-cart-controls>.button.is-added{background:#287a48;border-color:#287a48;color:#fff}
+.detail-quantity{display:flex;align-items:center;flex:none;height:50px;border:1px solid var(--line);border-radius:999px;overflow:hidden;color:var(--ink);background:transparent}
+.detail-quantity[hidden]{display:none}
+.detail-quantity button{display:grid;place-items:center;flex:none;width:44px;min-height:44px;height:100%;padding:0;border:0;background:transparent;color:inherit;font:600 18px/1 Instrument,Arial,sans-serif;touch-action:manipulation}
+.detail-quantity output{display:block;min-width:24px;text-align:center;font:600 14px/1 Instrument,Arial,sans-serif;font-variant-numeric:tabular-nums}
+.detail-quantity button:disabled{opacity:.35;cursor:not-allowed}
+.detail-quantity button:focus-visible{outline:2px solid #9a7328;outline-offset:-4px}
+@media(hover:hover) and (pointer:fine){.detail-quantity button:not(:disabled):hover{background:#c6a35926}}
 .close-button{min-width:44px;min-height:44px;font-size:28px;border-radius:50%}
 .bag-dialog{background:#fff;border:0;border-radius:16px 0 0 16px;max-width:min(460px,100%);width:460px;height:100dvh;max-height:100dvh;overflow:hidden;box-shadow:-15px 0 60px #081a151c}
 .bag-heading{background:var(--green);color:#fff;min-height:80px;padding:20px 24px;border:0}
@@ -369,6 +379,10 @@ img[src*="/products/polished/DZOAUH5TCEC"],
  #product-dialog[data-watch-scene="true"] .detail-features li::before{content:'—';color:#967457}
  #product-dialog[data-watch-scene="true"] .detail-stock,#product-dialog[data-watch-scene="true"] .product-finish,#product-dialog[data-watch-scene="true"] .detail-fulfilment{display:none}
  #product-dialog[data-watch-scene="true"] .detail-actions{grid-column:2;grid-row:3;align-self:start;position:relative;z-index:4;display:flex;flex-wrap:wrap;gap:10px;margin-top:24px;padding:0;border:0;background:transparent}
+ #product-dialog[data-watch-scene="true"] .detail-cart-controls{width:auto}
+ #product-dialog[data-watch-scene="true"] .detail-cart-controls:has(.detail-quantity:not([hidden])){flex:1.35;min-width:210px}
+ #product-dialog[data-watch-scene="true"] .detail-cart-controls:has(.detail-quantity:not([hidden]))>.button{padding-inline:12px}
+ #product-dialog[data-watch-scene="true"] .detail-quantity{height:54px;border-color:var(--scene-ink);color:var(--scene-ink)}
  #product-dialog[data-watch-scene="true"] .detail-actions .button,.detail-enquire{display:inline-flex;align-items:center;justify-content:center;flex:1;gap:10px;width:auto;min-width:0;height:54px;min-height:54px;margin:0;padding:15px 18px;border:1px solid var(--scene-ink);border-radius:999px;font:600 15px/1.25 Instrument,Arial,sans-serif;text-decoration:none;text-align:center;white-space:nowrap}
  .detail-enquire{background:var(--scene-ink);color:#fff9ee}
  #product-dialog[data-watch-scene="true"] .detail-actions .button{background:transparent;color:var(--scene-ink)}
@@ -393,6 +407,7 @@ img[src*="/products/polished/DZOAUH5TCEC"],
  .detail-footer{display:block}
 }
 @media(min-width:901px) and (max-width:1150px){
+ #product-dialog[data-watch-scene="true"] .detail-actions:has(.detail-quantity:not([hidden]))>.detail-enquire{padding-inline:10px;gap:8px;font-size:14px}
  #product-dialog[data-watch-scene="true"] .detail-copy h2{font-size:42px}
  #product-dialog[data-watch-scene="true"] .detail-description{font-size:15px}
  .detail-product-grid .product-price{font-size:12px}
@@ -407,6 +422,7 @@ img[src*="/products/polished/DZOAUH5TCEC"],
  #product-dialog[data-watch-scene="true"] .detail-scene::after{inset:min(16dvh,135px) 0 0;border-radius:50% 50% 0 0 / 42px 42px 0 0}
 }
 @media(min-width:901px) and (max-height:700px){
+ #product-dialog[data-watch-scene="true"] .detail-quantity{height:48px}
  #product-dialog[data-watch-scene="true"] .detail-scene{grid-template-rows:minmax(44px,1fr) auto auto;padding-block:64px 24px}
  #product-dialog[data-watch-scene="true"] .detail-scene::after{inset:min(10dvh,90px) 0 0;border-radius:50% 50% 0 0 / 32px 32px 0 0}
  #product-dialog[data-watch-scene="true"] .detail-copy h2{font-size:36px;margin-block:8px 14px}
