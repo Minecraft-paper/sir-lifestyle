@@ -2,7 +2,7 @@ import {loadCatalogue,loadCategoryDetails,inventoryCategories,homepageCategoryNa
 import {cartLimit,cartTotals} from '/cart-model.js';
 import {money as formatMoney} from '/checkout-model.js?v=security-1';
 import {mountAccountUi,startAccount} from '/account.js?v=ta-role-1';
-import {showCatalogueError} from '/catalogue-error.js?v=watch-campaign-1';
+import {showCatalogueError} from '/catalogue-error.js?v=hero-reference-1';
 import {cataloguePath,cataloguePageForPath,categoryMatchesPage,catalogueUrl,categoryHref,technologyPage,dronesPage} from '/catalogue-routes.js';
 window.__page ??= new AbortController();
 export const prepareShop=()=>Promise.all([loadCatalogue(),loadCategoryDetails().catch(()=>[])]);
@@ -24,7 +24,7 @@ const photoFallback='/assets/product-photo-unavailable.svg';
 const productImage = product => {const src=safeImage(product.image);return escapeHtml(src==='/assets/sir-mark.webp'?photoFallback:src);};
 document.addEventListener('error',event=>{
   const image=event.target;
-  if(!(image instanceof HTMLImageElement)||!image.matches('.catalog-photo,.campaign-watch img,.spotlight-card img')||image.getAttribute('src')===photoFallback)return;
+  if(!(image instanceof HTMLImageElement)||!image.matches('.catalog-photo,.home-hero-feature img,.spotlight-card img')||image.getAttribute('src')===photoFallback)return;
   image.removeAttribute('srcset');image.removeAttribute('sizes');image.alt='Photo unavailable';image.src=photoFallback;
 },{capture:true,signal:pageSession.signal});
 const productImageClass = product => product.image ? `catalog-photo${product.imageFit === 'contain' ? ' catalog-artwork' : ''}` : '';
@@ -459,32 +459,32 @@ if(catGrid){
   if(!homeNames.length)catGrid.innerHTML='<p class="category-empty-state">No categories yet. <a href="/catalogue/">Browse the catalogue</a></p>';
 }
 
-const campaign = document.querySelector('#campaign-watches');
+const hero = document.querySelector('#home-hero-feature');
 const homeWatchGrid = document.querySelector('#home-watch-grid');
-if(campaign && homeWatchGrid) {
+if(hero || homeWatchGrid) {
   const watches = products.filter(product => categoryKey(product.category) === 'watches');
   const featured = ['ig-DZiXOqnT17l','ig-DZN-xsFTWea','ig-DZT0bt0E-6P']
     .map(id => watches.find(product => product.id === id)).filter(Boolean);
-  campaign.dataset.watchCount = String(featured.length);
-  campaign.innerHTML = featured.map((product,index) => `<button class="campaign-watch" type="button" data-product="${escapeHtml(product.id)}" aria-label="View ${escapeHtml(product.name)}"><img src="${productImage(product)}"${imageAttrs(product.image,'(max-width:700px) 40vw, (max-width:1650px) 32vw, 525px')} width="1000" height="1000" alt=""${index===1?' fetchpriority="high"':''}></button>`).join('');
-  campaign.removeAttribute('aria-busy');
-  for(const button of campaign.querySelectorAll('.campaign-watch')) {
-    button.addEventListener('pointerenter',event => {
-      if(event.pointerType === 'touch') return;
-      const amount = 4 + Math.random() * 2;
-      const tilt = Math.random() < .5 ? -amount : amount;
-      button.style.setProperty('--watch-hover-tilt', `${tilt}deg`);
-    },{signal:pageSession.signal});
+  if(hero) {
+    const product = featured[0] || watches[0];
+    hero.hidden = !product;
+    hero.disabled = !product;
+    hero.removeAttribute('aria-busy');
+    hero.closest('.home-hero').classList.toggle('is-empty',!product);
+    if(product) {
+      hero.dataset.product = product.id;
+      hero.setAttribute('aria-label','View '+product.name);
+      hero.innerHTML = '<span class="home-hero-ring" aria-hidden="true"></span><img src="'+productImage(product)+'"'+imageAttrs(product.image,'(max-width:700px) 320px, (max-width:1100px) 45vw, 600px')+' width="1000" height="1000" alt="" fetchpriority="high">';
+      hero.addEventListener('click',()=>openProduct(product.id),{signal:pageSession.signal});
+    }
   }
-  campaign.addEventListener('click',event => {
-    const item = event.target.closest('[data-product]');
-    if(item) openProduct(item.dataset.product);
-  });
-  const selection = [...featured,...watches.filter(product => !featured.includes(product))].slice(0,3);
-  homeWatchGrid.innerHTML = selection.length
-    ? selection.map(product => cardHtml(product,'(max-width:700px) 45vw, 400px')).join('')
-    : '<p>No watches listed yet.</p>';
-  homeWatchGrid.removeAttribute('aria-busy');
+  if(homeWatchGrid) {
+    const selection = [...featured,...watches.filter(product => !featured.includes(product))].slice(0,3);
+    homeWatchGrid.innerHTML = selection.length
+      ? selection.map(product => cardHtml(product,'(max-width:700px) 45vw, 400px')).join('')
+      : '<p>No watches listed yet.</p>';
+    homeWatchGrid.removeAttribute('aria-busy');
+  }
 }
 
 document.querySelectorAll('[data-filter]').forEach(button => button.addEventListener('click',() => setFilter(button.dataset.filter)));

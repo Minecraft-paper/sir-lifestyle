@@ -1,6 +1,7 @@
 export function showCatalogueError(){
   window.__hideIntro?.();
-  document.querySelector('#campaign-watches')?.removeAttribute('aria-busy');
+  const hero=document.querySelector('#home-hero-feature');
+  if(hero){hero.hidden=true;hero.removeAttribute('aria-busy');hero.closest('.home-hero').classList.add('is-empty');}
   document.querySelector('.product-carousel')?.remove();
   document.querySelector('#no-results')?.setAttribute('hidden','');
   document.querySelectorAll('.filters button').forEach(button=>button.remove());

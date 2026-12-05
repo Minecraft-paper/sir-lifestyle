@@ -30,7 +30,6 @@
   <link rel="preload" href="/assets/cormorant-garamond-medium.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="preload" href="/assets/instrument-sans-regular.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="preload" href="/assets/instrument-sans-semibold.ttf" as="font" type="font/ttf" crossorigin>
-  <link rel="preload" href="/assets/anton-regular.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="stylesheet" href="/styles.css?v=footer-follow-1">
   <link rel="stylesheet" href="/mobile.css?v=1">
   <link rel="stylesheet" href="/cart.css?v=drawer-1">
@@ -39,9 +38,9 @@
   <link rel="stylesheet" href="/header.css?v=3">
   <link rel="stylesheet" href="/sections.css?v=inventory-categories-1">
   <script type="module" src="/motion.js?v=watch-section-1"></script>
-  <script type="module" src="/app.js?v=ta-role-1"></script>
+  <script type="module" src="/app.js?v=hero-reference-1"></script>
   <link rel="stylesheet" href="/renovation.css?v=cart-quantity-1">
-  <link rel="stylesheet" href="/renovation-home.css?v=watch-campaign-5">
+  <link rel="stylesheet" href="/renovation-home.css?v=hero-reference-1">
 </head>
 <body class="home-page">
   <div id="intro" aria-label="SIR Lifestyle opening">
@@ -68,18 +67,20 @@
     <nav id="mobile-nav" class="mobile-nav" aria-label="Mobile navigation" hidden><a href="/catalogue/">All products</a><a href="/orders/">My orders</a><a href="/merchant-portal/">Merchant portal</a></nav>
   </header>
   <main id="main" tabindex="-1">
-    <section class="home-campaign" aria-labelledby="hero-title">
-      <div class="container campaign-inner">
-        <div class="campaign-stage">
-          <h1 class="campaign-wordmark" id="hero-title">SIR Lifestyle</h1>
-          <div class="campaign-watches" id="campaign-watches" role="group" aria-label="Featured watches" aria-busy="true"></div>
+    <section class="home-hero" aria-labelledby="hero-title">
+      <div class="container home-hero-inner">
+        <div class="home-hero-copy">
+          <h1 id="hero-title">Beyond time.<br><em>Above all.</em></h1>
+          <p>Watches, fragrances and everyday essentials. Find the details that make your style your own.</p>
+          <div class="home-hero-actions">
+            <a class="home-hero-shop" href="/catalogue/">Explore SIR Collection <span aria-hidden="true">↗</span></a>
+            <a class="home-hero-discover" href="/catalogue/watches/">Discover watches <span aria-hidden="true">→</span></a>
+          </div>
         </div>
-        <div class="campaign-foot">
-          <p>Distinctive details.<br>Individual style.</p>
-          <a class="button campaign-shop" href="#watch-collection">Explore watches <span aria-hidden="true">↓</span></a>
-        </div>
+        <button class="home-hero-feature" id="home-hero-feature" type="button" aria-label="Loading featured watch" aria-busy="true" disabled><span class="home-hero-ring" aria-hidden="true"></span></button>
       </div>
     </section>
+    <div class="home-hero-band" aria-hidden="true"></div>
     <section class="container watch-collection" id="watch-collection" aria-labelledby="watch-collection-title">
       <div class="watch-collection-heading">
         <h2 id="watch-collection-title">Explore SIR watches</h2>
