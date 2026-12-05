@@ -35,3 +35,79 @@
 .catalogue-page .filters[hidden],
 .catalogue-page .collection-toolbar[hidden],
 .catalogue-page .catalogue-tools[hidden] { display: none; }
+
+/* Catalogue direction from the supplied SIR Collection reference. */
+.catalogue-browse-page{background:#f5f1e7}
+.catalogue-browse-page .catalogue-main{--catalogue-paper:#f5f1e7;--catalogue-ink:#26382b;--catalogue-line:#c7bda9;background:var(--catalogue-paper);color:var(--catalogue-ink);padding-top:0}
+.catalogue-banner{position:relative;isolation:isolate;display:grid;place-items:center;height:clamp(210px,26vw,370px);overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#566047 0%,#333e2d 48%,#18281f 100%);color:#e8d6af}
+.catalogue-banner::before{content:'';position:absolute;inset:0;z-index:-1;background:url('/assets/catalogue-weave.svg') repeat;background-size:112px;opacity:.32;pointer-events:none}
+.catalogue-banner::after{content:'';position:absolute;inset:18px 2.5vw;border:1px solid #c4aa7545;pointer-events:none}
+.catalogue-banner-wordmark{margin:0;padding:0 5vw;max-width:100%;font:500 11.5vw/1 Cormorant,Georgia,serif;letter-spacing:-.055em;white-space:nowrap;text-align:center}
+.catalogue-band{height:8px;background:repeating-linear-gradient(90deg,#2e4435 0 5px,#b69b65 5px 7px,#f5f1e7 7px 10px,#b69b65 10px 12px,#2e4435 12px 17px)}
+.catalogue-main[data-catalogue-root]>.breadcrumb{display:none}
+.catalogue-main[data-catalogue-section] .catalogue-banner{height:clamp(140px,18vw,240px)}
+.catalogue-main[data-catalogue-section] .catalogue-banner-wordmark{font-size:clamp(40px,8vw,160px)}
+.catalogue-browse-page .shop{padding-top:56px;padding-bottom:64px;scroll-margin-top:112px}
+.catalogue-browse-page .section-heading{align-items:flex-end;gap:24px;padding-bottom:24px;margin-bottom:0;border-bottom:1px solid var(--catalogue-line)}
+.catalogue-browse-page .collection-title{font:500 clamp(36px,5vw,72px)/1.05 Cormorant,Georgia,serif!important;letter-spacing:-.045em!important;color:var(--catalogue-ink)}
+.catalogue-browse-page .catalogue-heading-note{flex:none;margin:0 0 5px;font-size:12px;line-height:1.5;letter-spacing:.15em;text-transform:uppercase;color:#786744}
+.catalogue-browse-page .collection-toolbar{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:24px;padding:18px 0 10px;margin:0;border:0}
+.catalogue-browse-page .filters{flex:1;min-width:0;flex-wrap:wrap;gap:0 22px;padding:0}
+.catalogue-browse-page .filter,.catalogue-browse-page .filters a.filter{display:inline-flex;align-items:center;min-height:44px;padding:8px 0;border:0;border-bottom:1px solid transparent;border-radius:0;background:transparent;color:#71665b;font:400 14px/1.4 Instrument,Arial,sans-serif;white-space:nowrap}
+.catalogue-browse-page .filter.active,.catalogue-browse-page .filter[aria-current="page"]{color:var(--catalogue-ink);border-bottom-color:var(--catalogue-ink);background:transparent}
+.catalogue-browse-page .filter:focus-visible{outline:2px solid #9a7328;outline-offset:3px}
+.catalogue-browse-page #results-count{flex:none;padding:0;margin:0;white-space:nowrap;font-size:13px;line-height:1.5;color:#71665b}
+.catalogue-browse-page .catalogue-tools{align-items:center;gap:12px;margin-bottom:24px;padding-top:4px}
+.catalogue-browse-page .sort-label select,.catalogue-browse-page .per-page select,.catalogue-browse-page .tools-filter,.catalogue-browse-page .view-toggle button{background-color:transparent;border-color:var(--catalogue-line);color:var(--catalogue-ink)}
+.catalogue-browse-page .catalogue-departments{margin-top:20px;margin-bottom:0}
+.catalogue-browse-page #product-grid:not(.is-list){grid-template-columns:repeat(3,minmax(0,1fr));gap:40px 22px}
+.catalogue-browse-page #product-grid .product-open{border-radius:0;text-align:left}
+.catalogue-browse-page #product-grid:not(.is-list) .product-open{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start}
+.catalogue-browse-page #product-grid .product-image{display:grid;place-items:center;flex:none;aspect-ratio:.91;border-radius:0!important;background:radial-gradient(ellipse at 50% 35%,#f1f0e8,#d4d8cc)}
+.catalogue-browse-page #product-grid .product-image img.catalog-photo{width:94%;height:94%;object-fit:contain;padding:0;background:transparent!important;filter:drop-shadow(10px 16px 13px #30251f2b);transition:transform 220ms cubic-bezier(.2,.7,.2,1)}
+.catalogue-browse-page #product-grid .product-image:has(img[src*="/brown-dial-watch-"]){background:radial-gradient(ellipse at 50% 35%,#eee2cc,#d7c2a4)}
+.catalogue-browse-page #product-grid .product-image:has(img[src*="DZT-bTDT6Sx"],img[src*="DZT-RCUT1B0"],img[src*="DZOAUH5TCEC"]){background:#f0f0f0}
+.catalogue-browse-page #product-grid .product-image::after{content:'↗';position:absolute;right:14px;bottom:14px;display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:#f5f1e7;color:var(--catalogue-ink);font-size:20px;line-height:1;pointer-events:none}
+.catalogue-browse-page #product-grid .product-caption{display:flex;flex-direction:column;align-items:flex-start;padding:18px 0 0!important}
+.catalogue-browse-page #product-grid .product-caption h3{order:0;display:block;min-height:0;max-height:none;margin:0 0 10px;font:500 clamp(24px,2.3vw,32px)/1.12 Cormorant,Georgia,serif;letter-spacing:-.025em;color:var(--catalogue-ink);overflow-wrap:anywhere;overflow:visible;text-overflow:clip;-webkit-line-clamp:unset}
+.catalogue-browse-page #product-grid .product-category{order:1;margin:0 0 6px;font-size:13px!important;line-height:1.5;letter-spacing:0;text-transform:none;color:#71665b}
+.catalogue-browse-page #product-grid .low-stock{order:2;margin-top:2px}
+.catalogue-browse-page #product-grid .product-actions{gap:8px;padding-top:8px}
+.catalogue-browse-page #product-grid .product-price{font-size:15px;color:var(--catalogue-ink)}
+.catalogue-browse-page #product-grid .card-add{color:var(--catalogue-ink);border:1px solid var(--catalogue-line)}
+.catalogue-browse-page #product-grid .card-add.is-added{background:var(--green);border-color:var(--green);color:#fff}
+.catalogue-browse-page #product-grid.is-list .product-image{aspect-ratio:1}
+.catalogue-browse-page .catalog-note{margin-top:32px;color:#71665b}
+.catalogue-browse-page .pager{margin-top:40px}
+.category-scroll{display:none}
+.category-scroll[hidden]{display:none!important}
+@media(hover:hover) and (pointer:fine){
+ .catalogue-browse-page #product-grid .product-open:hover img.catalog-photo{transform:scale(1.03)}
+ .catalogue-browse-page .filter:hover{color:var(--catalogue-ink);border-bottom-color:#9a7328}
+}
+@media(max-width:900px){
+ .catalogue-banner{height:clamp(150px,34vw,260px)}
+ .catalogue-banner::before{background-size:84px}
+ .catalogue-banner::after{inset:12px 3vw}
+ .catalogue-main[data-catalogue-section] .catalogue-banner{height:150px}
+ .catalogue-main[data-catalogue-section] .catalogue-banner-wordmark{font-size:11.5vw}
+ .catalogue-browse-page .shop{padding-top:24px;padding-bottom:40px;scroll-margin-top:128px}
+ .catalogue-browse-page .section-heading{gap:12px;padding-bottom:16px}
+ .catalogue-browse-page .collection-title{font-size:clamp(32px,5.5vw,46px)!important}
+ .catalogue-heading-note{display:none}
+ .catalogue-browse-page .collection-toolbar{gap:8px;padding:14px 0 10px;align-items:center}
+ .catalogue-browse-page .filters{flex-wrap:nowrap;gap:20px;overflow-x:auto;scrollbar-width:none;scroll-padding-inline:4px;padding:3px 0}
+ .catalogue-browse-page .filter,.catalogue-browse-page .filters a.filter{font-size:13px;flex:none}
+ .catalogue-browse-page #results-count{font-size:12px}
+ .catalogue-browse-page .catalogue-tools{margin-bottom:20px;gap:8px}
+ .catalogue-browse-page #product-grid:not(.is-list){grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 12px}
+ .catalogue-browse-page #product-grid .product-caption{padding-top:13px!important}
+ .catalogue-browse-page #product-grid .product-caption h3{font-size:22px;line-height:1.12;margin-bottom:8px}
+ .catalogue-browse-page #product-grid .product-category{font-size:12px!important;margin-bottom:3px}
+ .catalogue-browse-page #product-grid .product-price{font-size:14px}
+ .catalogue-browse-page #product-grid .product-image::after{width:32px;height:32px;right:8px;bottom:8px;font-size:18px}
+ .catalogue-browse-page .shop:has(#product-grid.is-list) .view-toggle{display:flex}
+ .catalogue-browse-page .category-scroll:not([hidden]){display:grid;place-items:center;flex:none;width:44px;min-height:44px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--catalogue-ink);font-size:20px}
+ .catalogue-browse-page .category-scroll:focus-visible{outline:2px solid #9a7328;outline-offset:1px}
+}
+@media(prefers-reduced-motion:reduce){.catalogue-browse-page #product-grid .product-image img.catalog-photo{transition:none;transform:none!important}}

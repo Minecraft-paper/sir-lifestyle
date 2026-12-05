@@ -38,6 +38,7 @@ for (const page of cataloguePages) {
       + '</nav>\n'
     : '';
   const html = catalogue
+    .replace('data-catalogue-root', 'data-catalogue-section')
     .replaceAll('Catalogue | SIR Lifestyle Bangladesh', `${title} | SIR Lifestyle Bangladesh`)
     .replaceAll('https://sir-lifestyle.pages.dev/catalogue/', `https://sir-lifestyle.pages.dev${page.path}`)
     .replace(/(<meta (?:name="description"|property="og:description"|name="twitter:description") content=")[^"]*"/g, `$1${description}"`)

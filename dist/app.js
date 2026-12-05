@@ -89,7 +89,7 @@ function badgesHtml(p) {
   return (list.length ? `<span class="badges">${list.slice(0,2).join('')}</span>` : '') + (soldOut(p) ? '<span class="sold-ribbon">Sold out</span>' : '');
 }
 
-function cardHtml(p,sizes='(max-width:600px) 45vw, (max-width:900px) 30vw, 280px') {
+function cardHtml(p,sizes=grid?'(max-width:900px) 45vw, 400px':'(max-width:600px) 45vw, (max-width:900px) 30vw, 280px') {
   const id = escapeHtml(p.id);
   const unavailable = cartLimit(p) === 0;
   return `<article class="product-card${soldOut(p) ? ' is-sold-out' : ''}"><button class="product-open" data-product="${id}" aria-label="View ${escapeHtml(p.name)}, ${money(p.price)}"><div class="product-image"><img src="${productImage(p)}"${imageAttrs(p.image,sizes)} class="${productImageClass(p)}" alt="${escapeHtml(p.name)} in ${escapeHtml(p.finish)}" loading="lazy" width="480" height="480">${badgesHtml(p)}</div><div class="product-caption"><span class="product-category">${escapeHtml(categoryLabel(p.category))}</span><h3>${escapeHtml(p.name)}</h3>${p.price != null && p.stock > 0 && p.stock <= 5 ? `<span class="low-stock">Only ${p.stock} left</span>` : ''}</div></button><div class="product-actions"><span class="product-price">${money(p.price)}${p.originalPrice ? ` <s>${money(p.originalPrice)}</s>` : ''}</span><button class="card-add" data-add="${id}" ${unavailable?'disabled':''} title="${unavailable?'Sold out':'Add to cart'}" aria-label="${unavailable?'Sold out: '+escapeHtml(p.name):'Add '+escapeHtml(p.name)+' to cart'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14l1 14H4L5 7ZM9 7V5a3 3 0 0 1 6 0v2M9 14h6M12 11v6"/></svg></button></div></article>`;
@@ -135,7 +135,9 @@ function renderProducts(resetPage = true) {
   grid.innerHTML = shown.map(p=>cardHtml(p)).join('');
   syncCartButtons();
   grid.removeAttribute('aria-busy');
-  document.querySelector('#results-count').textContent = visible.length ? `Showing ${from + 1}–${from + shown.length} of ${plural(visible.length,'product')}` : 'No products';
+  const resultsCount=document.querySelector('#results-count');
+  resultsCount.textContent=plural(visible.length,'product');
+  resultsCount.setAttribute('aria-label',visible.length?`Showing ${from + 1}–${from + shown.length} of ${plural(visible.length,'product')}`:'No products');
   document.querySelector('#no-results').hidden = visible.length > 0;
   const emptyCategory=(!pageProducts.length && Boolean(cataloguePage))
     || (activeFilter!=='all' && activeFilter!=='__best' && !pageProducts.some(p=>categoryKey(p.category)===categoryKey(activeFilter)));
@@ -399,6 +401,24 @@ if(filterBox) {
   filterBox.hidden = Boolean(cataloguePage) && filters.length === 1;
   filterBox.innerHTML = filters.map(([key,label])=>`<button class="filter" data-filter="${escapeHtml(key)}" aria-pressed="false">${escapeHtml(label)}</button>`).join('');
   filterBox.firstElementChild.after(...shortcuts);
+}
+const categoryScroll=document.querySelector('.category-scroll');
+if(categoryScroll&&filterBox){
+  const updateCategoryScroll=()=>{
+    const reclaimed=categoryScroll.hidden?0:categoryScroll.offsetWidth+8;
+    categoryScroll.hidden=!matchMedia('(max-width:900px)').matches||filterBox.scrollWidth<=filterBox.clientWidth+reclaimed+1;
+    const atEnd=filterBox.scrollLeft+filterBox.clientWidth>=filterBox.scrollWidth-2;
+    categoryScroll.textContent=atEnd?'←':'→';
+    categoryScroll.setAttribute('aria-label',atEnd?'Show first categories':'Show more categories');
+  };
+  categoryScroll.addEventListener('click',()=>{
+    const atEnd=filterBox.scrollLeft+filterBox.clientWidth>=filterBox.scrollWidth-2;
+    filterBox.scrollTo({left:atEnd?0:filterBox.scrollLeft+filterBox.clientWidth*.8,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'});
+  });
+  filterBox.addEventListener('scroll',updateCategoryScroll,{passive:true});
+  const observer=new ResizeObserver(updateCategoryScroll);observer.observe(filterBox);
+  pageSession.signal.addEventListener('abort',()=>observer.disconnect(),{once:true});
+  updateCategoryScroll();
 }
 document.querySelectorAll('[aria-label="Footer categories"]').forEach(n=>n.innerHTML='<h2>Shop categories</h2>'+categoryLinks);
 document.querySelector('#mobile-nav').innerHTML='<a href="/catalogue/">All products</a>'+categoryLinks+'<a href="/orders/">My orders</a><a href="/merchant-portal/">Merchant portal</a>';
