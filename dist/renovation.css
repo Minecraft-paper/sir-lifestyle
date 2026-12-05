@@ -20,7 +20,7 @@ button:disabled{cursor:not-allowed}
 .header .brand-mark{width:43px;height:48px;object-fit:contain}
 .header-links{gap:22px}
 .header-links a{font-size:14px;min-height:44px;display:flex;align-items:center}
-.header-search{border-radius:8px;border-color:#ffffff25;background:#ffffff08;min-width:140px;max-width:350px}
+.header-search{border-radius:8px;border-color:#ffffff25;background:#ffffff08;min-width:140px;max-width:440px}
 .header-search input{min-width:0;font-size:14px;color:#f5f6ee}
 .header-search input::placeholder{color:#b2b9b1}
 .header-search button{font-size:13px;min-height:44px}
@@ -29,6 +29,29 @@ button:disabled{cursor:not-allowed}
 .account-trigger,.header .track-trigger,.header .cart-trigger{font-size:13px;min-height:44px}
 .account-trigger{border-radius:8px}
 .bag-count{background:var(--gold);color:#101411}
+@media(min-width:701px){
+ .header .account-signin,.header .account-trigger{display:grid;place-items:center;width:44px;height:44px;min-height:44px;padding:0;border:1px solid #61502a;border-radius:8px;background:#20231e;color:#d0b675}
+ .header .account-signin>span{display:none}
+ .header .account-signin svg,.header .account-trigger svg{display:block;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+}
+@media(min-width:1700px){
+ .header .header-inner{width:min(1600px,calc(100% - 96px));max-width:1600px;min-height:110px;gap:30px}
+ .header .brand-mark{width:54px;height:60px}
+ .header .brand-name{font-size:27px;letter-spacing:3.75px}
+ .header .brand-name small{font-size:14px;letter-spacing:.7px;margin-top:6px}
+ .header-links{gap:27px}
+ .header-links a{font-size:17px;min-height:55px}
+ .header .header-search{height:58px;max-width:440px}
+ .header-search input{font-size:17px;padding-inline:21px}
+ .header-search button{font-size:16px;padding-inline:21px}
+ .header .header-actions{gap:24px}
+ .header .account-signin,.header .account-trigger{width:50px;height:56px;min-height:56px}
+ .header .account-signin svg,.header .account-trigger svg{width:25px;height:25px}
+ .header .track-trigger,.header .cart-trigger{font-size:16px;min-height:55px}
+ .header .track-trigger svg,.header .cart-trigger svg{width:28px;height:28px}
+ .header .bag-count{min-width:27px;height:27px;font-size:15px}
+}
+
 .breadcrumb{padding-block:24px;font-size:14px;color:var(--muted)}
 .catalogue-page .shop{padding-top:24px;padding-bottom:80px}
 .collection-title{font:500 clamp(36px,4vw,58px)/1.12 Cormorant,Georgia,serif!important;letter-spacing:-.5px!important;text-transform:none!important;color:var(--ink)}

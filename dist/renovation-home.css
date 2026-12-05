@@ -1,10 +1,9 @@
 .home-page { background: #f5f1e7; -webkit-text-size-adjust: 100%; }
 .home-page > .header {
-  background-color: #18281f;
-  border-bottom-color: #e8d6af24;
-  transition: background-color 240ms var(--ease-out), box-shadow .3s ease;
+  background-color: #101411;
+  border-bottom-color: #ffffff16;
+  transition: box-shadow .3s ease;
 }
-.home-page > .header.at-watch-collection { background-color: #000; }
 
 /* The supplied landing reference: one watch, a serif headline and a woven frame. */
 .home-hero{position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 70% 40%,#536048,#263a2d 48%,#15251d);color:#f3e9d2}
