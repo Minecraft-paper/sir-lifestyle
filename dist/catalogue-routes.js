@@ -1,4 +1,4 @@
-import { categoryKey } from './catalogue-data.js?v=category-covers-1';
+import { categoryKey } from './catalogue-data.js?v=gallery-1';
 
 export const cataloguePath = '/catalogue/';
 const droneCategories = ['drone', 'drones'];

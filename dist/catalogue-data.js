@@ -41,10 +41,11 @@ export function homepageCategoryNames(products,rows){
   return inventoryCategories(products,rows.map(row=>row.name))
     .sort((a,b)=>(positions.get(categoryKey(a))||99)-(positions.get(categoryKey(b))||99));
 }
+// One settings request per page load, shared by the catalogue and category loaders; a failure is retried next time.
+let configPromise;
+export const publicConfig=()=>configPromise??=fetchWithTimeout('/public-config.json').then(async r=>{if(!r.ok)throw new Error('Catalogue configuration unavailable');return r.json();}).catch(error=>{configPromise=undefined;throw error;});
 export async function loadCategoryDetails(){
-  const configResponse=await fetchWithTimeout('/public-config.json');
-  if(!configResponse.ok)throw new Error('Catalogue configuration unavailable');
-  const config=await configResponse.json();
+  const config=await publicConfig();
   const response=await fetch(config.supabaseUrl+'/rest/v1/categories?select=name,cover_image,home_position&order=name.asc',{cache:'no-store',headers:{apikey:config.supabaseAnonKey},signal:AbortSignal.timeout(5000)});
   if(!response.ok)throw new Error('Inventory categories unavailable');
   const rows=await response.json();
@@ -57,8 +58,7 @@ export async function loadCategoryDetails(){
 export const loadCategoryNames=async()=>(await loadCategoryDetails()).map(row=>row.name);
 async function fetchCatalogue(){
   const stateRequest=fetch('/api/catalogue/state',{cache:'no-store',signal:AbortSignal.timeout(5000)}).then(async r=>{if(!r.ok)throw new Error('Catalogue state unavailable');return r.json();}).catch(()=>null);
-  const configRequest=fetchWithTimeout('/public-config.json').then(async r=>{if(!r.ok)throw new Error('Could not load catalogue');return r.json();});
-  const [config,state]=await Promise.all([configRequest,stateRequest]);
+  const [config,state]=await Promise.all([publicConfig(),stateRequest]);
   const live=await readPages(async(offset,limit)=>{
     const params=new URLSearchParams({select:'*',order:'created_at.desc,id.desc',limit:String(limit),offset:String(offset)});
     const response=await fetchWithTimeout(config.supabaseUrl+'/rest/v1/products?'+params,{cache:'no-store',headers:{apikey:config.supabaseAnonKey}},5000);

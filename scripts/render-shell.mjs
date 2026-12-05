@@ -14,8 +14,33 @@ const links='';
 const allProducts = '<button class="filter active" data-filter="all" aria-pressed="true">All products</button>';
 const catalogueShortcuts = cataloguePages.filter(page => !page.parent)
   .map(page => `<a class="filter" href="${page.path}">${escapeHtml(page.title)}</a>`).join('');
+// Every module a page's scripts import, found by following static imports. Preloading them lets the browser
+// fetch the whole set at once instead of one import level at a time.
+async function moduleImports(entries){
+  const seen=new Set(),queue=[...entries];
+  while(queue.length){
+    const url=queue.shift();
+    if(seen.has(url))continue;
+    seen.add(url);
+    const source=await fs.readFile(new URL('.'+new URL(url,'https://shop.invalid').pathname,root),'utf8').catch(()=>'');
+    for(const [,from,bare] of source.matchAll(/(?:^|[;\n}])\s*(?:import|export)\s[^'"]*?from\s*['"]([^'"]+)['"]|(?:^|[;\n])\s*import\s*['"]([^'"]+)['"]/g)){
+      const spec=from||bare;
+      if(!spec.startsWith('/')&&!spec.startsWith('.'))continue;
+      const next=new URL(spec,'https://shop.invalid'+url);
+      queue.push(next.pathname+next.search);
+    }
+  }
+  return [...seen].filter(url=>!entries.includes(url));
+}
+async function withModulePreloads(html){
+  html=html.replace(/[ \t]*<link rel="modulepreload"[^>]*>\n/g,'');
+  const entries=[...html.matchAll(/<script type="module" src="([^"]+)"><\/script>/g)].map(match=>match[1]);
+  const preloads=(await moduleImports(entries)).map(url=>`  <link rel="modulepreload" href="${escapeHtml(url)}">\n`).join('');
+  return entries.length?html.replace(/([ \t]*)<script type="module"/,preloads+'$1<script type="module"'):html;
+}
+
 for(const name of ['index.html','catalogue/index.html','checkout/index.html','orders/index.html']){
-  const file=new URL(name,root);let html=await fs.readFile(file,'utf8');
+  const file=new URL(name,root);let html=await withModulePreloads(await fs.readFile(file,'utf8'));
   html=html.replace(/(<nav id="mobile-nav"[^>]*>)[\s\S]*?<\/nav>/,'$1<a href="/catalogue/">All products</a>'+links+'<a href="/orders/">My orders</a><a href="/merchant-portal/">Merchant portal</a></nav>');
   html=html.replace(/<nav aria-label="Footer categories">[\s\S]*?<\/nav>/,'<nav aria-label="Footer categories"><h2>Shop categories</h2>'+links+'</nav>');
   html=html.replace(/(<div class="filters"[^>]*>)[\s\S]*?<\/div>/,'$1'+allProducts+(name==='catalogue/index.html'?catalogueShortcuts:'')+'</div>');
