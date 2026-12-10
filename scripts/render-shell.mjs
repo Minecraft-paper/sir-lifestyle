@@ -84,3 +84,5 @@ productHtml=productHtml.replace('class="catalogue-page catalogue-browse-page"','
  .replaceAll('https://sir-lifestyle.pages.dev/catalogue/','https://sir-lifestyle.pages.dev/product/')
  .replace('/catalogue-browse.css?v=reference-1','/product-page.css?v=gallery-1');
 await fs.mkdir(new URL('product/',root),{recursive:true});await fs.writeFile(new URL('product/index.html',root),productHtml);
+
+await import('./seo.mjs');

@@ -13,6 +13,7 @@ export function mountShop(prepared){
 }
 
 async function startShop(pageSession,prepared){
+document.addEventListener('click',event=>{if(!event.target.closest('a[data-product]'))return;if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey){event.stopPropagation();return;}event.preventDefault();},{capture:true,signal:pageSession.signal});
 mountAccountUi();
 startAccount();
 if(prepared?.error)throw prepared.error;
@@ -98,7 +99,7 @@ function badgesHtml(p) {
 function cardHtml(p,sizes=grid?'(max-width:900px) 45vw, 400px':'(max-width:600px) 45vw, (max-width:900px) 30vw, 280px') {
   const id = escapeHtml(p.id);
   const unavailable = cartLimit(p) === 0;
-  return `<article class="product-card${soldOut(p) ? ' is-sold-out' : ''}"><button class="product-open" data-product="${id}" aria-label="View ${escapeHtml(p.name)}, ${money(p.price)}"><div class="product-image"><img src="${productImage(p)}"${imageAttrs(p.image,sizes)} class="${productImageClass(p)}" alt="${escapeHtml(p.name)} in ${escapeHtml(p.finish)}" loading="lazy" width="480" height="480">${badgesHtml(p)}</div><div class="product-caption"><span class="product-category">${escapeHtml(categoryLabel(p.category))}</span><h3>${escapeHtml(p.name)}</h3>${p.price != null && p.stock > 0 && p.stock <= 5 ? `<span class="low-stock">Only ${p.stock} left</span>` : ''}</div></button><div class="product-actions"><span class="product-price">${money(p.price)}${p.originalPrice ? ` <s>${money(p.originalPrice)}</s>` : ''}</span><button class="card-add" data-add="${id}" ${unavailable?'disabled':''} title="${unavailable?'Sold out':'Add to cart'}" aria-label="${unavailable?'Sold out: '+escapeHtml(p.name):'Add '+escapeHtml(p.name)+' to cart'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14l1 14H4L5 7ZM9 7V5a3 3 0 0 1 6 0v2M9 14h6M12 11v6"/></svg></button></div></article>`;
+  return `<article class="product-card${soldOut(p) ? ' is-sold-out' : ''}"><a class="product-open" href="/product/?id=${encodeURIComponent(p.id)}" data-product="${id}" aria-label="View ${escapeHtml(p.name)}, ${money(p.price)}"><div class="product-image"><img src="${productImage(p)}"${imageAttrs(p.image,sizes)} class="${productImageClass(p)}" alt="${escapeHtml(p.name)} in ${escapeHtml(p.finish)}" loading="lazy" width="480" height="480">${badgesHtml(p)}</div><div class="product-caption"><span class="product-category">${escapeHtml(categoryLabel(p.category))}</span><h3>${escapeHtml(p.name)}</h3>${p.price != null && p.stock > 0 && p.stock <= 5 ? `<span class="low-stock">Only ${p.stock} left</span>` : ''}</div></a><div class="product-actions"><span class="product-price">${money(p.price)}${p.originalPrice ? ` <s>${money(p.originalPrice)}</s>` : ''}</span><button class="card-add" data-add="${id}" ${unavailable?'disabled':''} title="${unavailable?'Sold out':'Add to cart'}" aria-label="${unavailable?'Sold out: '+escapeHtml(p.name):'Add '+escapeHtml(p.name)+' to cart'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14l1 14H4L5 7ZM9 7V5a3 3 0 0 1 6 0v2M9 14h6M12 11v6"/></svg></button></div></article>`;
 }
 
 /* ---- catalogue filters beyond category and search (display only) ---- */

@@ -89,6 +89,10 @@ async function navigate(href,{push = true,replace = false} = {}) {
     const fromTab = document.querySelector('.header-links .current, .header-links [aria-current="page"]')?.getAttribute('href');
 
     document.title = doc.title;
+    for(const selector of ['link[rel="canonical"]','meta[name="description"]','meta[name="robots"]','meta[property^="og:"]','meta[name^="twitter:"]','#site-schema']){
+      document.head.querySelectorAll(selector).forEach(node=>node.remove());
+      doc.head.querySelectorAll(selector).forEach(node=>document.head.append(document.importNode(node,true)));
+    }
     document.body.className = doc.body.className;
     document.body.replaceChildren(...[...doc.body.childNodes].map(node => document.importNode(node,true)));
 
