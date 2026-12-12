@@ -82,7 +82,7 @@ productHtml=productHtml.replace('class="catalogue-page catalogue-browse-page"','
  .replace(/<main[\s\S]*?<\/main>/,'<main id="main" class="container product-page-main" tabindex="-1"><div id="product-page-detail" aria-busy="true"><p role="status">Loading product…</p></div></main>')
  .replace('Catalogue | SIR Lifestyle Bangladesh','Product | SIR Lifestyle Bangladesh')
  .replaceAll('https://sir-lifestyle.pages.dev/catalogue/','https://sir-lifestyle.pages.dev/product/')
- .replace('/catalogue-browse.css?v=reference-1','/product-page.css?v=gallery-1');
+ .replace('/catalogue-browse.css?v=touch-1','/product-page.css?v=gallery-1');
 await fs.mkdir(new URL('product/',root),{recursive:true});await fs.writeFile(new URL('product/index.html',root),productHtml);
 
 await import('./seo.mjs');

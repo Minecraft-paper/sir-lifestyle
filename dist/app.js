@@ -1,3 +1,4 @@
+import {mountSwipeActions} from '/swipe.js';
 import {productPhotos} from '/product-photos.js';
 import {loadCatalogue,loadCategoryDetails,inventoryCategories,homepageCategoryNames,categoryKey,escapeHtml,safeImage,imageAttrs,imageSrcSet} from '/catalogue-data.js?v=gallery-1';
 import {cartLimit,cartTotals} from '/cart-model.js';
@@ -264,7 +265,7 @@ function setFilter(category) {
 function galleryHtml(p,sheet=false){
   const photos=productPhotos(p);if(!photos.length)photos.push(photoFallback);
   const sizes=sheet?'100vw':'(max-width:1400px) 50vw, 650px';
-  return '<div class="product-gallery" data-gallery-id="'+escapeHtml(p.id)+'"><div class="'+(sheet?'detail-art':'product-stage')+'"><img class="'+productImageClass(p)+'" src="'+escapeHtml(safeImage(photos[0]))+'"'+imageAttrs(photos[0],sizes)+' data-gallery-main alt="'+escapeHtml(p.name)+'" width="800" height="800"></div>'+(photos.length>1?'<div class="product-gallery-thumbs" role="group" aria-label="Product photos">'+photos.map((photo,index)=>'<button type="button" data-gallery-index="'+index+'" aria-label="View photo '+(index+1)+'" aria-pressed="'+(index===0)+'"><img src="'+escapeHtml(safeImage(photo))+'"'+imageAttrs(photo,'72px')+' alt="" width="72" height="72"></button>').join('')+'</div>':'')+'</div>';
+  return '<div class="product-gallery" data-gallery-id="'+escapeHtml(p.id)+'"><div class="'+(sheet?'detail-art':'product-stage')+'"'+(photos.length>1?' data-swipe="gallery"':'')+'><img class="'+productImageClass(p)+'" src="'+escapeHtml(safeImage(photos[0]))+'"'+imageAttrs(photos[0],sizes)+' data-gallery-main alt="'+escapeHtml(p.name)+'" width="800" height="800"></div>'+(photos.length>1?'<div class="product-gallery-thumbs" role="group" aria-label="Product photos">'+photos.map((photo,index)=>'<button type="button" data-gallery-index="'+index+'" aria-label="View photo '+(index+1)+'" aria-pressed="'+(index===0)+'"><img src="'+escapeHtml(safeImage(photo))+'"'+imageAttrs(photo,'72px')+' alt="" width="72" height="72"></button>').join('')+'</div>':'')+'</div>';
 }
 function quantityHtml(p){
   return '<div class="detail-cart-controls"><div class="detail-quantity" data-quantity-id="'+escapeHtml(p.id)+'" role="group" aria-label="Quantity in cart" hidden><button type="button" data-quantity-step="-1" aria-label="Decrease quantity of '+escapeHtml(p.name)+'">−</button><output aria-label="Quantity in cart" aria-live="polite" aria-atomic="true">0</output><button type="button" data-quantity-step="1" aria-label="Increase quantity of '+escapeHtml(p.name)+'">+</button></div><button class="button primary" data-add="'+escapeHtml(p.id)+'" '+(cartLimit(p)===0?'disabled':'')+'>'+(cartLimit(p)===0?'Sold out':'Add to cart')+'</button></div>';
@@ -407,7 +408,7 @@ function addToBag(id) {
 
 function renderBag() {
   const entries = Object.entries(bag);
-  document.querySelector('#bag-items').innerHTML = entries.length ? entries.map(([id,quantity]) => {const p=byId(id);return `<article class="bag-item"><img src="${productImage(p)}"${imageAttrs(p.image,'80px')} class="${productImageClass(p)}" alt="${escapeHtml(p.name)}" style="--product-bg:${p.bg}"><div><div class="bag-item-top"><h3>${escapeHtml(p.name)}</h3><span class="bag-item-price">${money(p.price==null?null:p.price*quantity)}</span></div><p>${escapeHtml(p.finish)}</p>${p.price==null?`<a class="bag-confirm-price" href="${escapeHtml(p.sourceUrl || 'https://www.instagram.com/sirlifestyle.bd/')}" target="_blank" rel="noopener noreferrer">Confirm price on Instagram</a>`:''}<div class="bag-item-controls"><div class="quantity"><button data-decrease="${escapeHtml(id)}" aria-label="Decrease quantity of ${escapeHtml(p.name)}" ${quantity === 1 ? 'disabled' : ''}>−</button><output aria-label="Quantity of ${escapeHtml(p.name)}">${quantity}</output><button data-increase="${escapeHtml(id)}" aria-label="Increase quantity of ${escapeHtml(p.name)}" ${quantity >= cartLimit(p) ? 'disabled' : ''}>+</button></div><button class="remove-item" data-remove="${escapeHtml(id)}" aria-label="Remove ${escapeHtml(p.name)} from cart">Remove</button></div></div></article>`;}).join('') : '<div class="empty-bag"><p>Your shopping cart is empty!</p><button class="empty-browse" data-continue>Browse products</button></div>';
+  document.querySelector('#bag-items').innerHTML = entries.length ? entries.map(([id,quantity]) => {const p=byId(id);return `<article class="bag-item" data-swipe="cart"><img src="${productImage(p)}"${imageAttrs(p.image,'80px')} class="${productImageClass(p)}" alt="${escapeHtml(p.name)}" style="--product-bg:${p.bg}"><div><div class="bag-item-top"><h3>${escapeHtml(p.name)}</h3><span class="bag-item-price">${money(p.price==null?null:p.price*quantity)}</span></div><p>${escapeHtml(p.finish)}</p>${p.price==null?`<a class="bag-confirm-price" href="${escapeHtml(p.sourceUrl || 'https://www.instagram.com/sirlifestyle.bd/')}" target="_blank" rel="noopener noreferrer">Confirm price on Instagram</a>`:''}<div class="bag-item-controls"><div class="quantity"><button data-decrease="${escapeHtml(id)}" aria-label="Decrease quantity of ${escapeHtml(p.name)}" ${quantity === 1 ? 'disabled' : ''}>−</button><output aria-label="Quantity of ${escapeHtml(p.name)}">${quantity}</output><button data-increase="${escapeHtml(id)}" aria-label="Increase quantity of ${escapeHtml(p.name)}" ${quantity >= cartLimit(p) ? 'disabled' : ''}>+</button></div><button class="remove-item" data-remove="${escapeHtml(id)}" aria-label="Remove ${escapeHtml(p.name)} from cart">Remove</button></div></div><button class="swipe-remove" data-remove="${escapeHtml(id)}" aria-label="Remove ${escapeHtml(p.name)} from cart" hidden>Remove</button></article>`;}).join('') : '<div class="empty-bag"><p>Your shopping cart is empty!</p><button class="empty-browse" data-continue>Browse products</button></div>';
   const {subtotal,pendingCount} = cartTotals(products,bag);
   const hasPricedItems = entries.some(([id])=>byId(id).price!=null);
   document.querySelector('#bag-summary').innerHTML = `
@@ -743,6 +744,21 @@ document.addEventListener('click',event=>{
   const image=gallery.querySelector('[data-gallery-main]');image.src=safeImage(photos[index]);image.srcset=imageSrcSet(photos[index]);
   gallery.querySelectorAll('[data-gallery-index]').forEach(item=>item.setAttribute('aria-pressed',String(item===button)));
 },{signal:pageSession.signal});
+mountSwipeActions(document,(surface,direction)=>{
+  if(surface.dataset.swipe==='gallery'){
+    const gallery=surface.closest('[data-gallery-id]');
+    const buttons=[...gallery.querySelectorAll('[data-gallery-index]')];
+    const current=buttons.findIndex(button=>button.getAttribute('aria-pressed')==='true');
+    buttons[(current+direction+buttons.length)%buttons.length]?.click();
+  }else{
+    const reveal=direction===1;
+    document.querySelectorAll('.bag-item.is-swipe-revealed').forEach(item=>{
+      item.classList.remove('is-swipe-revealed');item.querySelector('.swipe-remove').hidden=true;
+    });
+    surface.classList.toggle('is-swipe-revealed',reveal);
+    surface.querySelector('.swipe-remove').hidden=!reveal;
+  }
+},pageSession.signal);
 if(location.hash === '#cart') openBag();
 }
 if(!new URL(import.meta.url).searchParams.has('prepare'))mountShop();

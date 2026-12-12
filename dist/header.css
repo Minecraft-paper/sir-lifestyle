@@ -109,3 +109,8 @@ html { scroll-padding-top: calc(var(--header-h, 80px) + 12px); }
 .header-links a.tab-out::after { transform: scaleX(1) !important; transition: none; }
 .header-links a::after { transition: transform .3s cubic-bezier(.4, 0, .2, 1); }
 .header-links a { transition: none; }
+
+/* Touch fields must not trigger Safari's focus zoom on tablets. */
+@media (pointer: coarse) {
+  #product-search { font-size: 16px; }
+}
