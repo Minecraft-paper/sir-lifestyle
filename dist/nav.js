@@ -7,6 +7,9 @@ import { cataloguePageForPath } from '/catalogue-routes.js';
 const SOFT_PATH = /^\/(?:|catalogue\/|product\/|orders\/|checkout\/)$/;
 window.__page ??= new AbortController();
 let navCount = 0, loading = null;
+let keyboardNavigation=false;
+document.addEventListener('keydown',()=>{keyboardNavigation=true;},{capture:true});
+document.addEventListener('pointerdown',()=>{keyboardNavigation=false;},{capture:true});
 const pages = new Map(); // address -> page text being fetched (kept briefly so a click reuses it)
 let pageStyles = [...document.querySelectorAll('link[rel="stylesheet"]')];
 const styleLoads = new WeakMap();
@@ -113,6 +116,7 @@ async function navigate(href,{push = true,replace = false} = {}) {
     }
 
     // like the original shop: the new page settles in softly underneath the header
+    document.documentElement.classList.toggle('keyboard-navigation',keyboardNavigation);
     document.querySelector('main')?.classList.add('m-page');
 
     if(replace) history.replaceState({soft:true},'',url.href);

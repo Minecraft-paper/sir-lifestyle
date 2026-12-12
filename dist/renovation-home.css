@@ -47,49 +47,6 @@
 }
 @media(prefers-reduced-motion:reduce){.home-hero-actions a{transition:none;transform:none!important}}
 
-.home-page .watch-collection {
-  padding-block: 44px 58px;
-  color: #26382b;
-  scroll-margin-top: 16px;
-}
-
-.watch-collection-heading {
-  display: flex;
-  align-items: end;
-  justify-content: space-between;
-  gap: 12px 24px;
-  flex-wrap: wrap;
-  padding-bottom: 18px;
-  margin-bottom: 24px;
-  border-bottom: 1px solid #c7bda9;
-}
-
-.watch-collection-heading h2 {
-  margin: 0;
-  font: 500 clamp(38px,5vw,72px)/1.03 Cormorant, Georgia, serif;
-  letter-spacing: -.045em;
-}
-
-.watch-collection-heading a {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-height: 44px;
-  color: inherit;
-  font-size: 14px;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-
-.watch-collection .product-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.watch-collection .product-grid > p { grid-column: 1 / -1; }
-.watch-collection .product-open { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; }
-.watch-collection .product-card .product-image { flex: none; border-radius: 0 !important; background: #ddd8c9; }
-.watch-collection .product-card:first-child .product-image { background: #e4d5c1; }
-.watch-collection .product-card:nth-child(3) .product-image { background: #d3dbd1; }
-
-@media(max-width:700px){.home-page .watch-collection{padding-block:28px 34px}.watch-collection-heading{gap:3px 16px;padding-bottom:7px;margin-bottom:16px}.watch-collection .product-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-
 /* Category photography carries the section; labels and counts stay on the image. */
 .home-page .categories { --band: var(--paper); padding-block: 50px; }
 .home-page .category-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:18px; }

@@ -502,12 +502,10 @@ if(catGrid){
 }
 
 const hero = document.querySelector('#home-hero-feature');
-const homeWatchGrid = document.querySelector('#home-watch-grid');
-if(hero || homeWatchGrid) {
+if(hero) {
   const watches = products.filter(product => categoryKey(product.category) === 'watches');
   const featured = ['ig-DZiXOqnT17l','ig-DZN-xsFTWea','ig-DZT0bt0E-6P']
     .map(id => watches.find(product => product.id === id)).filter(Boolean);
-  if(hero) {
     const product = featured[0] || watches[0];
     hero.hidden = !product;
     hero.disabled = !product;
@@ -519,14 +517,6 @@ if(hero || homeWatchGrid) {
       hero.innerHTML = '<span class="home-hero-ring" aria-hidden="true"></span><img src="'+productImage(product)+'"'+imageAttrs(product.image,'(max-width:700px) 320px, (max-width:1100px) 45vw, 600px')+' width="1000" height="1000" alt="" fetchpriority="high">';
       hero.addEventListener('click',()=>openProduct(product.id),{signal:pageSession.signal});
     }
-  }
-  if(homeWatchGrid) {
-    const selection = [...featured,...watches.filter(product => !featured.includes(product))].slice(0,3);
-    homeWatchGrid.innerHTML = selection.length
-      ? selection.map(product => cardHtml(product,'(max-width:700px) 45vw, 400px')).join('')
-      : '<p>No watches listed yet.</p>';
-    homeWatchGrid.removeAttribute('aria-busy');
-  }
 }
 
 document.querySelectorAll('[data-filter]').forEach(button => button.addEventListener('click',() => setFilter(button.dataset.filter)));
@@ -548,12 +538,12 @@ if(newGrid) {
   const all = document.querySelector('#browse-all');
   if(all) all.textContent = `Browse all ${plural(products.length,'product')}`;
 }
-[newGrid,homeWatchGrid].forEach(section => section?.addEventListener('click',event => {
+newGrid?.addEventListener('click',event => {
   const add = event.target.closest('[data-add]');
   if(add) {addToBag(add.dataset.add);return;}
   const item = event.target.closest('[data-product]');
   if(item) openProduct(item.dataset.product);
-}));
+});
 
 searchInput.addEventListener('input',renderProducts);
 const resetSearch = document.querySelector('#reset-search');

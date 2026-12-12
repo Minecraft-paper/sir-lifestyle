@@ -11,10 +11,10 @@
 .mobile-dock { view-transition-name: site-dock; }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .14s; animation-timing-function: ease-out; }
 
-/* after a tab switch: no slow entrance; what is on screen appears at once with a short fade */
-/* switching tabs: the new page fades up 8px, a touch slower than the original shop so it feels smooth */
-@keyframes m-page-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-main.m-page { animation: m-page-in .62s cubic-bezier(.2, .7, .2, 1) both; }
+/* Frequent navigation needs only a brief fade. */
+@keyframes m-page-in { from { opacity: .85; } to { opacity: 1; } }
+main.m-page { animation: m-page-in 180ms cubic-bezier(.23,1,.32,1) both; }
+html.keyboard-navigation main.m-page { animation: none; }
 .hero-copy > * { animation: m-rise .7s var(--ease) both; }
 .hero-copy > :nth-child(2) { animation-delay: .08s; }
 .hero-copy > :nth-child(3) { animation-delay: .16s; }
@@ -79,22 +79,15 @@ dialog[open]::backdrop { background-color: #0b0907b3; }
 /* ---------- hover and press (mouse and trackpad only) ---------- */
 .button, .card-add, .card-details, .filter, .tools-filter, .pager > button, .account-signin, .auth-google,
 .category-grid > a, .product-image, .cart-trigger, .account-trigger, .menu-trigger, .floating-cart {
-  transition: transform .25s var(--ease), box-shadow .25s ease, background-color .2s ease, border-color .2s ease, color .2s ease;
+  transition: transform 140ms var(--ease), background-color 180ms ease, border-color 180ms ease, color 180ms ease;
 }
-.product-open .product-image img { transition: transform .8s var(--ease), filter .5s ease; }
+.product-open .product-image img { transition: transform 200ms var(--ease); }
 
 @media (hover: hover) and (pointer: fine) {
-  .button:not(:disabled):hover, .card-add:not(:disabled):hover, .card-details:hover,
-  .tools-filter:hover, .pager > button:not(:disabled):hover, .account-signin:hover, .auth-google:hover { transform: translateY(-1px); }
-  .button.primary:not(:disabled):hover, .button.dark:hover, .card-add:not(:disabled):hover { box-shadow: 0 10px 22px -12px #0e0d0b8c; }
-  .filter:not(.active):hover { transform: translateY(-1px); }
+  .product-open:hover .product-image img { transform: scale(1.02); }
 
-  .product-open:hover .product-image { transform: translateY(-3px); box-shadow: 0 18px 34px -20px #0e0d0b80; }
-  .product-open:hover .product-image img { transform: scale(1.04); filter: brightness(1.04); }
-
-  .category-grid > a:hover { transform: translateY(-3px); box-shadow: 0 16px 30px -20px #0e0d0b66; }
   .category-grid > a:hover img { transform: scale(1.04); }
-  .category-grid img { transition: transform .8s var(--ease); }
+  .category-grid img { transition: transform 200ms var(--ease); }
 
   .cart-trigger:hover svg, .account-trigger:hover svg { transform: scale(1.08); }
   .cart-trigger svg, .account-trigger svg { transition: transform .25s var(--ease); }
@@ -105,7 +98,7 @@ dialog[open]::backdrop { background-color: #0b0907b3; }
 /* pressing pushes things down a touch */
 .button:not(:disabled):active, .card-add:not(:disabled):active, .card-details:active, .filter:active,
 .tools-filter:active, .pager > button:not(:disabled):active, .account-signin:active, .auth-google:active,
-.mobile-dock > :active { transform: translateY(1px) scale(.98); box-shadow: none; }
+.mobile-dock > :active { transform: scale(.97); }
 
 /* ---------- reduce motion: everything rests ---------- */
 @media (prefers-reduced-motion: reduce) {
