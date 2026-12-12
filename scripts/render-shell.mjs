@@ -46,6 +46,7 @@ for(const name of ['index.html','catalogue/index.html','checkout/index.html','or
   html=html.replace(/(<div class="filters"[^>]*>)[\s\S]*?<\/div>/,'$1'+allProducts+(name==='catalogue/index.html'?catalogueShortcuts:'')+'</div>');
   html=html.replace(/(<p id="results-count"[^>]*>)[^<]*<\/p>/,'$1Loading products…</p>');
   html=html.replace(/<div class="category-grid"[^>]*>[\s\S]*?<\/div>/,'<div class="category-grid" aria-busy="true"><p role="status">Loading categories…</p></div>');
+  html=html.replaceAll('<a href="/privacy-policy/">Privacy policy</a>','').replace('<a href="/merchant-portal/">Merchant portal</a><a href="#top">','<a href="/privacy-policy/">Privacy policy</a><a href="/merchant-portal/">Merchant portal</a><a href="#top">');
   await fs.writeFile(file,html);
 }
 
@@ -84,5 +85,13 @@ productHtml=productHtml.replace('class="catalogue-page catalogue-browse-page"','
  .replaceAll('https://sir-lifestyle.pages.dev/catalogue/','https://sir-lifestyle.pages.dev/product/')
  .replace('/catalogue-browse.css?v=touch-1','/product-page.css?v=all-collections-seven-1');
 await fs.mkdir(new URL('product/',root),{recursive:true});await fs.writeFile(new URL('product/index.html',root),productHtml);
+
+// Publish the policy as readable static HTML, independent of account or inventory requests.
+let privacy=catalogue.replace('class="catalogue-page catalogue-browse-page"','class="privacy-page"')
+ .replace(/<main[\s\S]*?<\/main>/,'<main id="main" class="container privacy-main" tabindex="-1">'+await fs.readFile(new URL('../content/privacy-policy.html',import.meta.url),'utf8')+'</main>')
+ .replaceAll('https://sir-lifestyle.pages.dev/catalogue/','https://sir-lifestyle.pages.dev/privacy-policy/')
+ .replace('/catalogue-browse.css?v=touch-1','/privacy.css?v=1')
+ .replace('<a class="current" href="/catalogue/" aria-current="page">','<a href="/catalogue/">');
+await fs.mkdir(new URL('privacy-policy/',root),{recursive:true});await fs.writeFile(new URL('privacy-policy/index.html',root),privacy);
 
 await import('./seo.mjs');
