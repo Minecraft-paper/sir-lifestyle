@@ -1,30 +1,110 @@
-export function swipeDirection(dx,dy){
-  return Math.abs(dx)>=48 && Math.abs(dx)>Math.abs(dy)*1.4 ? (dx<0?1:-1) : 0;
+export function cartSwipeOffset(offset){
+  const resistance=excess=>excess*.18/(1+Math.abs(excess)/120);
+  return offset>0?resistance(offset):offset< -92?-92+resistance(offset+92):offset;
 }
-export function mountSwipeActions(root,onSwipe,signal){
-  let start, suppressUntil=0;
+export function cartSwipeOpen(offset,velocity=0){
+  return offset+Math.max(-2,Math.min(2,velocity))*120< -46;
+}
+
+export function mountCartSwipes(root,signal){
+  let drag,press,frame=0,lastSwipe;
+  const pending=new Map(),transform=x=>'translate3d('+x+'px,0,0)';
+  function finish(surface){
+    clearTimeout(pending.get(surface));pending.delete(surface);
+    const button=surface.querySelector('.swipe-remove');
+    button.hidden=!surface.classList.contains('is-swipe-revealed');
+  }
+  function draw(){
+    frame=0;if(!drag)return;
+    drag.layers.forEach(layer=>{layer.style.transform=transform(drag.offset);});
+    drag.button.style.transform=transform(Math.max(0,92+drag.offset));
+  }
+  function reveal(surface,open){
+    surface.classList.toggle('is-swipe-revealed',open);
+    const button=surface.querySelector('.swipe-remove');button.hidden=false;
+    clearTimeout(pending.get(surface));
+    pending.set(surface,setTimeout(()=>finish(surface),matchMedia('(prefers-reduced-motion: reduce)').matches?0:260));
+  }
+  function settle(open){
+    if(!drag)return;
+    cancelAnimationFrame(frame);draw();
+    const state=drag;drag=null;
+    if(state.surface.hasPointerCapture(state.id))state.surface.releasePointerCapture(state.id);
+    // Flush the last finger position before enabling the release transition.
+    state.layers[0].getBoundingClientRect();
+    state.surface.classList.remove('is-cart-dragging');
+    reveal(state.surface,open);
+    state.layers.forEach(layer=>{layer.style.transform='';});state.button.style.transform='';
+  }
+  function reset(){
+    press=null;
+    if(drag)settle(drag.originalOpen);
+    for(const surface of pending.keys())finish(surface);
+  }
   root.addEventListener('pointerdown',event=>{
-    if(event.pointerType!=='touch'||!event.isPrimary)return;
-    suppressUntil=0;
-    const surface=event.target.closest('[data-swipe="cart"]');
-    if(surface)start={surface,id:event.pointerId,x:event.clientX,y:event.clientY};
+    lastSwipe=null;press=null;
+    if(event.pointerType!=='touch')return;
+    if(!event.isPrimary){if(drag)settle(drag.originalOpen);return;}
+    // The revealed action is a tap target, not another drag surface.
+    const action=event.target.closest('.swipe-remove');
+    if(action){press={button:action,id:event.pointerId,x:event.clientX,y:event.clientY};return;}
+    const surface=event.target.closest('[data-swipe="cart"]');if(!surface)return;
+    if(drag)settle(drag.originalOpen);
+    const layers=[...surface.querySelectorAll(':scope > img,:scope > div')];
+    const origin=new DOMMatrixReadOnly(getComputedStyle(layers[0]).transform).m41;
+    finish(surface);
+    drag={surface,layers,button:surface.querySelector('.swipe-remove'),id:event.pointerId,x:event.clientX,y:event.clientY,origin,offset:origin,originalOpen:surface.classList.contains('is-swipe-revealed'),lastX:event.clientX,lastTime:event.timeStamp,velocity:0,moved:false};
+    surface.classList.add('is-cart-dragging');draw();
+    if(origin< -1)drag.button.hidden=false;
   },{signal,passive:true});
   root.addEventListener('pointermove',event=>{
-    if(!start||event.pointerId!==start.id)return;
-    if(swipeDirection(event.clientX-start.x,event.clientY-start.y)){
-      start.surface.setPointerCapture(event.pointerId);
+    if(press?.id===event.pointerId){
+      if(Math.hypot(event.clientX-press.x,event.clientY-press.y)>8){press=null;lastSwipe={id:event.pointerId,until:performance.now()+400};}
+      return;
     }
+    if(!drag||event.pointerId!==drag.id)return;
+    if(!drag.surface.isConnected){reset();return;}
+    const dx=event.clientX-drag.x,dy=event.clientY-drag.y;
+    if(!drag.moved){
+      if(Math.abs(dy)>8&&Math.abs(dy)>Math.abs(dx)){settle(drag.originalOpen);return;}
+      if(Math.abs(dx)<8||Math.abs(dx)<Math.abs(dy)*1.3)return;
+      drag.moved=true;drag.surface.setPointerCapture(event.pointerId);
+      root.querySelectorAll('.bag-item.is-swipe-revealed').forEach(item=>{if(item!==drag.surface)reveal(item,false);});
+      drag.button.hidden=false;
+    }
+    const elapsed=event.timeStamp-drag.lastTime;
+    if(elapsed>0)drag.velocity=(event.clientX-drag.lastX)/elapsed;
+    drag.lastX=event.clientX;drag.lastTime=event.timeStamp;
+    drag.offset=cartSwipeOffset(drag.origin+dx);
+    if(!frame)frame=requestAnimationFrame(draw);
   },{signal,passive:true});
   root.addEventListener('pointerup',event=>{
-    if(!start||event.pointerId!==start.id)return;
-    const {surface,x,y}=start;start=null;
-    const direction=swipeDirection(event.clientX-x,event.clientY-y);
-    if(direction){suppressUntil=performance.now()+400;onSwipe(surface,direction);}
+    if(press?.id===event.pointerId){
+      const {button}=press;press=null;
+      const bounds=button.getBoundingClientRect();
+      if(button.isConnected&&event.clientX>=bounds.left&&event.clientX<=bounds.right&&event.clientY>=bounds.top&&event.clientY<=bounds.bottom){
+        // Touch browsers can omit the click after a swipe; activate a deliberate tap once.
+        lastSwipe={id:event.pointerId,until:performance.now()+400};button.click();
+      }
+      return;
+    }
+    if(!drag||event.pointerId!==drag.id)return;
+    if(!drag.moved){settle(drag.originalOpen);return;}
+    const velocity=event.timeStamp-drag.lastTime<100?drag.velocity:0;
+    lastSwipe={id:event.pointerId,until:performance.now()+400};
+    settle(cartSwipeOpen(drag.offset,velocity));
   },{signal,passive:true});
-  root.addEventListener('pointercancel',()=>{start=null;},{signal,passive:true});
+  root.addEventListener('pointercancel',event=>{if(press?.id===event.pointerId)press=null;if(drag?.id===event.pointerId)settle(drag.originalOpen);},{signal,passive:true});
   root.addEventListener('click',event=>{
-    if(event.detail&&performance.now()<suppressUntil){event.preventDefault();event.stopImmediatePropagation();}
+    if(event.detail&&lastSwipe&&performance.now()<lastSwipe.until&&(event.pointerId===undefined||event.pointerId===lastSwipe.id)){
+      lastSwipe=null;event.preventDefault();event.stopImmediatePropagation();
+    }
   },{signal,capture:true});
+  root.addEventListener('contextmenu',()=>{press=null;},{signal});
+  root.addEventListener('close',event=>{if(event.target.id==='bag-dialog')reset();},{signal,capture:true});
+  window.addEventListener('resize',reset,{signal,passive:true});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)reset();},{signal});
+  signal.addEventListener('abort',reset,{once:true});
 }
 
 export function photoSwipeDirection(offset,width,velocity=0){

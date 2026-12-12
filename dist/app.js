@@ -1,4 +1,4 @@
-import {mountPhotoSwipes,mountSwipeActions} from '/swipe.js?v=drag-1';
+import {mountPhotoSwipes,mountCartSwipes} from '/swipe.js?v=cart-drag-1';
 import {productPhotos} from '/product-photos.js';
 import {loadCatalogue,loadCategoryDetails,inventoryCategories,homepageCategoryNames,categoryKey,escapeHtml,safeImage,imageAttrs,imageSrcSet} from '/catalogue-data.js?v=gallery-1';
 import {cartLimit,cartTotals} from '/cart-model.js';
@@ -408,7 +408,7 @@ function addToBag(id) {
 
 function renderBag() {
   const entries = Object.entries(bag);
-  document.querySelector('#bag-items').innerHTML = entries.length ? entries.map(([id,quantity]) => {const p=byId(id);return `<article class="bag-item" data-swipe="cart"><img src="${productImage(p)}"${imageAttrs(p.image,'80px')} class="${productImageClass(p)}" alt="${escapeHtml(p.name)}" style="--product-bg:${p.bg}"><div><div class="bag-item-top"><h3>${escapeHtml(p.name)}</h3><span class="bag-item-price">${money(p.price==null?null:p.price*quantity)}</span></div><p>${escapeHtml(p.finish)}</p>${p.price==null?`<a class="bag-confirm-price" href="${escapeHtml(p.sourceUrl || 'https://www.instagram.com/sirlifestyle.bd/')}" target="_blank" rel="noopener noreferrer">Confirm price on Instagram</a>`:''}<div class="bag-item-controls"><div class="quantity"><button data-decrease="${escapeHtml(id)}" aria-label="Decrease quantity of ${escapeHtml(p.name)}" ${quantity === 1 ? 'disabled' : ''}>−</button><output aria-label="Quantity of ${escapeHtml(p.name)}">${quantity}</output><button data-increase="${escapeHtml(id)}" aria-label="Increase quantity of ${escapeHtml(p.name)}" ${quantity >= cartLimit(p) ? 'disabled' : ''}>+</button></div><button class="remove-item" data-remove="${escapeHtml(id)}" aria-label="Remove ${escapeHtml(p.name)} from cart">Remove</button></div></div><button class="swipe-remove" data-remove="${escapeHtml(id)}" aria-label="Remove ${escapeHtml(p.name)} from cart" hidden>Remove</button></article>`;}).join('') : '<div class="empty-bag"><p>Your shopping cart is empty!</p><button class="empty-browse" data-continue>Browse products</button></div>';
+  document.querySelector('#bag-items').innerHTML = entries.length ? entries.map(([id,quantity]) => {const p=byId(id);return `<article class="bag-item" data-swipe="cart"><img src="${productImage(p)}"${imageAttrs(p.image,'80px')} class="${productImageClass(p)}" alt="${escapeHtml(p.name)}" style="--product-bg:${p.bg}"><div><div class="bag-item-top"><h3>${escapeHtml(p.name)}</h3><span class="bag-item-price">${money(p.price==null?null:p.price*quantity)}</span></div><p>${escapeHtml(p.finish)}</p>${p.price==null?`<a class="bag-confirm-price" href="${escapeHtml(p.sourceUrl || 'https://www.instagram.com/sirlifestyle.bd/')}" target="_blank" rel="noopener noreferrer">Confirm price on Instagram</a>`:''}<div class="bag-item-controls"><div class="quantity"><button data-decrease="${escapeHtml(id)}" aria-label="Decrease quantity of ${escapeHtml(p.name)}" ${quantity === 1 ? 'disabled' : ''}>−</button><output aria-label="Quantity of ${escapeHtml(p.name)}">${quantity}</output><button data-increase="${escapeHtml(id)}" aria-label="Increase quantity of ${escapeHtml(p.name)}" ${quantity >= cartLimit(p) ? 'disabled' : ''}>+</button></div><button class="remove-item" data-remove="${escapeHtml(id)}" aria-label="Remove ${escapeHtml(p.name)} from cart">Remove</button></div></div><button type="button" class="swipe-remove" data-remove="${escapeHtml(id)}" aria-label="Remove ${escapeHtml(p.name)} from cart" hidden>Remove</button></article>`;}).join('') : '<div class="empty-bag"><p>Your shopping cart is empty!</p><button class="empty-browse" data-continue>Browse products</button></div>';
   const {subtotal,pendingCount} = cartTotals(products,bag);
   const hasPricedItems = entries.some(([id])=>byId(id).price!=null);
   document.querySelector('#bag-summary').innerHTML = `
@@ -768,14 +768,7 @@ mountPhotoSwipes(document,{
     buttons[(current+direction+buttons.length)%buttons.length]?.click();
   }
 },pageSession.signal);
-mountSwipeActions(document,(surface,direction)=>{
-    const reveal=direction===1;
-    document.querySelectorAll('.bag-item.is-swipe-revealed').forEach(item=>{
-      item.classList.remove('is-swipe-revealed');item.querySelector('.swipe-remove').hidden=true;
-    });
-    surface.classList.toggle('is-swipe-revealed',reveal);
-    surface.querySelector('.swipe-remove').hidden=!reveal;
-},pageSession.signal);
+mountCartSwipes(document,pageSession.signal);
 if(location.hash === '#cart') openBag();
 }
 if(!new URL(import.meta.url).searchParams.has('prepare'))mountShop();

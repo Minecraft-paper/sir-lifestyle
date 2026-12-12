@@ -2,11 +2,14 @@
 
 [data-swipe] { touch-action: pan-y pinch-zoom; }
 #bag-dialog .bag-item { position: relative; overflow: hidden; }
-#bag-dialog .bag-item > :is(img,div) { transition: transform 180ms ease-out; }
+#bag-dialog .bag-item > :is(img,div) { transition: transform 260ms cubic-bezier(.22,1,.36,1); }
 #bag-dialog .bag-item.is-swipe-revealed > :is(img,div) { transform: translateX(-92px); }
-#bag-dialog .swipe-remove { position: absolute; inset: 12px 0 12px auto; width: 80px; border-radius: 8px; background: #9c302c; color: white; font-weight: 600; touch-action: manipulation; }
+#bag-dialog .swipe-remove { position: absolute; z-index: 1; inset: 12px 0 12px auto; width: 80px; border-radius: 8px; background: #9c302c; color: white; font-weight: 600; touch-action: manipulation; transform: translateX(92px); transition: transform 260ms cubic-bezier(.22,1,.36,1); }
 #bag-dialog .swipe-remove[hidden] { display: none; }
-@media (prefers-reduced-motion: reduce) { #bag-dialog .bag-item > :is(img,div) { transition: none; } }
+#bag-dialog .bag-item.is-swipe-revealed > .swipe-remove { transform: translateX(0); }
+#bag-dialog .bag-item.is-cart-dragging { user-select: none; }
+#bag-dialog .bag-item.is-cart-dragging > :is(img,div,button) { transition: none !important; }
+@media (prefers-reduced-motion: reduce) { #bag-dialog .bag-item > :is(img,div,button) { transition: none; } }
 
 /* Keep the neighboring photos beside the finger, without entrance animations. */
 [data-swipe="gallery"] { overflow: hidden; position: relative; }
