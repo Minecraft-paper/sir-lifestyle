@@ -1,4 +1,4 @@
-import {mountSwipeActions} from '/swipe.js';
+import {mountPhotoSwipes,mountSwipeActions} from '/swipe.js?v=drag-1';
 import {productPhotos} from '/product-photos.js';
 import {loadCatalogue,loadCategoryDetails,inventoryCategories,homepageCategoryNames,categoryKey,escapeHtml,safeImage,imageAttrs,imageSrcSet} from '/catalogue-data.js?v=gallery-1';
 import {cartLimit,cartTotals} from '/cart-model.js';
@@ -653,8 +653,6 @@ if(productCarousel && products.length) {
   let focused = false;
   let touching = false;
   let rotationTimer;
-  let touchStart;
-  let suppressTouchClick = false;
   productCarousel.tabIndex = 0;
   productCarousel.setAttribute('aria-describedby','slideshow-status');
   status.textContent = 'Products change every three seconds. Focus this slideshow to pause. Use the left and right arrow keys or swipe to change products.';
@@ -668,18 +666,29 @@ if(productCarousel && products.length) {
       else scheduleRotation();
     },3000);
   }
-  function showGroup(index,manual = false) {
+  function groupLayer(index){
+    const group=groups[(index+groups.length)%groups.length];
+    const layer=document.createElement('div');
+    layer.className='spotlight-set';layer.setAttribute('role','group');layer.setAttribute('aria-roledescription','slide');
+    layer.setAttribute('aria-label','Product group '+((index+groups.length)%groups.length+1)+' of '+groups.length);
+    layer.innerHTML=group.map((p,slot) => `<button type="button" class="spotlight-card${p.image ? ' has-photo' : ''}" data-product="${escapeHtml(p.id)}" aria-label="View ${escapeHtml(p.name)}" style="--card-color:${p.bg};--card-delay:${slot * 70}ms"><img src="${productImage(p)}"${imageAttrs(p.image,'(min-width:1600px) 500px, (max-width:900px) 30vw, 400px')} alt="" width="480" height="480" draggable="false"><span class="spotlight-name" aria-hidden="true">${escapeHtml(p.name)}</span></button>`).join('');
+    return layer;
+  }
+  function showGroup(index,manual = false,settled = false) {
     groupIndex = (index + groups.length) % groups.length;
     stage.querySelectorAll('.is-leaving').forEach(layer => layer.remove());
     const outgoing = stage.querySelector('.spotlight-set');
-    if(outgoing) {
+    if(outgoing && settled)outgoing.remove();
+    else if(outgoing) {
       outgoing.classList.add('is-leaving');
       outgoing.setAttribute('aria-hidden','true');
       outgoing.inert = true;
       setTimeout(() => outgoing.remove(),650);
     }
     const group = groups[groupIndex];
-    stage.insertAdjacentHTML('beforeend',`<div class="spotlight-set" role="group" aria-roledescription="slide" aria-label="Product group ${groupIndex + 1} of ${groups.length}" aria-hidden="false">${group.map((p,slot) => `<button type="button" class="spotlight-card${p.image ? ' has-photo' : ''}" data-product="${escapeHtml(p.id)}" aria-label="View ${escapeHtml(p.name)}" style="--card-color:${p.bg};--card-delay:${slot * 70}ms"><img src="${productImage(p)}"${imageAttrs(p.image,'(min-width:1600px) 500px, (max-width:900px) 30vw, 400px')} alt="" width="480" height="480" draggable="false"><span class="spotlight-name" aria-hidden="true">${escapeHtml(p.name)}</span></button>`).join('')}</div>`);
+    const layer=groupLayer(groupIndex);
+    if(settled)layer.classList.add('is-swipe-settled');
+    stage.append(layer);
     if(manual) status.textContent = group.map(p=>p.name).join(', ')+'. Focus this slideshow to pause.';
     groups[(groupIndex + 1) % groups.length].forEach(p => {const image = new Image();image.sizes='(min-width:1600px) 500px, (max-width:900px) 30vw, 400px';image.srcset=imageSrcSet(p.image);image.src = productImage(p);});
     scheduleRotation();
@@ -695,27 +704,16 @@ if(productCarousel && products.length) {
     if(slot>=0)stage.querySelector('.spotlight-set:not(.is-leaving)').children[slot].focus({preventScroll:true});
   });
   stage.addEventListener('click',event => {
-    if(suppressTouchClick && event.detail > 0) return;
     const button=event.target.closest('button[data-product]');
     if(button && !button.closest('.is-leaving')) openProduct(button.dataset.product);
   });
-  stage.addEventListener('pointerdown',event => {
-    suppressTouchClick=false;
-    if(event.pointerType === 'touch') {touching=true;touchStart={x:event.clientX,y:event.clientY};scheduleRotation();}
-  });
-  stage.addEventListener('pointerup',event => {
-    if(!touchStart) return;
-    const dx=event.clientX-touchStart.x,dy=event.clientY-touchStart.y;
-    suppressTouchClick=Math.abs(dx)>10 || Math.abs(dy)>10;
-    touchStart=null;touching=false;
-    if(!suppressTouchClick){
-      const button=event.target.closest('button[data-product]');
-      if(button){suppressTouchClick=true;openProduct(button.dataset.product);}
-    }
-    if(Math.abs(dx)>40 && Math.abs(dx)>Math.abs(dy)) showGroup(groupIndex+(dx<0?1:-1),true);
-    else scheduleRotation();
-  });
-  stage.addEventListener('pointercancel',() => {touchStart=null;touching=false;scheduleRotation();});
+  if(groups.length>1)mountPhotoSwipes(stage,{
+    selector:'#spotlight-stage',
+    getLayer:()=>{const layer=stage.querySelector('.spotlight-set:not(.is-leaving)');layer?.classList.add('is-swipe-settled');return layer;},
+    createNeighbor:(_,shift)=>groupLayer(groupIndex+shift),
+    commit:(_,direction)=>showGroup(groupIndex+direction,true,true),
+    hold:value=>{touching=value;scheduleRotation();}
+  },pageSession.signal);
   document.addEventListener('visibilitychange',scheduleRotation,{signal:pageSession.signal});
   pageSession.signal.addEventListener('abort',() => clearTimeout(rotationTimer),{once:true});
   if('IntersectionObserver' in window) {
@@ -744,20 +742,39 @@ document.addEventListener('click',event=>{
   const image=gallery.querySelector('[data-gallery-main]');image.src=safeImage(photos[index]);image.srcset=imageSrcSet(photos[index]);
   gallery.querySelectorAll('[data-gallery-index]').forEach(item=>item.setAttribute('aria-pressed',String(item===button)));
 },{signal:pageSession.signal});
-mountSwipeActions(document,(surface,direction)=>{
-  if(surface.dataset.swipe==='gallery'){
-    const gallery=surface.closest('[data-gallery-id]');
-    const buttons=[...gallery.querySelectorAll('[data-gallery-index]')];
+// Warm just the adjacent full-size photos after the visible one has loaded.
+document.addEventListener('load',event=>{
+  const image=event.target;if(!image.matches?.('[data-gallery-main]'))return;
+  const gallery=image.closest('[data-gallery-id]'),photos=productPhotos(byId(gallery.dataset.galleryId));
+  if(photos.length<2)return;
+  const index=Number(gallery.querySelector('[aria-pressed="true"]').dataset.galleryIndex);
+  new Set([photos[(index+1)%photos.length],photos[(index-1+photos.length)%photos.length]]).forEach(photo=>{
+    const preload=new Image();preload.fetchPriority='low';preload.sizes=image.sizes;preload.srcset=imageSrcSet(photo);preload.src=safeImage(photo);
+  });
+},{capture:true,signal:pageSession.signal});
+mountPhotoSwipes(document,{
+  selector:'[data-swipe="gallery"]',
+  getLayer:surface=>surface.querySelector('[data-gallery-main]'),
+  createNeighbor:(surface,shift)=>{
+    const gallery=surface.closest('[data-gallery-id]'),photos=productPhotos(byId(gallery.dataset.galleryId));
+    const current=Number(gallery.querySelector('[aria-pressed="true"]').dataset.galleryIndex);
+    const photo=photos[(current+shift+photos.length)%photos.length];
+    const image=surface.querySelector('[data-gallery-main]').cloneNode();image.removeAttribute('data-gallery-main');
+    image.src=safeImage(photo);image.srcset=imageSrcSet(photo);return image;
+  },
+  commit:(surface,direction)=>{
+    const buttons=[...surface.closest('[data-gallery-id]').querySelectorAll('[data-gallery-index]')];
     const current=buttons.findIndex(button=>button.getAttribute('aria-pressed')==='true');
     buttons[(current+direction+buttons.length)%buttons.length]?.click();
-  }else{
+  }
+},pageSession.signal);
+mountSwipeActions(document,(surface,direction)=>{
     const reveal=direction===1;
     document.querySelectorAll('.bag-item.is-swipe-revealed').forEach(item=>{
       item.classList.remove('is-swipe-revealed');item.querySelector('.swipe-remove').hidden=true;
     });
     surface.classList.toggle('is-swipe-revealed',reveal);
     surface.querySelector('.swipe-remove').hidden=!reveal;
-  }
 },pageSession.signal);
 if(location.hash === '#cart') openBag();
 }

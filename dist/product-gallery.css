@@ -7,3 +7,12 @@
 #bag-dialog .swipe-remove { position: absolute; inset: 12px 0 12px auto; width: 80px; border-radius: 8px; background: #9c302c; color: white; font-weight: 600; touch-action: manipulation; }
 #bag-dialog .swipe-remove[hidden] { display: none; }
 @media (prefers-reduced-motion: reduce) { #bag-dialog .bag-item > :is(img,div) { transition: none; } }
+
+/* Keep the neighboring photos beside the finger, without entrance animations. */
+[data-swipe="gallery"] { overflow: hidden; position: relative; }
+.photo-swipe-active { overflow: hidden; user-select: none; }
+.photo-swipe-layer { animation: none !important; transition: none !important; pointer-events: none !important; }
+.photo-swipe-layer .spotlight-card,
+.spotlight-set.is-swipe-settled .spotlight-card { animation: none !important; transform: none !important; }
+#spotlight-stage { touch-action: pan-y pinch-zoom; }
+#spotlight-stage .spotlight-card { touch-action: pan-y pinch-zoom; }
