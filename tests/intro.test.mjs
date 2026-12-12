@@ -73,14 +73,17 @@ test('direct arrivals open the intro on the homepage and catalogue',()=>{
   }
 });
 
-test('refreshes, history returns and internal links skip the intro',()=>{
-  for(const options of [{navigationType:'reload'},{navigationType:'back_forward'},{navigationType:null,legacyType:1},{navigationType:null,legacyType:2},{referrer:'https://shop.test/catalogue/'}]) {
-    const intro=entrance(options);
-    assert.equal(intro.classes.has('intro-on'),false);
-    assert.equal(intro.timers,0);
-    intro.window.__hideIntro();
+test('refreshes replay the intro, including other public shopping pages',()=>{
+  for(const options of [{navigationType:'reload'},{navigationType:null,legacyType:1},{pathname:'/product/',navigationType:'reload'},{pathname:'/checkout/',navigationType:'reload'},{pathname:'/orders/',navigationType:'reload'}]){
+    const intro=entrance(options);assert.ok(intro.classes.has('intro-on'));
+    intro.window.__hideIntro();intro.advance(3000);assert.equal(intro.removed,true);
   }
-  assert.ok(entrance({referrer:'https://another.test/'}).classes.has('intro-on'));
+});
+test('logo arrivals from the shop replay the intro while history stays immediate',()=>{
+  assert.ok(entrance({referrer:'https://shop.test/catalogue/'}).classes.has('intro-on'));
+  for(const options of [{navigationType:'back_forward'},{navigationType:null,legacyType:2}]){
+    const intro=entrance(options);assert.equal(intro.classes.has('intro-on'),false);assert.equal(intro.timers,0);
+  }
 });
 
 test('reduced motion keeps a short static intro instead of hiding the brand entrance',()=>{
@@ -105,7 +108,7 @@ test('the visible duration starts after markup is ready even when products finis
 });
 
 test('checkout and authentication returns open directly',()=>{
-  for(const options of [{pathname:'/checkout/'},{pathname:'/orders/'},{search:'?code=callback'},{hash:'#access_token=callback'}]) {
+  for(const options of [{pathname:'/checkout/'},{pathname:'/orders/'},{search:'?code=callback'},{hash:'#access_token=callback'},{search:'?code=callback',navigationType:'reload'}]) {
     const intro=entrance(options);
     assert.equal(intro.classes.has('intro-on'),false);
     assert.equal(intro.timers,0);

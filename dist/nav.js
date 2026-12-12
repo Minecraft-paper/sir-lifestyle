@@ -41,7 +41,7 @@ async function navigate(href,{push = true,replace = false} = {}) {
     doc = new DOMParser().parseFromString(await fetchPage(url),'text/html');
   } catch {if(token === loading)location.assign(url.href);return;}
   if(token !== loading) return; // a newer click won
-  doc.querySelector('#intro')?.remove(); // the loading screen belongs to the first visit only
+  doc.querySelector('#intro')?.remove(); // ordinary soft navigation opens directly
 
   // Load page styles in their final position without restyling the page still on screen.
   const hrefs = [...doc.querySelectorAll('link[rel="stylesheet"]')].map(link=>link.getAttribute('href'));
@@ -143,6 +143,12 @@ document.addEventListener('click',event => {
   if(!link || link.target || link.hasAttribute('download')) return;
   const url = softUrl(link.href);
   if(!url) return;
+  if(link.matches('.wordmark,.detail-brand') && url.pathname === '/') {
+    event.preventDefault();
+    if(url.href === location.href)location.reload();
+    else location.assign(url.href);
+    return;
+  }
   // a link to a spot on the same page scrolls as usual
   if(url.pathname === location.pathname && url.search === location.search && url.hash) return;
   event.preventDefault();

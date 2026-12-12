@@ -1,14 +1,13 @@
-// Play on arrival at the shop; refreshes, internal navigation and account callbacks open directly.
+// Play on shop arrivals and refreshes; history and authentication callbacks open directly.
 (function () {
   var root = document.documentElement;
   var calm = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   var landing = ['/', '/index.html', '/catalogue', '/catalogue/', '/catalogue/index.html'].includes(location.pathname);
   var callback = /(?:access_token|refresh_token|error_description)=/.test(location.hash) || new URLSearchParams(location.search).has('code');
   var navigation = window.performance?.getEntriesByType?.('navigation')?.[0];
-  var returning = navigation ? ['reload', 'back_forward'].includes(navigation.type) : [1, 2].includes(window.performance?.navigation?.type);
-  var internal = false;
-  try { internal = new URL(document.referrer).origin === location.origin; } catch (e) {}
-  if (!landing || callback || returning || internal) {
+  var reload = navigation ? navigation.type === 'reload' : window.performance?.navigation?.type === 1;
+  var returning = navigation ? navigation.type === 'back_forward' : window.performance?.navigation?.type === 2;
+  if ((!landing && !reload) || callback || returning) {
     root.classList.add('intro-skip');
     window.__hideIntro = function () {};
     return;
